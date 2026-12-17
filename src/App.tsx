@@ -39,7 +39,7 @@ import { LoadingSpinner } from './components/ui/LoadingSpinner';
 
 type AppRole = 'admin' | 'finance' | 'president';
 
-function getRoleDashboardPath(role?: string | null): string {
+function getRoleDashboardPath(role?: string | null): string | null {
   switch (role) {
     case 'admin':
       return '/admin/dashboard';
@@ -48,7 +48,7 @@ function getRoleDashboardPath(role?: string | null): string {
     case 'president':
       return '/president/dashboard';
     default:
-      return '/profile';
+      return null;
   }
 }
 
@@ -78,11 +78,12 @@ function RequireRole({ allowedRoles, children }: { allowedRoles: AppRole[]; chil
   }
 
   if (!profile) {
-    return <Navigate to="/profile" replace />;
+    return <LoadingSpinner message="Loading role profile..." />;
   }
 
+  const targetDashboard = getRoleDashboardPath(profile.role);
   if (!allowedRoles.includes(profile.role as AppRole)) {
-    return <Navigate to={getRoleDashboardPath(profile.role)} replace />;
+    return <Navigate to={targetDashboard || '/login'} replace />;
   }
 
   return <>{children}</>;
@@ -99,7 +100,11 @@ function DashboardRedirect() {
     return <Navigate to="/login" replace />;
   }
 
-  return <Navigate to={getRoleDashboardPath(profile?.role)} replace />;
+  if (!profile) {
+    return <LoadingSpinner message="Loading role profile..." />;
+  }
+
+  return <Navigate to={getRoleDashboardPath(profile.role) || '/login'} replace />;
 }
 
 function AdminRoutes() {
@@ -182,11 +187,13 @@ function AppRoutes() {
     return <LoadingSpinner message="Loading application..." />;
   }
 
+  const rolePath = getRoleDashboardPath(profile?.role);
+
   return (
     <Routes>
       <Route
         path="/login"
-        element={user ? <Navigate to={getRoleDashboardPath(profile?.role)} replace /> : <LoginPage />}
+        element={user && rolePath ? <Navigate to={rolePath} replace /> : <LoginPage />}
       />
       <Route path="/" element={<DashboardRedirect />} />
       <Route path="/dashboard" element={<DashboardRedirect />} />

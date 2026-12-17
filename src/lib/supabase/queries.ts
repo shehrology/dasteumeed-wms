@@ -687,7 +687,6 @@ export interface BeneficiaryRecord {
   beneficiary_code: string;
   name: string;
   village_area: string;
-  family_size: number;
   contact_number?: string | null;
   created_at?: string;
 }
@@ -703,6 +702,25 @@ export interface DeliveryPersonRecord {
   created_at?: string;
 }
 
+function formatOfficialBeneficiaryCode(dateInput: Date, existingCodes: string[]): string {
+  const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+  const yyyy = dateInput.getUTCFullYear();
+  const mmm = months[dateInput.getUTCMonth()];
+  const prefix = `DEU-${yyyy}-${mmm}-`;
+
+  let maxSeq = 0;
+  for (const code of existingCodes) {
+    if (code && code.startsWith(prefix)) {
+      const numPart = Number(code.slice(prefix.length));
+      if (!Number.isNaN(numPart) && numPart > maxSeq) {
+        maxSeq = numPart;
+      }
+    }
+  }
+  const nextSeq = String(maxSeq + 1).padStart(2, '0');
+  return `${prefix}${nextSeq}`;
+}
+
 export async function getBeneficiaries(): Promise<BeneficiaryRecord[]> {
   const { data, error } = await supabase
     .from('beneficiaries')
@@ -715,26 +733,81 @@ export async function getBeneficiaries(): Promise<BeneficiaryRecord[]> {
   return (data || []) as BeneficiaryRecord[];
 }
 
-export async function upsertBeneficiary(payload: Omit<BeneficiaryRecord, 'id' | 'created_at'>): Promise<BeneficiaryRecord | null> {
+export async function getNextBeneficiaryCode(registrationDate?: Date): Promise<string> {
+  const targetDate = registrationDate || new Date();
   const existing = await getBeneficiaries();
-  const matched = existing.find(
-    b =>
-      b.beneficiary_code.toLowerCase() === payload.beneficiary_code.toLowerCase() ||
-      (b.name.trim().toLowerCase() === payload.name.trim().toLowerCase() &&
-        b.village_area.trim().toLowerCase() === payload.village_area.trim().toLowerCase())
-  );
-  if (matched) return matched;
+  const existingCodes = existing.map(b => b.beneficiary_code);
 
+  const { data: rpcCode, error: rpcError } = await supabase.rpc('generate_beneficiary_code', {
+    p_date: targetDate.toISOString(),
+  });
+  if (!rpcError && typeof rpcCode === 'string' && /^DEU-\d{4}-[A-Z]{3}-\d{2,}$/.test(rpcCode)) {
+    if (!existingCodes.includes(rpcCode)) {
+      return rpcCode;
+    }
+  }
+
+  return formatOfficialBeneficiaryCode(targetDate, existingCodes);
+}
+
+export async function upsertBeneficiary(
+  payload: Omit<BeneficiaryRecord, 'id' | 'beneficiary_code' | 'created_at'> & { beneficiary_code?: string }
+): Promise<BeneficiaryRecord | null> {
+  const cleanName = payload.name.trim();
+  const cleanVillage = payload.village_area.trim();
+  const cleanContact = (payload.contact_number || '').trim();
+
+  const existing = await getBeneficiaries();
+  const matched = existing.find(b => {
+    const sameNameAndVillage =
+      b.name.trim().toLowerCase() === cleanName.toLowerCase() &&
+      b.village_area.trim().toLowerCase() === cleanVillage.toLowerCase();
+    const sameContact =
+      cleanContact.length > 0 &&
+      (b.contact_number || '').trim() === cleanContact &&
+      b.name.trim().toLowerCase() === cleanName.toLowerCase();
+    return sameNameAndVillage || sameContact;
+  });
+
+  if (matched) {
+    return matched;
+  }
+
+  const code = await getNextBeneficiaryCode(new Date());
   const { data, error } = await supabase
     .from('beneficiaries')
-    .insert(payload)
+    .insert({
+      beneficiary_code: code,
+      name: cleanName,
+      village_area: cleanVillage,
+      contact_number: cleanContact || null,
+    })
     .select()
     .single();
+
   if (error) {
     console.warn('Beneficiary insert fallback:', error.message);
     return null;
   }
   return data as BeneficiaryRecord;
+}
+
+export async function linkDeliveryPersonsToAid(welfareAidId: string, deliveryPersonIds: string[]): Promise<void> {
+  const uniqueIds = Array.from(new Set(deliveryPersonIds.filter(Boolean)));
+  if (uniqueIds.length === 0) return;
+
+  const rows = uniqueIds.map(delivery_person_id => ({
+    welfare_aid_id: welfareAidId,
+    delivery_person_id,
+  }));
+
+  const { error } = await supabase
+    .from('welfare_aid_delivery_persons')
+    .upsert(rows, { onConflict: 'welfare_aid_id,delivery_person_id', ignoreDuplicates: true });
+
+  if (error) {
+    console.warn('welfare_aid_delivery_persons link warning:', error.message);
+  }
 }
 
 export async function getDeliveryPersons(): Promise<DeliveryPersonRecord[]> {

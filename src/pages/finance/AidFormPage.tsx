@@ -1,15 +1,28 @@
-﻿import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { createWelfareAid, uploadFile, getActiveExpenseCategories } from '../../lib/supabase/queries';
+import {
+  createWelfareAid,
+  uploadFile,
+  getActiveExpenseCategories,
+  getBeneficiaries,
+  upsertBeneficiary,
+  getNextBeneficiaryCode,
+  getDeliveryPersons,
+  linkDeliveryPersonsToAid,
+  getWelfareAid,
+  BeneficiaryRecord,
+  DeliveryPersonRecord,
+} from '../../lib/supabase/queries';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Select } from '../../components/ui/Select';
 import { Textarea } from '../../components/ui/Textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { STORAGE_BUCKETS } from '../../lib/supabase/client';
-import { ExpenseCategory } from '../../types';
-import { AlertCircle, CheckCircle } from 'lucide-react';
+import { ExpenseCategory, WelfareAid } from '../../types';
+import { formatCurrency } from '../../lib/utils/helpers';
+import { AlertCircle, CheckCircle, Search, X } from 'lucide-react';
 
 const MAX_FILE_SIZE = 1 * 1024 * 1024; // 1 MB
 const ALLOWED_FILE_TYPES = ['image/jpeg', 'image/png', 'application/pdf'];
@@ -21,6 +34,17 @@ export function FinanceAidFormPage() {
   const [categories, setCategories] = useState<ExpenseCategory[]>([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
 
+  const [beneficiaries, setBeneficiaries] = useState<BeneficiaryRecord[]>([]);
+  const [deliveryPersons, setDeliveryPersons] = useState<DeliveryPersonRecord[]>([]);
+  const [allAidRecords, setAllAidRecords] = useState<WelfareAid[]>([]);
+  const [beneficiaryMode, setBeneficiaryMode] = useState<'existing' | 'new'>('existing');
+  const [selectedBeneficiaryId, setSelectedBeneficiaryId] = useState('');
+  const [beneficiarySearch, setBeneficiarySearch] = useState('');
+  const [generatedBeneficiaryCode, setGeneratedBeneficiaryCode] = useState('');
+
+  const [deliverySearch, setDeliverySearch] = useState('');
+  const [selectedDeliveryIds, setSelectedDeliveryIds] = useState<string[]>([]);
+
   const [formData, setFormData] = useState({
     date: new Date().toISOString().split('T')[0],
     category_id: '',
@@ -29,16 +53,9 @@ export function FinanceAidFormPage() {
     payment_method: 'bank_transfer',
     reference_number: '',
     note: '',
-    beneficiary_id: `BEN-${Date.now().toString().slice(-6)}`,
     beneficiary_name: '',
     beneficiary_village: '',
-    beneficiary_family_size: '1',
     beneficiary_contact: '',
-    delivery_person_id: '',
-    delivery_person_name: '',
-    delivery_person_father_name: '',
-    delivery_person_mobile: '',
-    delivery_person_role: '',
   });
 
   const [files, setFiles] = useState<{
@@ -50,21 +67,82 @@ export function FinanceAidFormPage() {
   const [fileErrors, setFileErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    const fetchCategories = async () => {
+    const initFormData = async () => {
       try {
-        const cats = await getActiveExpenseCategories();
+        const [cats, bens, dps, aidRes] = await Promise.all([
+          getActiveExpenseCategories(),
+          getBeneficiaries(),
+          getDeliveryPersons(),
+          getWelfareAid({ page: 1, page_size: 2000, start_date: null, end_date: null, month: null, year: null }),
+        ]);
         setCategories(cats);
         if (cats.length > 0) {
           setFormData(prev => (prev.category_id ? prev : { ...prev, category_id: cats[0].id }));
         }
+        setBeneficiaries(bens);
+        setDeliveryPersons(dps);
+        setAllAidRecords(aidRes.data || []);
+        const nextCode = await getNextBeneficiaryCode(new Date());
+        setGeneratedBeneficiaryCode(nextCode);
       } catch (err) {
-        console.error('Failed to fetch categories:', err);
+        console.error('Failed to load aid form data:', err);
       } finally {
         setCategoriesLoading(false);
       }
     };
-    void fetchCategories();
+    void initFormData();
   }, []);
+
+  const filteredBeneficiaries = useMemo(() => {
+    const q = beneficiarySearch.trim().toLowerCase();
+    if (!q) return beneficiaries;
+    return beneficiaries.filter(
+      b =>
+        b.beneficiary_code.toLowerCase().includes(q) ||
+        b.name.toLowerCase().includes(q) ||
+        b.village_area.toLowerCase().includes(q)
+    );
+  }, [beneficiaries, beneficiarySearch]);
+
+  const activeBeneficiary = useMemo(
+    () => beneficiaries.find(b => b.id === selectedBeneficiaryId) || null,
+    [beneficiaries, selectedBeneficiaryId]
+  );
+
+  const beneficiaryHistory = useMemo(() => {
+    const target = activeBeneficiary;
+    if (!target) return { approvedAid: [] as WelfareAid[], totalApproved: 0 };
+    const codeTag = `[${target.beneficiary_code}]`;
+    const matched = allAidRecords.filter(r => {
+      const noteText = (r.note || '').toLowerCase();
+      return noteText.includes(codeTag.toLowerCase()) || noteText.includes(target.name.trim().toLowerCase());
+    });
+    const approvedAid = matched.filter(r => r.status === 'approved');
+    const totalApproved = approvedAid.reduce((sum, r) => sum + Number(r.amount || 0), 0);
+    return { approvedAid, totalApproved };
+  }, [activeBeneficiary, allAidRecords]);
+
+  const filteredDeliveryPersons = useMemo(() => {
+    const q = deliverySearch.trim().toLowerCase();
+    if (!q) return deliveryPersons;
+    return deliveryPersons.filter(
+      dp =>
+        dp.delivery_code.toLowerCase().includes(q) ||
+        dp.name.toLowerCase().includes(q) ||
+        dp.father_name.toLowerCase().includes(q) ||
+        dp.mobile_number.toLowerCase().includes(q) ||
+        (dp.role_designation || '').toLowerCase().includes(q)
+    );
+  }, [deliveryPersons, deliverySearch]);
+
+  const selectedDeliveryPersons = useMemo(
+    () => deliveryPersons.filter(dp => selectedDeliveryIds.includes(dp.id)),
+    [deliveryPersons, selectedDeliveryIds]
+  );
+
+  const toggleDeliveryPerson = (id: string) => {
+    setSelectedDeliveryIds(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]));
+  };
 
   const validateFile = (file: File): string | null => {
     if (file.size > MAX_FILE_SIZE) {
@@ -89,6 +167,31 @@ export function FinanceAidFormPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
+
+    let resolvedBeneficiary: BeneficiaryRecord | null = null;
+    if (beneficiaryMode === 'existing') {
+      if (!selectedBeneficiaryId) {
+        alert('Please select an existing beneficiary or switch to Register New Beneficiary.');
+        return;
+      }
+      resolvedBeneficiary = beneficiaries.find(b => b.id === selectedBeneficiaryId) || null;
+    } else {
+      const nameVal = formData.beneficiary_name.trim();
+      const villageVal = formData.beneficiary_village.trim();
+      if (!nameVal) {
+        alert('Beneficiary Name is required.');
+        return;
+      }
+      if (!villageVal) {
+        alert('Village/Area is required for a new beneficiary.');
+        return;
+      }
+      resolvedBeneficiary = await upsertBeneficiary({
+        name: nameVal,
+        village_area: villageVal,
+        contact_number: formData.beneficiary_contact.trim() || null,
+      });
+    }
 
     const missingFiles: string[] = [];
     if (!files.receipt) missingFiles.push('Original Receipt');
@@ -135,17 +238,20 @@ export function FinanceAidFormPage() {
         await uploadFile(STORAGE_BUCKETS.AID_PHOTOS, additionalProofPath, files.additional_proof);
       }
 
-      const combinedNote = [
-        formData.note.trim(),
-        formData.beneficiary_name.trim()
-          ? `Beneficiary [${formData.beneficiary_id}]: ${formData.beneficiary_name.trim()} (${formData.beneficiary_village.trim() || 'N/A'}, Family: ${formData.beneficiary_family_size || '1'})`
-          : '',
-        formData.delivery_person_name.trim()
-          ? `Delivery Person: ${formData.delivery_person_name.trim()}${formData.delivery_person_father_name.trim() ? ` S/O ${formData.delivery_person_father_name.trim()}` : ''}`
-          : '',
-      ].filter(Boolean).join(' | ');
+      const deliverySummary =
+        selectedDeliveryPersons.length > 0
+          ? `Delivery Persons: ${selectedDeliveryPersons.map(dp => `${dp.name} (${dp.delivery_code})`).join(', ')}`
+          : '';
 
-      await createWelfareAid({
+      const beneficiarySummary = resolvedBeneficiary
+        ? `Beneficiary [${resolvedBeneficiary.beneficiary_code}]: ${resolvedBeneficiary.name} (${resolvedBeneficiary.village_area})`
+        : '';
+
+      const combinedNote = [formData.note.trim(), beneficiarySummary, deliverySummary]
+        .filter(Boolean)
+        .join(' | ');
+
+      const createdAid = await createWelfareAid({
         date: formData.date,
         month,
         year,
@@ -163,6 +269,10 @@ export function FinanceAidFormPage() {
         approved_by: null,
         rejection_reason: null,
       });
+
+      if (createdAid?.id && selectedDeliveryIds.length > 0) {
+        await linkDeliveryPersonsToAid(createdAid.id, selectedDeliveryIds);
+      }
 
       navigate('/finance/aid');
     } catch (err) {
@@ -230,61 +340,170 @@ export function FinanceAidFormPage() {
             />
 
             <div className="border-t border-gray-200 pt-4 space-y-3">
-              <h3 className="text-sm font-semibold text-gray-800">Beneficiary Details</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <Input
-                  label="Beneficiary ID"
-                  value={formData.beneficiary_id}
-                  onChange={e => setFormData({ ...formData, beneficiary_id: e.target.value })}
-                />
-                <Input
-                  label="Name"
-                  value={formData.beneficiary_name}
-                  onChange={e => setFormData({ ...formData, beneficiary_name: e.target.value })}
-                />
-                <Input
-                  label="Village/Area"
-                  value={formData.beneficiary_village}
-                  onChange={e => setFormData({ ...formData, beneficiary_village: e.target.value })}
-                />
-                <Input
-                  label="Family Size"
-                  type="number"
-                  min="1"
-                  value={formData.beneficiary_family_size}
-                  onChange={e => setFormData({ ...formData, beneficiary_family_size: e.target.value })}
-                />
-                <Input
-                  label="Contact Number (optional)"
-                  value={formData.beneficiary_contact}
-                  onChange={e => setFormData({ ...formData, beneficiary_contact: e.target.value })}
-                />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-gray-800">Beneficiary Details</h3>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setBeneficiaryMode('existing')}
+                    className={`px-3 py-1 text-xs rounded-md border ${
+                      beneficiaryMode === 'existing'
+                        ? 'bg-primary-600 text-white border-primary-600'
+                        : 'bg-white text-gray-700 border-gray-300'
+                    }`}
+                  >
+                    Select Existing Beneficiary
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBeneficiaryMode('new')}
+                    className={`px-3 py-1 text-xs rounded-md border ${
+                      beneficiaryMode === 'new'
+                        ? 'bg-primary-600 text-white border-primary-600'
+                        : 'bg-white text-gray-700 border-gray-300'
+                    }`}
+                  >
+                    Register New Beneficiary
+                  </button>
+                </div>
               </div>
+
+              {beneficiaryMode === 'existing' ? (
+                <div className="space-y-3">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    <input
+                      type="text"
+                      placeholder="Search by Beneficiary ID (DEU-...), Name, or Village/Area..."
+                      value={beneficiarySearch}
+                      onChange={e => setBeneficiarySearch(e.target.value)}
+                      className="input pl-10"
+                    />
+                  </div>
+                  <Select
+                    label="Beneficiary ID & Name"
+                    required
+                    options={[
+                      { value: '', label: 'Select Beneficiary...' },
+                      ...filteredBeneficiaries.map(b => ({
+                        value: b.id,
+                        label: `${b.beneficiary_code} — ${b.name} (${b.village_area})`,
+                      })),
+                    ]}
+                    value={selectedBeneficiaryId}
+                    onChange={e => setSelectedBeneficiaryId(e.target.value)}
+                  />
+                  {activeBeneficiary && (
+                    <div className="p-3 rounded-lg bg-gray-50 border border-gray-200 text-xs space-y-1">
+                      <p className="font-semibold text-gray-800">
+                        {activeBeneficiary.beneficiary_code} — {activeBeneficiary.name} ({activeBeneficiary.village_area})
+                      </p>
+                      <p className="text-gray-600">
+                        Total Aid Received (Approved): <span className="font-semibold text-gray-900">{formatCurrency(beneficiaryHistory.totalApproved)}</span>
+                      </p>
+                      <p className="text-gray-600">
+                        Previous Approved Aid Entries: {beneficiaryHistory.approvedAid.length}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <Input
+                    label="Beneficiary ID (Auto-Generated)"
+                    value={generatedBeneficiaryCode}
+                    disabled
+                  />
+                  <Input
+                    label="Beneficiary Name"
+                    required
+                    value={formData.beneficiary_name}
+                    onChange={e => setFormData({ ...formData, beneficiary_name: e.target.value })}
+                  />
+                  <Input
+                    label="Village/Area"
+                    required
+                    value={formData.beneficiary_village}
+                    onChange={e => setFormData({ ...formData, beneficiary_village: e.target.value })}
+                  />
+                  <Input
+                    label="Contact Number (optional)"
+                    value={formData.beneficiary_contact}
+                    onChange={e => setFormData({ ...formData, beneficiary_contact: e.target.value })}
+                  />
+                </div>
+              )}
             </div>
 
             <div className="border-t border-gray-200 pt-4 space-y-3">
               <h3 className="text-sm font-semibold text-gray-800">Delivery Person Details</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <Input
-                  label="Delivery Person Name"
-                  value={formData.delivery_person_name}
-                  onChange={e => setFormData({ ...formData, delivery_person_name: e.target.value })}
+              <p className="text-xs text-gray-500">
+                Select one or more Administrator-registered delivery persons from the list below.
+              </p>
+
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <input
+                  type="text"
+                  placeholder="Search delivery person by ID, Name, Father's Name, or Mobile..."
+                  value={deliverySearch}
+                  onChange={e => setDeliverySearch(e.target.value)}
+                  className="input pl-10"
                 />
-                <Input
-                  label="Father's Name"
-                  value={formData.delivery_person_father_name}
-                  onChange={e => setFormData({ ...formData, delivery_person_father_name: e.target.value })}
-                />
-                <Input
-                  label="Mobile Number"
-                  value={formData.delivery_person_mobile}
-                  onChange={e => setFormData({ ...formData, delivery_person_mobile: e.target.value })}
-                />
-                <Input
-                  label="Role/Designation (optional)"
-                  value={formData.delivery_person_role}
-                  onChange={e => setFormData({ ...formData, delivery_person_role: e.target.value })}
-                />
+              </div>
+
+              {selectedDeliveryPersons.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {selectedDeliveryPersons.map(dp => (
+                    <span
+                      key={dp.id}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-primary-50 text-primary-800 border border-primary-200"
+                    >
+                      {dp.delivery_code} — {dp.name}
+                      <button
+                        type="button"
+                        onClick={() => toggleDeliveryPerson(dp.id)}
+                        className="text-primary-700 hover:text-primary-900"
+                        aria-label={`Remove ${dp.name}`}
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              <div className="max-h-44 overflow-y-auto border border-gray-200 rounded-lg divide-y divide-gray-100 bg-white">
+                {filteredDeliveryPersons.length === 0 ? (
+                  <div className="p-3 text-xs text-gray-500">No delivery persons found.</div>
+                ) : (
+                  filteredDeliveryPersons.map(dp => {
+                    const checked = selectedDeliveryIds.includes(dp.id);
+                    return (
+                      <label
+                        key={dp.id}
+                        className="flex items-center justify-between p-2.5 text-sm hover:bg-gray-50 cursor-pointer"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleDeliveryPerson(dp.id)}
+                            className="h-4 w-4 rounded border-gray-300"
+                          />
+                          <div>
+                            <span className="font-medium text-gray-900">{dp.name}</span>
+                            <span className="text-xs text-gray-500 ml-2">({dp.delivery_code})</span>
+                            <div className="text-xs text-gray-500">
+                              S/O {dp.father_name} • {dp.mobile_number}
+                              {dp.role_designation ? ` • ${dp.role_designation}` : ''}
+                            </div>
+                          </div>
+                        </div>
+                      </label>
+                    );
+                  })
+                )}
               </div>
             </div>
 
@@ -370,3 +589,4 @@ export function FinanceAidFormPage() {
     </div>
   );
 }
+

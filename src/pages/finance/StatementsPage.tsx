@@ -2,13 +2,14 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { getStatements } from '../../lib/supabase/queries';
+import { supabase, STORAGE_BUCKETS } from '../../lib/supabase/client';
 import { DataTable, Column } from '../../components/ui/DataTable';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { Statement } from '../../types';
 import { formatNumber, cn } from '../../lib/utils/helpers';
-import { Plus, Search, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Plus, Search, ChevronLeft, ChevronRight, Eye, Download, X } from 'lucide-react';
 
 export function FinanceStatementsPage() {
   const [data, setData] = useState<Statement[]>([]);
@@ -18,6 +19,12 @@ export function FinanceStatementsPage() {
   const [totalCount, setTotalCount] = useState(0);
   const [pageSize, setPageSize] = useState(50);
   const [search, setSearch] = useState('');
+
+  const [previewStatement, setPreviewStatement] = useState<Statement | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
   const fetchData = async () => {
     setLoading(true);
@@ -46,6 +53,79 @@ export function FinanceStatementsPage() {
   useEffect(() => {
     void fetchData();
   }, [page, pageSize]);
+
+  const resolveStatementUrl = async (stmt: Statement): Promise<string | null> => {
+    const rawUrl = stmt.file_url;
+    if (!rawUrl) return null;
+    if (rawUrl.startsWith('http://') || rawUrl.startsWith('https://')) {
+      return rawUrl;
+    }
+    const buckets = [
+      stmt.statement_type === 'official' ? STORAGE_BUCKETS.OFFICIAL_STATEMENTS : STORAGE_BUCKETS.PUBLIC_STATEMENTS,
+      STORAGE_BUCKETS.OFFICIAL_STATEMENTS,
+      STORAGE_BUCKETS.PUBLIC_STATEMENTS,
+    ];
+    for (const bucket of Array.from(new Set(buckets))) {
+      try {
+        const { data: signedData, error } = await supabase.storage
+          .from(bucket)
+          .createSignedUrl(rawUrl, 3600);
+        if (!error && signedData?.signedUrl) {
+          return signedData.signedUrl;
+        }
+      } catch {
+        // try next bucket
+      }
+    }
+    return null;
+  };
+
+  const handleViewPdf = async (stmt: Statement) => {
+    setPreviewStatement(stmt);
+    setPreviewUrl(null);
+    setPreviewError(null);
+    if (!stmt.file_url) {
+      setPreviewError('No uploaded PDF found for this statement.');
+      return;
+    }
+    setPreviewLoading(true);
+    try {
+      const url = await resolveStatementUrl(stmt);
+      if (!url) {
+        setPreviewError('Unable to load PDF file from storage.');
+      } else {
+        setPreviewUrl(url);
+      }
+    } catch {
+      setPreviewError('Unable to load PDF file from storage.');
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
+
+  const handleDownloadPdf = async (stmt: Statement) => {
+    if (!stmt.file_url) {
+      alert('No uploaded PDF found for this statement.');
+      return;
+    }
+    setDownloadingId(stmt.id);
+    try {
+      const url = await resolveStatementUrl(stmt);
+      if (!url) {
+        alert('Unable to download PDF file.');
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${stmt.statement_number || 'statement'}.pdf`;
+      a.target = '_blank';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    } finally {
+      setDownloadingId(null);
+    }
+  };
 
   const columns: Column<Statement>[] = useMemo(() => [
     {
@@ -82,7 +162,32 @@ export function FinanceStatementsPage() {
       sortable: true,
       sortKey: 'status'
     },
-  ], []);
+    {
+      header: 'PDF',
+      cell: (s: Statement) => (
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => { void handleViewPdf(s); }}
+          >
+            <Eye className="h-3.5 w-3.5 mr-1" /> View PDF
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            loading={downloadingId === s.id}
+            onClick={() => { void handleDownloadPdf(s); }}
+          >
+            <Download className="h-3.5 w-3.5 mr-1" /> Download PDF
+          </Button>
+        </div>
+      ),
+      sortable: false
+    },
+  ], [downloadingId]);
 
   const filteredData = useMemo(() => {
     if (!search.trim()) return data;
@@ -170,6 +275,51 @@ export function FinanceStatementsPage() {
           </div>
         </CardContent>
       </Card>
+
+      {previewStatement && (
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <CardTitle className="text-lg">
+              Statement PDF Preview — {previewStatement.statement_number} ({formatMonth(previewStatement.period_start)})
+            </CardTitle>
+            <div className="flex items-center gap-2">
+              {previewUrl && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => { void handleDownloadPdf(previewStatement); }}
+                >
+                  <Download className="h-4 w-4 mr-1" /> Download PDF
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => { setPreviewStatement(null); setPreviewUrl(null); setPreviewError(null); }}
+              >
+                <X className="h-4 w-4 mr-1" /> Close
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {previewLoading ? (
+              <div className="py-10 text-center text-gray-500">Loading PDF preview...</div>
+            ) : previewError ? (
+              <div className="py-8 text-center text-red-600 text-sm">{previewError}</div>
+            ) : previewUrl ? (
+              <iframe
+                src={previewUrl}
+                title={`PDF Preview - ${previewStatement.statement_number}`}
+                className="w-full h-[600px] border border-gray-200 rounded-lg"
+              />
+            ) : (
+              <div className="py-8 text-center text-gray-500 text-sm">No uploaded PDF available.</div>
+            )}
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }
