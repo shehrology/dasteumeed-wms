@@ -1,4 +1,4 @@
-import { Select } from "../../components/ui/Select";
+﻿import { Select } from "../../components/ui/Select";
 import { cn } from "../../lib/utils/helpers";;
 import React, { useState, useEffect } from 'react';
 import { getAllProfiles, createProfile, updateProfile } from '../../lib/supabase/queries';
@@ -200,7 +200,7 @@ export function AdminUsersPage() {
                         ))}>
                           {user.role === 'admin' ? 'Administrator' :
                            user.role === 'finance' ? 'Finance Secretary' :
-                           'President (Sadar)'}
+                           'President (president)'}
                         </span>
                       </td>
                       <td>
@@ -281,7 +281,7 @@ export function AdminUsersPage() {
                 options={[
                   { value: 'admin', label: 'Administrator' },
                   { value: 'finance', label: 'Finance Secretary' },
-                  { value: 'president', label: 'President (Sadar)' },
+                  { value: 'president', label: 'President (president)' },
                 ]}
                 value={formData.role}
                 onChange={e => setFormData({ ...formData, role: e.target.value as 'admin' | 'finance' | 'president' })}

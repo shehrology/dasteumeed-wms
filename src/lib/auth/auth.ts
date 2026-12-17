@@ -1,4 +1,4 @@
-import { supabase } from '../supabase/client';
+﻿import { supabase } from '../supabase/client';
 import type { Profile, UserRole, AccountStatus } from '../../types';
 
 // Get user profile with role
@@ -65,7 +65,7 @@ export function getRoleLabel(role: UserRole): string {
   const labels: Record<UserRole, string> = {
     admin: 'Administrator',
     finance: 'Finance Officer',
-    president: 'President (Sadar)',
+    president: 'President (president)',
   };
   return labels[role];
 }

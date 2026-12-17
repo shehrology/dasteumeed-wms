@@ -1,4 +1,4 @@
-// Database types (matching Supabase schema)
+﻿// Database types (matching Supabase schema)
 export type UserRole = 'admin' | 'finance' | 'president';
 export type AccountStatus = 'active' | 'disabled';
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected' | 'correction_requested';
@@ -243,7 +243,7 @@ export const STATUS_BADGE_VARIANTS: Record<ApprovalStatus, StatusBadgeVariant> =
 export const ROLE_LABELS: Record<UserRole, string> = {
   admin: 'Administrator',
   finance: 'Finance Officer',
-  president: 'President (Sadar)',
+  president: 'President (president)',
 };
 
 export const STATUS_LABELS: Record<ApprovalStatus, string> = {

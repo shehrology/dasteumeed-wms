@@ -1,4 +1,4 @@
-import { clsx, type ClassValue } from 'clsx';
+﻿import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
 // Tailwind merge helper
@@ -94,7 +94,7 @@ export function getRoleLabel(role: string): string {
     case 'finance':
       return 'Finance Officer';
     case 'president':
-      return 'President (Sadar)';
+      return 'President (president)';
     default:
       return role;
   }
@@ -291,3 +291,4 @@ export function getCurrentMonthYear(): { month: number; year: number } {
   const now = new Date();
   return { month: now.getMonth() + 1, year: now.getFullYear() };
 }
+

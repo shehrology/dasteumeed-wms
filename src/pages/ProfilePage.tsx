@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { updateProfile, getProfile } from '../lib/supabase/queries';
 import { Button } from '../components/ui/Button';
@@ -219,7 +219,7 @@ export function ProfilePage() {
                   <p className="font-medium text-gray-900">
                     {profile?.role === 'admin' ? 'Administrator' :
                      profile?.role === 'finance' ? 'Finance Officer' :
-                     'President (Sadar)'}
+                     'President (president)'}
                   </p>
                   <p className="text-xs text-gray-500">Assigned by Administrator - cannot be changed</p>
                 </div>

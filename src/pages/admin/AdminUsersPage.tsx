@@ -1,4 +1,4 @@
-import { Select } from "../../components/ui/Select";
+﻿import { Select } from "../../components/ui/Select";
 import { updateProfile } from "../../lib/supabase/queries";
 import React, { useState, useEffect } from 'react';
 import { getAllProfiles, getFinancialSummary } from '../../lib/supabase/queries';
@@ -152,7 +152,7 @@ export function AdminUsersPage() {
               options={[
                 { value: 'admin', label: 'Administrator' },
                 { value: 'finance', label: 'Finance Officer' },
-                { value: 'president', label: 'President (Sadar)' },
+                { value: 'president', label: 'President (president)' },
               ]}
               value={newUser.role}
               onChange={e => setNewUser({ ...newUser, role: e.target.value as 'admin' | 'finance' | 'president' })}

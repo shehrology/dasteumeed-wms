@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { cn } from '../../lib/utils/helpers';
 import { getStatusBadgeClass, getStatusLabel } from '../../lib/utils/helpers';
 
@@ -29,7 +29,7 @@ export const RoleBadge = ({ role, className }: RoleBadgeProps) => {
   const labels: Record<string, string> = {
     admin: 'Administrator',
     finance: 'Finance Officer',
-    president: 'President (Sadar)',
+    president: 'President (president)',
   };
   const classes: Record<string, string> = {
     admin: 'bg-purple-100 text-purple-800',

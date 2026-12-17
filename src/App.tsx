@@ -47,9 +47,7 @@ function getRoleDashboardPath(role?: string | null): string | null {
       return '/admin/dashboard';
     case 'finance':
       return '/finance/dashboard';
-    case 'president':
-    case 'sadar':
-      return '/president/dashboard';
+    case 'president':return '/president/dashboard';
     default:
       return null;
   }
@@ -84,7 +82,7 @@ function RequireRole({ allowedRoles, children }: { allowedRoles: AppRole[]; chil
     return <LoadingSpinner message="Loading role profile..." />;
   }
 
-  const normalizedRole = (profile.role as string) === 'sadar' ? 'president' : profile.role;
+  const normalizedRole = profile.role;
   const targetDashboard = getRoleDashboardPath(normalizedRole);
   if (!allowedRoles.includes(normalizedRole as AppRole)) {
     return <Navigate to={targetDashboard || '/login'} replace />;
@@ -226,4 +224,5 @@ function AppRoutes() {
 export default function App() {
   return <AppRoutes />;
 }
+
 
