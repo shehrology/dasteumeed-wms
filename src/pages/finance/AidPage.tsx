@@ -29,7 +29,7 @@ export function FinanceAidPage() {
         end_date: null,
         month: null,
         year: null,
-        status: undefined,
+        status: 'approved',
         created_by: undefined,
         category_id: undefined
       });
@@ -192,4 +192,5 @@ export function FinanceAidPage() {
     </div>
   );
 }
+
 

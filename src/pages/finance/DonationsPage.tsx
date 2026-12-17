@@ -1,7 +1,7 @@
 ﻿import React, { useState, useEffect, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { getDonations, createDonation } from '../../lib/supabase/queries';
+import { getDonations, createDonation, getWelfareAid } from '../../lib/supabase/queries';
 import { DataTable, Column } from '../../components/ui/DataTable';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
@@ -31,6 +31,8 @@ export function FinanceDonationsPage() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
+  const [pendingAidItems, setPendingAidItems] = useState<any[]>([]);
+  const showAllPending = Boolean((location.state as { showAllPending?: boolean } | null)?.showAllPending);
   const [pageSize, setPageSize] = useState(50);
   const [search, setSearch] = useState('');
   const [viewStatus, setViewStatus] = useState<'approved' | 'pending'>(initialStatus);
@@ -59,9 +61,20 @@ export function FinanceDonationsPage() {
     setLoading(true);
     try {
       const response: any = await getDonations({ status: viewStatus, start_date: null, end_date: null, month: null, year: null, page, page_size: pageSize });
-      setData(response.data);
-      setTotalPages(response.total_pages);
-      setTotalCount(response.count);
+      const donList = Array.isArray(response?.data) ? response.data : [];
+      setData(donList);
+      if (viewStatus === 'pending' && showAllPending) {
+        const aidRes: any = await getWelfareAid({ page: 1, page_size: 200, start_date: null, end_date: null, month: null, year: null, status: 'pending', created_by: undefined, category_id: undefined });
+        const aidList = Array.isArray(aidRes?.data) ? aidRes.data : [];
+        setPendingAidItems(aidList);
+        setTotalCount((response?.count || donList.length) + (aidRes?.count || aidList.length));
+        setTotalPages(1);
+      } else {
+        setPendingAidItems([]);
+        setTotalPages(response.total_pages || 1);
+        setTotalCount(response.count || 0);
+      }
+
     } catch (err) {
       console.error('Failed to fetch donations:', err);
     } finally {
@@ -470,10 +483,46 @@ export function FinanceDonationsPage() {
           </div>
         </CardContent>
       </Card>
+      {viewStatus === 'pending' && showAllPending && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">Pending Welfare Aid</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {pendingAidItems.length === 0 ? (
+              <p className="text-sm text-gray-500 py-4 text-center">No pending welfare aid records found.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Date</th>
+                      <th>Description</th>
+                      <th>Amount</th>
+                      <th>Method</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pendingAidItems.map((a: any) => (
+                      <tr key={a.id}>
+                        <td>{a.aid_number || a.id}</td>
+                        <td>{formatDate(a.date)}</td>
+                        <td>{a.description || '-'}</td>
+                        <td>{formatCurrency(a.amount)}</td>
+                        <td>{formatPaymentMethod(a.payment_method)}</td>
+                        <td><Badge status={a.status} /></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }
-
-
-
 
