@@ -86,7 +86,9 @@ export function AdminDeliveryPersonsPage() {
       await loadPersons();
     } catch (err: unknown) {
       console.error('Failed to save delivery person:', err);
-      alert(err instanceof Error ? err.message : 'Failed to save delivery person.');
+      const anyErr = err as { message?: string; details?: string; code?: string };
+      const detailText = [anyErr?.message, anyErr?.details, anyErr?.code].filter(Boolean).join(' | ');
+      alert(detailText || 'Failed to save delivery person.');
     } finally {
       setSubmitting(false);
     }
@@ -225,3 +227,4 @@ export function AdminDeliveryPersonsPage() {
     </div>
   );
 }
+
