@@ -681,3 +681,91 @@ export async function getFinancialSummary(): Promise<{
   };
 }
 
+
+export interface BeneficiaryRecord {
+  id: string;
+  beneficiary_code: string;
+  name: string;
+  village_area: string;
+  family_size: number;
+  contact_number?: string | null;
+  created_at?: string;
+}
+
+export interface DeliveryPersonRecord {
+  id: string;
+  delivery_code: string;
+  name: string;
+  father_name: string;
+  mobile_number: string;
+  role_designation?: string | null;
+  notes?: string | null;
+  created_at?: string;
+}
+
+export async function getBeneficiaries(): Promise<BeneficiaryRecord[]> {
+  const { data, error } = await supabase
+    .from('beneficiaries')
+    .select('*')
+    .order('created_at', { ascending: false });
+  if (error) {
+    console.warn('Beneficiaries query fallback:', error.message);
+    return [];
+  }
+  return (data || []) as BeneficiaryRecord[];
+}
+
+export async function upsertBeneficiary(payload: Omit<BeneficiaryRecord, 'id' | 'created_at'>): Promise<BeneficiaryRecord | null> {
+  const existing = await getBeneficiaries();
+  const matched = existing.find(
+    b =>
+      b.beneficiary_code.toLowerCase() === payload.beneficiary_code.toLowerCase() ||
+      (b.name.trim().toLowerCase() === payload.name.trim().toLowerCase() &&
+        b.village_area.trim().toLowerCase() === payload.village_area.trim().toLowerCase())
+  );
+  if (matched) return matched;
+
+  const { data, error } = await supabase
+    .from('beneficiaries')
+    .insert(payload)
+    .select()
+    .single();
+  if (error) {
+    console.warn('Beneficiary insert fallback:', error.message);
+    return null;
+  }
+  return data as BeneficiaryRecord;
+}
+
+export async function getDeliveryPersons(): Promise<DeliveryPersonRecord[]> {
+  const { data, error } = await supabase
+    .from('delivery_persons')
+    .select('*')
+    .order('created_at', { ascending: false });
+  if (error) {
+    console.warn('Delivery persons query fallback:', error.message);
+    return [];
+  }
+  return (data || []) as DeliveryPersonRecord[];
+}
+
+export async function createDeliveryPerson(payload: Omit<DeliveryPersonRecord, 'id' | 'created_at'>): Promise<DeliveryPersonRecord> {
+  const { data, error } = await supabase
+    .from('delivery_persons')
+    .insert(payload)
+    .select()
+    .single();
+  if (error) throw error;
+  return data as DeliveryPersonRecord;
+}
+
+export async function updateDeliveryPerson(id: string, updates: Partial<DeliveryPersonRecord>): Promise<DeliveryPersonRecord> {
+  const { data, error } = await supabase
+    .from('delivery_persons')
+    .update(updates)
+    .eq('id', id)
+    .select()
+    .single();
+  if (error) throw error;
+  return data as DeliveryPersonRecord;
+}

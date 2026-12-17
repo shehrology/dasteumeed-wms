@@ -1,0 +1,227 @@
+﻿import React, { useState, useEffect, useMemo } from 'react';
+import { getDeliveryPersons, createDeliveryPerson, updateDeliveryPerson, DeliveryPersonRecord } from '../../lib/supabase/queries';
+import { Button } from '../../components/ui/Button';
+import { Input } from '../../components/ui/Input';
+import { Textarea } from '../../components/ui/Textarea';
+import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
+import { Plus, Edit2, Check, X } from 'lucide-react';
+
+export function AdminDeliveryPersonsPage() {
+  const [persons, setPersons] = useState<DeliveryPersonRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [form, setForm] = useState({
+    delivery_code: `DP-${Date.now().toString().slice(-5)}`,
+    name: '',
+    father_name: '',
+    mobile_number: '',
+    role_designation: '',
+    notes: '',
+  });
+
+  const loadPersons = async () => {
+    setLoading(true);
+    try {
+      const list = await getDeliveryPersons();
+      setPersons(list);
+    } catch (err) {
+      console.error('Failed to load delivery persons:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadPersons();
+  }, []);
+
+  const nextCode = useMemo(() => {
+    const seq = String(persons.length + 1).padStart(3, '0');
+    return `DP-${seq}`;
+  }, [persons.length]);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+    try {
+      if (editingId) {
+        await updateDeliveryPerson(editingId, {
+          name: form.name.trim(),
+          father_name: form.father_name.trim(),
+          mobile_number: form.mobile_number.trim(),
+          role_designation: form.role_designation.trim() || null,
+          notes: form.notes.trim() || null,
+        });
+      } else {
+        const duplicate = persons.find(
+          p =>
+            p.mobile_number.trim() === form.mobile_number.trim() &&
+            p.name.trim().toLowerCase() === form.name.trim().toLowerCase()
+        );
+        if (duplicate) {
+          alert(`Delivery person already exists (${duplicate.delivery_code} - ${duplicate.name}).`);
+          setSubmitting(false);
+          return;
+        }
+        await createDeliveryPerson({
+          delivery_code: form.delivery_code.trim() || nextCode,
+          name: form.name.trim(),
+          father_name: form.father_name.trim(),
+          mobile_number: form.mobile_number.trim(),
+          role_designation: form.role_designation.trim() || null,
+          notes: form.notes.trim() || null,
+        });
+      }
+
+      setEditingId(null);
+      setForm({
+        delivery_code: `DP-${String(persons.length + 2).padStart(3, '0')}`,
+        name: '',
+        father_name: '',
+        mobile_number: '',
+        role_designation: '',
+        notes: '',
+      });
+      await loadPersons();
+    } catch (err: unknown) {
+      console.error('Failed to save delivery person:', err);
+      alert(err instanceof Error ? err.message : 'Failed to save delivery person.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const startEdit = (dp: DeliveryPersonRecord) => {
+    setEditingId(dp.id);
+    setForm({
+      delivery_code: dp.delivery_code,
+      name: dp.name,
+      father_name: dp.father_name,
+      mobile_number: dp.mobile_number,
+      role_designation: dp.role_designation || '',
+      notes: dp.notes || '',
+    });
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-gray-900">Delivery Persons</h1>
+        <p className="text-gray-600">Register and manage authorized ration delivery personnel</p>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">{editingId ? 'Edit Delivery Person' : 'Register New Delivery Person'}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSave} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Input
+              label="Delivery Person ID"
+              value={editingId ? form.delivery_code : nextCode}
+              disabled
+            />
+            <Input
+              label="Delivery Person Name"
+              required
+              value={form.name}
+              onChange={e => setForm({ ...form, name: e.target.value })}
+            />
+            <Input
+              label="Father's Name"
+              required
+              value={form.father_name}
+              onChange={e => setForm({ ...form, father_name: e.target.value })}
+            />
+            <Input
+              label="Mobile Number"
+              required
+              value={form.mobile_number}
+              onChange={e => setForm({ ...form, mobile_number: e.target.value })}
+            />
+            <Input
+              label="Role/Designation (optional)"
+              value={form.role_designation}
+              onChange={e => setForm({ ...form, role_designation: e.target.value })}
+            />
+            <div className="md:col-span-2">
+              <Textarea
+                label="Additional Notes (optional)"
+                value={form.notes}
+                onChange={e => setForm({ ...form, notes: e.target.value })}
+              />
+            </div>
+            <div className="md:col-span-2 flex justify-end gap-2">
+              {editingId && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setEditingId(null);
+                    setForm({
+                      delivery_code: nextCode,
+                      name: '',
+                      father_name: '',
+                      mobile_number: '',
+                      role_designation: '',
+                      notes: '',
+                    });
+                  }}
+                >
+                  <X className="h-4 w-4 mr-1" /> Cancel Edit
+                </Button>
+              )}
+              <Button type="submit" loading={submitting}>
+                {editingId ? <Check className="h-4 w-4 mr-1" /> : <Plus className="h-4 w-4 mr-1" />}
+                {editingId ? 'Update Delivery Person' : 'Register Delivery Person'}
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Registered Delivery Persons</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {loading ? (
+            <div className="py-8 text-center text-gray-500">Loading delivery persons...</div>
+          ) : persons.length === 0 ? (
+            <div className="py-8 text-center text-gray-500">No delivery persons registered yet.</div>
+          ) : (
+            <div className="table-container">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Father's Name</th>
+                    <th>Role/Designation</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {persons.map(dp => (
+                    <tr key={dp.id}>
+                      <td>{dp.delivery_code}</td>
+                      <td>{dp.name}</td>
+                      <td>{dp.father_name}</td>
+                      <td>{dp.role_designation || 'N/A'}</td>
+                      <td>
+                        <Button variant="outline" size="sm" onClick={() => startEdit(dp)}>
+                          <Edit2 className="h-4 w-4 mr-1" /> Edit
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
