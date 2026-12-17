@@ -153,6 +153,8 @@ function FinanceRoutes() {
           <Route path="donations/new" element={<FinanceDonationFormPage />} />
           <Route path="aid" element={<FinanceAidPage />} />
           <Route path="aid/new" element={<FinanceAidFormPage />} />
+          <Route path="aid/:id" element={<FinanceAidDetailPage />} />
+          <Route path="dashboard/aid/:id" element={<FinanceAidDetailPage />} />
           <Route path="statements" element={<FinanceStatementsPage />} />
           <Route path="statements/new" element={<FinanceStatementFormPage />} />
           <Route path="summary" element={<FinanceSummaryPage />} />
@@ -225,6 +227,7 @@ function AppRoutes() {
 export default function App() {
   return <AppRoutes />;
 }
+
 
 
 

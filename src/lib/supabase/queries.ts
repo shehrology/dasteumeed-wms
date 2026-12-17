@@ -27,7 +27,9 @@ export async function getProfile(userId: string): Promise<Profile | null> {
     .select('*')
     .eq('id', userId)
     .single();
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -36,7 +38,9 @@ export async function getAllProfiles(): Promise<Profile[]> {
     .from('profiles')
     .select('*')
     .order('created_at', { ascending: false });
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -47,7 +51,9 @@ export async function updateProfile(userId: string, updates: Partial<Profile>): 
     .eq('id', userId)
     .select()
     .single();
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -57,7 +63,9 @@ export async function createProfile(profile: Omit<Profile, 'created_at' | 'updat
     .insert(profile)
     .select()
     .single();
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -72,7 +80,9 @@ export async function getConfigSettings(category: string): Promise<ConfigSetting
     .eq('category', category)
     .eq('is_active', true)
     .order('sort_order', { ascending: true });
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -82,7 +92,9 @@ export async function getAllConfigSettings(): Promise<ConfigSetting[]> {
     .select('*')
     .order('category', { ascending: true })
     .order('sort_order', { ascending: true });
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -96,7 +108,9 @@ export async function getActiveExpenseCategories(): Promise<ExpenseCategory[]> {
     .select('*')
     .eq('is_active', true)
     .order('name', { ascending: true });
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -105,7 +119,9 @@ export async function getAllExpenseCategories(): Promise<ExpenseCategory[]> {
     .from('expense_categories')
     .select('*')
     .order('created_at', { ascending: false });
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -115,7 +131,9 @@ export async function createExpenseCategory(category: Omit<ExpenseCategory, 'id'
     .insert(category)
     .select()
     .single();
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -126,7 +144,9 @@ export async function updateExpenseCategory(id: string, updates: Partial<Expense
     .eq('id', id)
     .select()
     .single();
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -182,7 +202,9 @@ export async function getDonation(id: string): Promise<Donation | null> {
     `)
     .eq('id', id)
     .single();
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -192,7 +214,9 @@ export async function createDonation(donation: Omit<Donation, 'id' | 'donation_n
     .insert(donation)
     .select()
     .single();
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -203,7 +227,9 @@ export async function updateDonation(id: string, updates: Partial<Donation>): Pr
     .eq('id', id)
     .select()
     .single();
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -297,7 +323,10 @@ export async function getWelfareAidById(id: string): Promise<WelfareAid | null> 
     `)
     .eq('id', id)
     .single();
-  if (error) throw error;
+  if (error) {
+    if (error.code === 'PGRST116') return null;
+    throw error;
+  }
   return data;
 }
 
@@ -307,7 +336,9 @@ export async function createWelfareAid(aid: Omit<WelfareAid, 'id' | 'aid_number'
     .insert(aid)
     .select()
     .single();
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -318,7 +349,9 @@ export async function updateWelfareAid(id: string, updates: Partial<WelfareAid>)
     .eq('id', id)
     .select()
     .single();
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -408,7 +441,9 @@ export async function getStatement(id: string): Promise<Statement | null> {
     `)
     .eq('id', id)
     .single();
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -418,7 +453,9 @@ export async function createStatement(statement: Omit<Statement, 'id' | 'stateme
     .insert(statement)
     .select()
     .single();
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -429,7 +466,9 @@ export async function updateStatement(id: string, updates: Partial<Statement>): 
     .eq('id', id)
     .select()
     .single();
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -899,3 +938,4 @@ export async function getWelfareAidApprovalHistory(welfareAidId: string): Promis
     return [];
   }
 }
+
