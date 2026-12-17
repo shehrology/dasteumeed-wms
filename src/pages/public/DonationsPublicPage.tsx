@@ -20,7 +20,7 @@ export function DonationsPublicPage() {
     const fetch = async () => {
       setLoading(true);
       try {
-        const response = await getPublicDonations;
+        const response: any = await getPublicDonations;
         setData(response.data);
         setTotalPages(response.total_pages);
       } catch (err) {
@@ -58,3 +58,4 @@ export function DonationsPublicPage() {
     </div>
   );
 }
+

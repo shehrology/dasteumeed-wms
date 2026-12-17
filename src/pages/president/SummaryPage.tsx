@@ -27,7 +27,7 @@ export function PresidentSummaryPage() {
         getWelfareAid({ page: 1, page_size: 1000, month: filters.month === 'all' ? null : parseInt(filters.month), year: parseInt(filters.year) , start_date: null, end_date: null }),
       ]);
       setSummary(fin);
-      setDonations(don.data);
+      setDonations(((don as any)?.data || []));
       setAid(a.data);
     } catch (err) {
       console.error('Failed to fetch summary:', err);
@@ -329,3 +329,5 @@ export function PresidentSummaryPage() {
     </div>
   );
 }
+
+

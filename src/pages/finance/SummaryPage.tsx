@@ -93,13 +93,13 @@ export function FinanceSummaryPage() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [fin, donRes, aidRes] = await Promise.all([
+      const [fin, donResRaw, aidRes] = await Promise.all([
         getFinancialSummary(),
         getDonations,
         getWelfareAid({ page: 1, page_size: 10000, status: 'approved', start_date: null, end_date: null, month: null, year: null }),
       ]);
       setSummary(fin);
-      setAllApprovedDonations(donRes.data.filter(d => d.status === 'approved'));
+      setAllApprovedDonations((((donResRaw as any)?.data || []) as any[]).filter((d: any) => d.status === 'approved'));
       setAllApprovedAid(aidRes.data.filter(a => a.status === 'approved'));
     } catch (err) {
       console.error('Failed to fetch summary:', err);
@@ -336,4 +336,6 @@ export function FinanceSummaryPage() {
     </div>
   );
 }
+
+
 

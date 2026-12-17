@@ -29,7 +29,7 @@ export function HomePage() {
         ]);
         if (!active) return;
         setSummary(fin);
-        setPublicDonations(donations);
+        setPublicDonations(donations as any);
         setPublicAid(aid);
       } catch (err) {
         console.error('Failed to fetch public data:', err);
@@ -252,4 +252,5 @@ export function HomePage() {
     </div>
   );
 }
+
 

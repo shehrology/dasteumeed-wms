@@ -24,7 +24,7 @@ export function PresidentDonationsPage() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const response = await getDonations;
+      const response: any = await getDonations;
       setData(response.data);
       setTotalPages(response.total_pages);
       setTotalCount(response.count);
@@ -209,5 +209,6 @@ export function PresidentDonationsPage() {
     </div>
   );
 }
+
 
 

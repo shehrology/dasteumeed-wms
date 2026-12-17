@@ -26,7 +26,7 @@ export function AdminPendingApprovalsPage() {
     setLoading(true);
     try {
       if (activeTab === 'donations') {
-        const response = await getDonations;
+        const response: any = await getDonations;
         setDonations(response.data);
         setTotalPages(response.total_pages);
         setTotalCount(response.count);
@@ -233,3 +233,4 @@ export function AdminPendingApprovalsPage() {
     </div>
   );
 }
+
