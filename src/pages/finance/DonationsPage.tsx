@@ -38,6 +38,7 @@ export function FinanceDonationsPage() {
   const [showAddForm, setShowAddForm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [exporting, setExporting] = useState<'pdf' | 'excel' | null>(null);
+  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [formData, setFormData] = useState({
     received_date: new Date().toISOString().split('T')[0],
     amount: '',
@@ -83,7 +84,8 @@ export function FinanceDonationsPage() {
 
   const handleCreateDonation = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return;
+    if (!user || submitting) return;
+    setFeedback(null);
     setSubmitting(true);
     try {
       const parsedDate = new Date(formData.received_date);
@@ -112,12 +114,15 @@ export function FinanceDonationsPage() {
         note: '',
       });
       setShowAddForm(false);
-      void fetchData();
-      alert('Donation submitted for President approval (Status: Pending).');
+      await fetchData();
+      setFeedback({
+        type: 'success',
+        message: 'Donation submitted for President approval (Status: Pending).',
+      });
     } catch (err: unknown) {
       console.error('Failed to create donation:', err);
       const message = err instanceof Error ? err.message : 'Failed to save donation. Please try again.';
-      alert(message);
+      setFeedback({ type: 'error', message });
     } finally {
       setSubmitting(false);
     }
@@ -187,7 +192,7 @@ export function FinanceDonationsPage() {
       URL.revokeObjectURL(url);
     } catch (err) {
       console.error('Excel export failed:', err);
-      alert('Failed to export Excel file.');
+      setFeedback({ type: 'error', message: 'Failed to export Excel file.' });
     } finally {
       setExporting(null);
     }
@@ -200,7 +205,7 @@ export function FinanceDonationsPage() {
       const total = records.reduce((sum, d) => sum + Number(d.amount), 0);
       const win = window.open('', '_blank', 'width=960,height=700');
       if (!win) {
-        alert('Please allow pop-ups to download PDF.');
+        setFeedback({ type: 'error', message: 'Please allow pop-ups to download PDF.' });
         return;
       }
       win.document.write(`
@@ -223,7 +228,7 @@ export function FinanceDonationsPage() {
           <body>
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <div>
-                <h1>Dast-e-Umeed Welfare — Donations Report</h1>
+                <h1>Dast-e-Umeed Welfare - Donations Report</h1>
                 <div class="meta">Records: ${records.length} | Total Amount: ${formatCurrency(total)}</div>
               </div>
               <button onclick="window.print()" style="padding:8px 14px;cursor:pointer;">Print / Save PDF</button>
@@ -253,7 +258,7 @@ export function FinanceDonationsPage() {
       win.focus();
     } catch (err) {
       console.error('PDF export failed:', err);
-      alert('Failed to export PDF.');
+      setFeedback({ type: 'error', message: 'Failed to export PDF.' });
     } finally {
       setExporting(null);
     }
@@ -335,12 +340,32 @@ export function FinanceDonationsPage() {
           <Button variant="outline" loading={exporting === 'excel'} onClick={() => { void handleDownloadExcel(); }}>
             <FileSpreadsheet className="h-4 w-4 mr-2" /> Download Excel
           </Button>
-          <Button onClick={() => setShowAddForm(prev => !prev)}>
+          <Button type="button" onClick={() => { setFeedback(null); setShowAddForm(prev => !prev); }}>
             {showAddForm ? <X className="h-4 w-4 mr-2" /> : <Plus className="h-4 w-4 mr-2" />}
-            {showAddForm ? 'Close Form' : '+ Add Donation'}
+            {showAddForm ? 'Close Form' : 'Add Donation'}
           </Button>
         </div>
       </div>
+
+      {feedback && (
+        <div
+          role="status"
+          className={`flex items-center justify-between rounded-lg border px-4 py-3 text-sm ${
+            feedback.type === 'success'
+              ? 'border-green-200 bg-green-50 text-green-800'
+              : 'border-red-200 bg-red-50 text-red-800'
+          }`}
+        >
+          <span>{feedback.message}</span>
+          <button
+            type="button"
+            onClick={() => setFeedback(null)}
+            className="ml-4 text-xs font-medium underline"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {showAddForm && (
         <Card className="border-primary-200 bg-primary-50/20">
@@ -392,7 +417,7 @@ export function FinanceDonationsPage() {
                 <Button type="button" variant="outline" onClick={() => setShowAddForm(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" loading={submitting}>
+                <Button type="submit" loading={submitting} disabled={submitting}>
                   Save Donation
                 </Button>
               </div>
