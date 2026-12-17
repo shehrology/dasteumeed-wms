@@ -1,18 +1,19 @@
-import { Select } from "../../components/ui/Select";
-import { formatPaymentMethod } from "../../lib/utils/helpers";;
+﻿import { Select } from '../../components/ui/Select';
+import { formatPaymentMethod } from '../../lib/utils/helpers';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../../contexts/AuthContext';
 import { getWelfareAid, updateWelfareAid } from '../../lib/supabase/queries';
 import { DataTable, Column } from '../../components/ui/DataTable';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
-import { Input } from '../../components/ui/Input';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { WelfareAid } from '../../types';
-import { formatCurrency, formatDate, formatNumber, cn } from "../../lib/utils/helpers";;
+import { formatCurrency, formatDate, formatNumber } from '../../lib/utils/helpers';
 import { Search, ChevronLeft, ChevronRight, Edit, Trash2, FileText, Image } from 'lucide-react';
 
 export function AdminAidPage() {
+  const { user } = useAuth();
   const [data, setData] = useState<WelfareAid[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
@@ -49,7 +50,7 @@ export function AdminAidPage() {
   };
 
   useEffect(() => {
-    fetchData();
+    void fetchData();
   }, [page, pageSize, statusFilter]);
 
   const handleSort = (key: string) => {
@@ -59,25 +60,14 @@ export function AdminAidPage() {
     }));
   };
 
-  const formatPaymentMethod = (method: string) => {
-    const methods: Record<string, string> = {
-      'jazzcash': 'JazzCash',
-      'easypaisa': 'EasyPaisa',
-      'bank_transfer': 'Bank Transfer',
-      'cash': 'Cash',
-      'other': 'Other'
-    };
-    return methods[method] || method;
-  };
-
   const handleDelete = async (id: string, number: string) => {
     if (!confirm(`Are you sure you want to delete aid entry ${number}? This action will be logged.`)) return;
     try {
       await updateWelfareAid(id, {
         deleted_at: new Date().toISOString(),
-        deleted_by: 'current-user-id'
+        deleted_by: user?.id ?? null
       });
-      fetchData();
+      void fetchData();
     } catch (err) {
       console.error('Failed to delete aid:', err);
       alert('Failed to delete aid entry.');
@@ -92,7 +82,7 @@ export function AdminAidPage() {
         status: 'correction_requested',
         rejection_reason: reason
       });
-      fetchData();
+      void fetchData();
     } catch (err) {
       console.error('Failed to request correction:', err);
       alert('Failed to request correction.');
@@ -109,7 +99,7 @@ export function AdminAidPage() {
     {
       header: 'Date',
       accessorKey: 'date',
-      cell: (a: any) => formatDate(a.date),
+      cell: (a: WelfareAid) => formatDate(a.date),
       sortable: true,
       sortKey: 'date'
     },
@@ -122,34 +112,34 @@ export function AdminAidPage() {
     {
       header: 'Amount',
       accessorKey: 'amount',
-      cell: (a: any) => formatCurrency(a.amount),
+      cell: (a: WelfareAid) => formatCurrency(a.amount),
       sortable: true,
       sortKey: 'amount'
     },
     {
       header: 'Payment Method',
       accessorKey: 'payment_method',
-      cell: (a: any) => formatPaymentMethod(a.payment_method),
+      cell: (a: WelfareAid) => formatPaymentMethod(a.payment_method),
       sortable: true,
       sortKey: 'payment_method'
     },
     {
-      header: 'Status',
-      accessorKey: 'status',
-      cell: (a: any) => <Badge status={a.status} />,
-      sortable: true,
-      sortKey: 'status'
-    },
-    {
       header: 'Proofs',
-      cell: (a: any) => (
+      cell: (a: WelfareAid) => (
         <Link to={`/admin/welfare-aid/${a.id}`} className="inline-flex items-center justify-center rounded-md text-sm font-medium border border-gray-300 bg-white px-3 py-1.5 text-gray-700 hover:bg-gray-50"><Image className="h-4 w-4" /></Link>
       ),
       sortable: false
     },
     {
+      header: 'Status',
+      accessorKey: 'status',
+      cell: (a: WelfareAid) => <Badge status={a.status} />,
+      sortable: true,
+      sortKey: 'status'
+    },
+    {
       header: 'Actions',
-      cell: (a: any) => (
+      cell: (a: WelfareAid) => (
         <div className="flex items-center gap-1">
           <Link to={`/admin/welfare-aid/${a.id}`} className="inline-flex items-center justify-center rounded-md text-sm font-medium border border-gray-300 bg-white px-3 py-1.5 text-gray-700 hover:bg-gray-50"><FileText className="h-4 w-4" /></Link>
           {a.status !== 'approved' && (
@@ -166,7 +156,6 @@ export function AdminAidPage() {
     },
   ], []);
 
-  // Filter data based on search
   const filteredData = useMemo(() => {
     let result = data;
     if (search.trim()) {
@@ -182,7 +171,6 @@ export function AdminAidPage() {
     return result;
   }, [data, search]);
 
-  // Sort data
   const sortedData = useMemo(() => {
     if (!sortConfig) return filteredData;
     return [...filteredData].sort((a, b) => {
@@ -203,7 +191,6 @@ export function AdminAidPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Welfare Aid</h1>
@@ -211,7 +198,6 @@ export function AdminAidPage() {
         </div>
       </div>
 
-      {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-4 mb-4">
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
@@ -248,11 +234,9 @@ export function AdminAidPage() {
             loading={loading}
             page={page}
             totalPages={totalPages}
-            onPageChange={setPage}
-            emptyMessage="No welfare aid records found."
+            onPageChange={setPage}            emptyMessage="No welfare aid records found."
           />
 
-          {/* Pagination Controls */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mt-4 pt-4 border-t border-gray-100">
             <div className="flex items-center gap-2">
               <span className="text-sm text-gray-500">Show</span>
@@ -286,7 +270,6 @@ export function AdminAidPage() {
         </CardContent>
       </Card>
 
-      {/* Delete Confirmation Modal */}
       {showDeleteConfirm && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center">
           <div className="bg-white p-6 rounded-xl max-w-sm w-full border border-gray-200">
@@ -295,7 +278,7 @@ export function AdminAidPage() {
             <p className="text-sm text-gray-500 mb-4">This will soft-delete the record and log the action in Deletion Logs.</p>
             <div className="flex gap-3 pt-4">
               <Button variant="outline" onClick={() => setShowDeleteConfirm(null)}>Cancel</Button>
-              <Button variant="danger" onClick={() => { handleDelete(showDeleteConfirm.id, showDeleteConfirm.number); setShowDeleteConfirm(null); }}>Confirm</Button>
+              <Button variant="danger" onClick={() => { void handleDelete(showDeleteConfirm.id, showDeleteConfirm.number); setShowDeleteConfirm(null); }}>Confirm</Button>
             </div>
           </div>
         </div>
@@ -303,3 +286,4 @@ export function AdminAidPage() {
     </div>
   );
 }
+

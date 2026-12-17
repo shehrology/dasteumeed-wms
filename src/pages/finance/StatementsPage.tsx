@@ -1,14 +1,13 @@
-import { formatMonth, formatStatementType } from "../../lib/utils/helpers";;
+﻿import { formatMonth, formatStatementType } from '../../lib/utils/helpers';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { getStatements } from '../../lib/supabase/queries';
 import { DataTable, Column } from '../../components/ui/DataTable';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
-import { Input } from '../../components/ui/Input';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { Statement } from '../../types';
-import { formatDate, formatNumber, cn } from "../../lib/utils/helpers";;
+import { formatNumber, cn } from '../../lib/utils/helpers';
 import { Plus, Search, ChevronLeft, ChevronRight } from 'lucide-react';
 
 export function FinanceStatementsPage() {
@@ -19,7 +18,6 @@ export function FinanceStatementsPage() {
   const [totalCount, setTotalCount] = useState(0);
   const [pageSize, setPageSize] = useState(50);
   const [search, setSearch] = useState('');
-  const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>({ key: 'created_at', direction: 'desc' });
 
   const fetchData = async () => {
     setLoading(true);
@@ -46,16 +44,8 @@ export function FinanceStatementsPage() {
   };
 
   useEffect(() => {
-    fetchData();
+    void fetchData();
   }, [page, pageSize]);
-
-  const formatStatementType = (type: string) => {
-    return type === 'official' ? 'Official (Private)' : 'Public';
-  };
-
-  const formatMonth = (periodStart: string) => {
-    return new Date(periodStart).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-  };
 
   const columns: Column<Statement>[] = useMemo(() => [
     {
@@ -65,15 +55,16 @@ export function FinanceStatementsPage() {
       sortKey: 'statement_number'
     },
     {
-      header: 'Title',
-      accessorKey: 'title',
+      header: 'Month',
+      accessorKey: 'period_start',
+      cell: (s: Statement) => formatMonth(s.period_start),
       sortable: true,
-      sortKey: 'title'
+      sortKey: 'period_start'
     },
     {
       header: 'Type',
       accessorKey: 'statement_type',
-      cell: (s: any) => (
+      cell: (s: Statement) => (
         <span className={cn(
           'px-2 py-1 rounded text-xs font-semibold',
           s.statement_type === 'official' ? 'bg-purple-100 text-purple-800' : 'bg-green-100 text-green-800'
@@ -85,73 +76,46 @@ export function FinanceStatementsPage() {
       sortKey: 'statement_type'
     },
     {
-      header: 'Month',
-      accessorKey: 'period_start',
-      cell: (s: any) => formatMonth(s.period_start),
-      sortable: true,
-      sortKey: 'period_start'
-    },
-    {
       header: 'Status',
       accessorKey: 'status',
-      cell: (s: any) => <Badge status={s.status} />,
+      cell: (s: Statement) => <Badge status={s.status} />,
       sortable: true,
       sortKey: 'status'
     },
   ], []);
 
-  // Filter data based on search
   const filteredData = useMemo(() => {
     if (!search.trim()) return data;
     const searchLower = search.toLowerCase();
     return data.filter(s =>
       s.statement_number?.toLowerCase().includes(searchLower) ||
-      s.title?.toLowerCase().includes(searchLower) ||
       s.statement_type?.toLowerCase().includes(searchLower) ||
       s.status?.toLowerCase().includes(searchLower) ||
       formatMonth(s.period_start).toLowerCase().includes(searchLower)
     );
   }, [data, search]);
 
-  // Sort data
-  const sortedData = useMemo(() => {
-    if (!sortConfig) return filteredData;
-    return [...filteredData].sort((a, b) => {
-      const aVal = a[sortConfig.key as keyof Statement];
-      const bVal = b[sortConfig.key as keyof Statement];
-      if (aVal === undefined || aVal === null) return 1;
-      if (bVal === undefined || bVal === null) return -1;
-      const direction = sortConfig.direction === 'asc' ? 1 : -1;
-      if (typeof aVal === 'string' && typeof bVal === 'string') {
-        return aVal.localeCompare(bVal) * direction;
-      }
-      if (typeof aVal === 'number' && typeof bVal === 'number') {
-        return (aVal - bVal) * direction;
-      }
-      return 0;
-    });
-  }, [filteredData, sortConfig]);
-
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Statements & Reports</h1>
-          <p className="text-gray-600">Uploaded Statements</p>
+          <p className="text-gray-600">Manage monthly financial statements</p>
         </div>
-        <Link to="/finance/statements/new" className="inline-flex items-center justify-center rounded-md text-sm font-medium border border-gray-300 bg-white px-3 py-1.5 text-gray-700 hover:bg-gray-50">
-            <Plus className="h-4 w-4 mr-2" /> + Upload Statement
-          </Link>
+        <Link
+          to="/finance/statements/new"
+          className="inline-flex items-center justify-center rounded-md text-sm font-medium border border-gray-300 bg-white px-3 py-1.5 text-gray-700 hover:bg-gray-50"
+        >
+          <Plus className="h-4 w-4 mr-2" /> + Upload Statement
+        </Link>
       </div>
 
-      {/* Search */}
       <div className="flex items-center gap-4 mb-4">
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
           <input
             type="text"
-            placeholder="Search by ID, Title, Type, Month, Status..."
+            placeholder="Search by ID, Month, Type, Status..."
             value={search}
             onChange={e => { setSearch(e.target.value); setPage(1); }}
             className="input pl-10"
@@ -161,12 +125,12 @@ export function FinanceStatementsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Uploaded Statements ({formatNumber(totalCount)})</CardTitle>
+          <CardTitle className="text-lg">Uploaded Statements</CardTitle>
         </CardHeader>
         <CardContent>
           <DataTable
             columns={columns}
-            data={sortedData}
+            data={filteredData}
             loading={loading}
             page={page}
             totalPages={totalPages}
@@ -174,7 +138,6 @@ export function FinanceStatementsPage() {
             emptyMessage="No records found."
           />
 
-          {/* Pagination Controls */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mt-4 pt-4 border-t border-gray-100">
             <div className="flex items-center gap-2">
               <span className="text-sm text-gray-500">Show</span>

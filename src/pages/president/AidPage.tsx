@@ -1,14 +1,13 @@
-import { formatPaymentMethod } from "../../lib/utils/helpers";;
+﻿import { formatPaymentMethod } from '../../lib/utils/helpers';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { getWelfareAid } from '../../lib/supabase/queries';
 import { DataTable, Column } from '../../components/ui/DataTable';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
-import { Input } from '../../components/ui/Input';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { WelfareAid } from '../../types';
-import { formatCurrency, formatDate, cn, formatNumber } from "../../lib/utils/helpers";;
+import { formatCurrency, formatDate, formatNumber } from '../../lib/utils/helpers';
 import { Search, ChevronLeft, ChevronRight } from 'lucide-react';
 
 export function PresidentAidPage() {
@@ -47,7 +46,7 @@ export function PresidentAidPage() {
   };
 
   useEffect(() => {
-    fetchData();
+    void fetchData();
   }, [page, pageSize, statusFilter]);
 
   const handleSort = (key: string) => {
@@ -55,17 +54,6 @@ export function PresidentAidPage() {
       key,
       direction: current?.key === key && current.direction === 'asc' ? 'desc' : 'asc'
     }));
-  };
-
-  const formatPaymentMethod = (method: string) => {
-    const methods: Record<string, string> = {
-      'jazzcash': 'JazzCash',
-      'easypaisa': 'EasyPaisa',
-      'bank_transfer': 'Bank Transfer',
-      'cash': 'Cash',
-      'other': 'Other'
-    };
-    return methods[method] || method;
   };
 
   const columns: Column<WelfareAid>[] = useMemo(() => [
@@ -78,7 +66,7 @@ export function PresidentAidPage() {
     {
       header: 'Date',
       accessorKey: 'date',
-      cell: (a: any) => formatDate(a.date),
+      cell: (a: WelfareAid) => formatDate(a.date),
       sortable: true,
       sortKey: 'date'
     },
@@ -91,36 +79,35 @@ export function PresidentAidPage() {
     {
       header: 'Amount',
       accessorKey: 'amount',
-      cell: (a: any) => formatCurrency(a.amount),
+      cell: (a: WelfareAid) => formatCurrency(a.amount),
       sortable: true,
       sortKey: 'amount'
     },
     {
       header: 'Payment Method',
       accessorKey: 'payment_method',
-      cell: (a: any) => formatPaymentMethod(a.payment_method),
+      cell: (a: WelfareAid) => formatPaymentMethod(a.payment_method),
       sortable: true,
       sortKey: 'payment_method'
     },
     {
-      header: 'Status',
-      accessorKey: 'status',
-      cell: (a: any) => <Badge status={a.status} />,
-      sortable: true,
-      sortKey: 'status'
-    },
-    {
       header: 'Proofs',
-      cell: (a: any) => (
+      cell: (a: WelfareAid) => (
         <Link to={`/president/aid/${a.id}`} className="inline-flex items-center justify-center rounded-md text-sm font-medium border border-gray-300 bg-white px-3 py-1.5 text-gray-700 hover:bg-gray-50">
-            {a.status === 'pending' ? 'Review' : 'View'}
-          </Link>
+          {a.status === 'pending' ? 'Review' : 'View'}
+        </Link>
       ),
       sortable: false
     },
+    {
+      header: 'Status',
+      accessorKey: 'status',
+      cell: (a: WelfareAid) => <Badge status={a.status} />,
+      sortable: true,
+      sortKey: 'status'
+    },
   ], []);
 
-  // Filter data based on search
   const filteredData = useMemo(() => {
     let result = data;
     if (search.trim()) {
@@ -136,7 +123,6 @@ export function PresidentAidPage() {
     return result;
   }, [data, search]);
 
-  // Sort data
   const sortedData = useMemo(() => {
     if (!sortConfig) return filteredData;
     return [...filteredData].sort((a, b) => {
@@ -157,7 +143,6 @@ export function PresidentAidPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Welfare Aid</h1>
@@ -172,7 +157,6 @@ export function PresidentAidPage() {
         </div>
       </div>
 
-      {/* Search */}
       <div className="flex items-center gap-4 mb-4">
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
@@ -197,11 +181,9 @@ export function PresidentAidPage() {
             loading={loading}
             page={page}
             totalPages={totalPages}
-            onPageChange={setPage}
-            emptyMessage="No welfare aid records found."
+            onPageChange={setPage}            emptyMessage="No welfare aid records found."
           />
 
-          {/* Pagination Controls */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mt-4 pt-4 border-t border-gray-100">
             <div className="flex items-center gap-2">
               <span className="text-sm text-gray-500">Show</span>
@@ -237,3 +219,4 @@ export function PresidentAidPage() {
     </div>
   );
 }
+

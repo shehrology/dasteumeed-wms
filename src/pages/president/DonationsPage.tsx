@@ -1,14 +1,13 @@
-import { formatPaymentMethod } from "../../lib/utils/helpers";;
+﻿import { formatPaymentMethod } from '../../lib/utils/helpers';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { getDonations } from '../../lib/supabase/queries';
 import { DataTable, Column } from '../../components/ui/DataTable';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
-import { Input } from '../../components/ui/Input';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { Donation } from '../../types';
-import { formatCurrency, formatDate, cn, formatNumber } from "../../lib/utils/helpers";;
+import { formatCurrency, formatDate, formatNumber } from '../../lib/utils/helpers';
 import { Search, ChevronLeft, ChevronRight } from 'lucide-react';
 
 export function PresidentDonationsPage() {
@@ -46,7 +45,7 @@ export function PresidentDonationsPage() {
   };
 
   useEffect(() => {
-    fetchData();
+    void fetchData();
   }, [page, pageSize, statusFilter]);
 
   const handleSort = (key: string) => {
@@ -54,17 +53,6 @@ export function PresidentDonationsPage() {
       key,
       direction: current?.key === key && current.direction === 'asc' ? 'desc' : 'asc'
     }));
-  };
-
-  const formatPaymentMethod = (method: string) => {
-    const methods: Record<string, string> = {
-      'jazzcash': 'JazzCash',
-      'easypaisa': 'EasyPaisa',
-      'bank_transfer': 'Bank Transfer',
-      'cash': 'Cash',
-      'other': 'Other'
-    };
-    return methods[method] || method;
   };
 
   const columns: Column<Donation>[] = useMemo(() => [
@@ -75,50 +63,50 @@ export function PresidentDonationsPage() {
       sortKey: 'donation_number'
     },
     {
-      header: 'Reference Number',
-      accessorKey: 'reference_number',
-      sortable: false
-    },
-    {
       header: 'Date',
       accessorKey: 'received_date',
-      cell: (d: any) => formatDate(d.received_date),
+      cell: (d: Donation) => formatDate(d.received_date),
       sortable: true,
       sortKey: 'received_date'
     },
     {
       header: 'Amount',
       accessorKey: 'amount',
-      cell: (d: any) => formatCurrency(d.amount),
+      cell: (d: Donation) => formatCurrency(d.amount),
       sortable: true,
       sortKey: 'amount'
     },
     {
       header: 'Method',
       accessorKey: 'payment_method',
-      cell: (d: any) => formatPaymentMethod(d.payment_method),
+      cell: (d: Donation) => formatPaymentMethod(d.payment_method),
       sortable: true,
       sortKey: 'payment_method'
     },
     {
+      header: 'Reference Number',
+      accessorKey: 'reference_number',
+      cell: (d: Donation) => d.reference_number || 'N/A',
+      sortable: false
+    },
+    {
       header: 'Status',
       accessorKey: 'status',
-      cell: (d: any) => <Badge status={d.status} />,
+      cell: (d: Donation) => <Badge status={d.status} />,
       sortable: true,
       sortKey: 'status'
     },
     {
       header: 'Actions',
-      cell: (d: any) => (
+      cell: (d: Donation) => (
         <Link to={`/president/donations/${d.id}`} className="inline-flex items-center justify-center rounded-md text-sm font-medium border border-gray-300 bg-white px-3 py-1.5 text-gray-700 hover:bg-gray-50">
-            {d.status === 'pending' ? 'Review' : 'View'}
-          </Link>
+          {d.status === 'pending' ? 'Review' : 'View'}
+        </Link>
       ),
       sortable: false
     },
   ], []);
 
-  // Filter data based on search
   const filteredData = useMemo(() => {
     let result = data;
     if (search.trim()) {
@@ -134,7 +122,6 @@ export function PresidentDonationsPage() {
     return result;
   }, [data, search]);
 
-  // Sort data
   const sortedData = useMemo(() => {
     if (!sortConfig) return filteredData;
     return [...filteredData].sort((a, b) => {
@@ -155,7 +142,6 @@ export function PresidentDonationsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Donations</h1>
@@ -170,7 +156,6 @@ export function PresidentDonationsPage() {
         </div>
       </div>
 
-      {/* Search */}
       <div className="flex items-center gap-4 mb-4">
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
@@ -195,11 +180,9 @@ export function PresidentDonationsPage() {
             loading={loading}
             page={page}
             totalPages={totalPages}
-            onPageChange={setPage}
-            emptyMessage="No donation records found."
+            onPageChange={setPage}            emptyMessage="No donation records found."
           />
 
-          {/* Pagination Controls */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mt-4 pt-4 border-t border-gray-100">
             <div className="flex items-center gap-2">
               <span className="text-sm text-gray-500">Show</span>
@@ -235,3 +218,4 @@ export function PresidentDonationsPage() {
     </div>
   );
 }
+

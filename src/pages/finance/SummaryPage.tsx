@@ -1,34 +1,106 @@
-import React, { useState, useEffect, useMemo } from 'react';
+﻿import React, { useState, useEffect, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { getFinancialSummary, getDonations, getWelfareAid } from '../../lib/supabase/queries';
 import { Button } from '../../components/ui/Button';
 import { Select } from '../../components/ui/Select';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { Donation, WelfareAid } from '../../types';
-import { formatCurrency, formatNumber, formatDate, getMonthOptions, getYearOptions, cn } from "../../lib/utils/helpers";;
-import { Download, FileText, FileSpreadsheet, ChevronUp, ChevronDown } from 'lucide-react';
+import { formatCurrency, formatDate, formatPaymentMethod } from '../../lib/utils/helpers';
+import { FileText, FileSpreadsheet } from 'lucide-react';
+
+const MONTH_NAMES = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December'
+];
+
+function escapeCsv(val: unknown): string {
+  const str = String(val ?? '');
+  if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+function downloadCsvFile(filename: string, headers: string[], rows: (string | number)[][]) {
+  const csvContent = [
+    headers.map(escapeCsv).join(','),
+    ...rows.map(r => r.map(escapeCsv).join(',')),
+  ].join('\r\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.setAttribute('download', filename);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+function openPrintReport(title: string, headers: string[], rows: string[][], totalLabel: string) {
+  const win = window.open('', '_blank', 'width=960,height=700');
+  if (!win) {
+    alert('Please allow pop-ups to export PDF.');
+    return;
+  }
+  win.document.write(`
+    <!doctype html>
+    <html>
+      <head>
+        <meta charset="utf-8" />
+        <title>${title}</title>
+        <style>
+          body { font-family: Arial, sans-serif; padding: 24px; color: #111827; }
+          h1 { font-size: 20px; margin: 0 0 6px 0; }
+          .meta { color: #4b5563; font-size: 13px; margin-bottom: 16px; }
+          table { width: 100%; border-collapse: collapse; font-size: 13px; }
+          th, td { border: 1px solid #d1d5db; padding: 8px 10px; text-align: left; }
+          th { background: #f3f4f6; font-weight: 600; }
+          .total { margin-top: 14px; font-weight: 700; font-size: 14px; }
+          @media print { button { display: none; } }
+        </style>
+      </head>
+      <body>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <h1>Dast-e-Umeed Welfare — ${title}</h1>
+            <div class="meta">Approved Records Report</div>
+          </div>
+          <button onclick="window.print()" style="padding:8px 14px;cursor:pointer;">Print / Save PDF</button>
+        </div>
+        <table>
+          <thead><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead>
+          <tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>
+        </table>
+        <div class="total">${totalLabel}</div>
+      </body>
+    </html>
+  `);
+  win.document.close();
+  win.focus();
+}
 
 export function FinanceSummaryPage() {
   const [summary, setSummary] = useState<Awaited<ReturnType<typeof getFinancialSummary>> | null>(null);
-  const [donations, setDonations] = useState<Donation[]>([]);
-  const [aid, setAid] = useState<WelfareAid[]>([]);
+  const [allApprovedDonations, setAllApprovedDonations] = useState<Donation[]>([]);
+  const [allApprovedAid, setAllApprovedAid] = useState<WelfareAid[]>([]);
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState({
-    month: 'all', // 'all' or month number as string
-    year: new Date().getFullYear().toString(),
+    month: 'all',
+    year: 'all',
   });
-  const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>({ key: 'created_at', direction: 'desc' });
 
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [fin, don, a] = await Promise.all([
+      const [fin, donRes, aidRes] = await Promise.all([
         getFinancialSummary(),
-        getDonations({ page: 1, page_size: 1000, month: filters.month === 'all' ? null : parseInt(filters.month), year: parseInt(filters.year) , start_date: null, end_date: null }),
-        getWelfareAid({ page: 1, page_size: 1000, month: filters.month === 'all' ? null : parseInt(filters.month), year: parseInt(filters.year) , start_date: null, end_date: null }),
+        getDonations({ page: 1, page_size: 10000, status: 'approved', start_date: null, end_date: null, month: null, year: null }),
+        getWelfareAid({ page: 1, page_size: 10000, status: 'approved', start_date: null, end_date: null, month: null, year: null }),
       ]);
       setSummary(fin);
-      setDonations(don.data);
-      setAid(a.data);
+      setAllApprovedDonations(donRes.data.filter(d => d.status === 'approved'));
+      setAllApprovedAid(aidRes.data.filter(a => a.status === 'approved'));
     } catch (err) {
       console.error('Failed to fetch summary:', err);
     } finally {
@@ -37,63 +109,84 @@ export function FinanceSummaryPage() {
   };
 
   useEffect(() => {
-    fetchData();
-  }, [filters.month, filters.year]);
+    void fetchData();
+  }, []);
 
-  const handleExport = (type: 'pdf' | 'excel', dataType: 'donations' | 'aid') => {
-    // Placeholder - will be implemented with actual export logic
-    alert(`${type.toUpperCase()} export for ${dataType} coming soon!`);
-  };
+  const availableYears = useMemo(() => {
+    const years = new Set<number>();
+    allApprovedDonations.forEach(d => { if (d.year) years.add(Number(d.year)); });
+    allApprovedAid.forEach(a => { if (a.year) years.add(Number(a.year)); });
+    return Array.from(years).sort((a, b) => b - a);
+  }, [allApprovedDonations, allApprovedAid]);
 
-  const handleSort = (key: string) => {
-    setSortConfig(current => ({
-      key,
-      direction: current?.key === key && current.direction === 'asc' ? 'desc' : 'asc'
-    }));
-  };
+  const availableMonths = useMemo(() => {
+    const months = new Set<number>();
+    allApprovedDonations.forEach(d => {
+      if ((filters.year === 'all' || Number(d.year) === Number(filters.year)) && d.month) {
+        months.add(Number(d.month));
+      }
+    });
+    allApprovedAid.forEach(a => {
+      if ((filters.year === 'all' || Number(a.year) === Number(filters.year)) && a.month) {
+        months.add(Number(a.month));
+      }
+    });
+    return Array.from(months).sort((a, b) => a - b);
+  }, [allApprovedDonations, allApprovedAid, filters.year]);
 
   const filteredDonations = useMemo(() => {
-    if (!sortConfig) return donations;
-    return [...donations].sort((a, b) => {
-      const aVal = a[sortConfig.key as keyof Donation];
-      const bVal = b[sortConfig.key as keyof Donation];
-      if (aVal === undefined || aVal === null) return 1;
-      if (bVal === undefined || bVal === null) return -1;
-      const direction = sortConfig.direction === 'asc' ? 1 : -1;
-      if (typeof aVal === 'string' && typeof bVal === 'string') {
-        return aVal.localeCompare(bVal) * direction;
-      }
-      if (typeof aVal === 'number' && typeof bVal === 'number') {
-        return (aVal - bVal) * direction;
-      }
-      return 0;
+    return allApprovedDonations.filter(d => {
+      const matchYear = filters.year === 'all' || Number(d.year) === Number(filters.year);
+      const matchMonth = filters.month === 'all' || Number(d.month) === Number(filters.month);
+      return matchYear && matchMonth;
     });
-  }, [donations, sortConfig]);
+  }, [allApprovedDonations, filters.month, filters.year]);
 
   const filteredAid = useMemo(() => {
-    if (!sortConfig) return aid;
-    return [...aid].sort((a, b) => {
-      const aVal = a[sortConfig.key as keyof WelfareAid];
-      const bVal = b[sortConfig.key as keyof WelfareAid];
-      if (aVal === undefined || aVal === null) return 1;
-      if (bVal === undefined || bVal === null) return -1;
-      const direction = sortConfig.direction === 'asc' ? 1 : -1;
-      if (typeof aVal === 'string' && typeof bVal === 'string') {
-        return aVal.localeCompare(bVal) * direction;
-      }
-      if (typeof aVal === 'number' && typeof bVal === 'number') {
-        return (aVal - bVal) * direction;
-      }
-      return 0;
+    return allApprovedAid.filter(a => {
+      const matchYear = filters.year === 'all' || Number(a.year) === Number(filters.year);
+      const matchMonth = filters.month === 'all' || Number(a.month) === Number(filters.month);
+      return matchYear && matchMonth;
     });
-  }, [aid, sortConfig]);
+  }, [allApprovedAid, filters.month, filters.year]);
 
   const donationTotal = filteredDonations.reduce((sum, d) => sum + Number(d.amount), 0);
   const aidTotal = filteredAid.reduce((sum, a) => sum + Number(a.amount), 0);
 
+  const handleExport = (type: 'pdf' | 'excel', dataType: 'donations' | 'aid') => {
+    if (dataType === 'donations') {
+      const headers = ['ID', 'Date', 'Amount', 'Method', 'Reference Number'];
+      const rows = filteredDonations.map(d => [
+        d.donation_number,
+        formatDate(d.received_date),
+        formatCurrency(d.amount),
+        formatPaymentMethod(d.payment_method),
+        d.reference_number || 'N/A',
+      ]);
+      if (type === 'excel') {
+        downloadCsvFile('donations-summary.csv', headers, rows);
+      } else {
+        openPrintReport('Donations Summary', headers, rows, `Total Donations: ${formatCurrency(donationTotal)}`);
+      }
+    } else {
+      const headers = ['ID', 'Date', 'Description', 'Amount', 'Payment Method'];
+      const rows = filteredAid.map(a => [
+        a.aid_number,
+        formatDate(a.date),
+        a.description,
+        formatCurrency(a.amount),
+        formatPaymentMethod(a.payment_method),
+      ]);
+      if (type === 'excel') {
+        downloadCsvFile('welfare-aid-summary.csv', headers, rows);
+      } else {
+        openPrintReport('Welfare Aid Summary', headers, rows, `Total Aid Distributed: ${formatCurrency(aidTotal)}`);
+      }
+    }
+  };
+
   return (
     <div className="space-y-6">
-      {/* Filters */}
       <Card>
         <CardContent className="py-4">
           <div className="flex flex-wrap items-center gap-4">
@@ -101,57 +194,42 @@ export function FinanceSummaryPage() {
               label="Month"
               options={[
                 { value: 'all', label: 'All Months' },
-                ...getMonthOptions().map(m => ({ value: m.value.toString(), label: m.label }))
+                ...availableMonths.map(m => ({ value: m.toString(), label: MONTH_NAMES[m - 1] || String(m) }))
               ]}
               value={filters.month}
               onChange={e => setFilters({ ...filters, month: e.target.value })}
             />
             <Select
               label="Year"
-              options={getYearOptions().map(y => ({ value: y.toString(), label: y.toString() }))}
+              options={[
+                { value: 'all', label: 'All Years' },
+                ...availableYears.map(y => ({ value: y.toString(), label: y.toString() }))
+              ]}
               value={filters.year}
-              onChange={e => setFilters({ ...filters, year: e.target.value })}
+              onChange={e => setFilters({ ...filters, year: e.target.value, month: 'all' })}
             />
           </div>
         </CardContent>
       </Card>
 
-      {/* Summary Cards */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-3">
         <Card className="p-6">
-          <p className="text-sm text-gray-500">Total Donations (Approved)</p>
+          <p className="text-sm text-gray-500">Total Donations</p>
           <p className="text-2xl font-bold text-green-600">{formatCurrency(summary?.total_donations || 0)}</p>
-          <p className="text-xs text-gray-400 mt-1">
-            {filters.month === 'all'
-              ? `${summary?.total_donations || 0} (all time)`
-              : `${summary?.monthly_donations || 0} (this month)`}
-          </p>
         </Card>
         <Card className="p-6">
-          <p className="text-sm text-gray-500">Total Aid Distributed (Approved)</p>
+          <p className="text-sm text-gray-500">Total Aid Distributed</p>
           <p className="text-2xl font-bold text-red-600">{formatCurrency(summary?.total_aid || 0)}</p>
-          <p className="text-xs text-gray-400 mt-1">
-            {filters.month === 'all'
-              ? `${summary?.total_aid || 0} (all time)`
-              : `${summary?.monthly_aid || 0} (this month)`}
-          </p>
         </Card>
         <Card className="p-6">
           <p className="text-sm text-gray-500">Net Balance</p>
           <p className="text-2xl font-bold text-purple-600">{formatCurrency((summary?.total_donations || 0) - (summary?.total_aid || 0))}</p>
         </Card>
-        <Card className="p-6">
-          <p className="text-sm text-gray-500">Filtered Records</p>
-          <p className="text-2xl font-bold text-yellow-600">
-            {formatNumber(filteredDonations.length + filteredAid.length)}
-          </p>
-        </Card>
       </div>
 
-      {/* Donations Table with Export */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>Donations ({filteredDonations.length}) - Total: {formatCurrency(donationTotal)}</CardTitle>
+          <CardTitle>Donations</CardTitle>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={() => handleExport('pdf', 'donations')}>
               <FileText className="h-4 w-4 mr-1" /> PDF
@@ -162,65 +240,45 @@ export function FinanceSummaryPage() {
           </div>
         </CardHeader>
         <CardContent>
-          <div className="table-container">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th onClick={() => handleSort('donation_number')} className="cursor-pointer select-none">
-                    ID {sortConfig?.key === 'donation_number' && (
-                      <span className="ml-1">{sortConfig.direction === 'asc' ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}</span>
-                    )}
-                  </th>
-                  <th onClick={() => handleSort('received_date')} className="cursor-pointer select-none">
-                    Date {sortConfig?.key === 'received_date' && (
-                      <span className="ml-1">{sortConfig.direction === 'asc' ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}</span>
-                    )}
-                  </th>
-                  <th onClick={() => handleSort('amount')} className="cursor-pointer select-none">
-                    Amount {sortConfig?.key === 'amount' && (
-                      <span className="ml-1">{sortConfig.direction === 'asc' ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}</span>
-                    )}
-                  </th>
-                  <th onClick={() => handleSort('payment_method')} className="cursor-pointer select-none">
-                    Method {sortConfig?.key === 'payment_method' && (
-                      <span className="ml-1">{sortConfig.direction === 'asc' ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}</span>
-                    )}
-                  </th>
-                  <th onClick={() => handleSort('status')} className="cursor-pointer select-none">
-                    Status {sortConfig?.key === 'status' && (
-                      <span className="ml-1">{sortConfig.direction === 'asc' ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}</span>
-                    )}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredDonations.map(d => (
-                  <tr key={d.id}>
-                    <td>{d.donation_number}</td>
-                    <td>{formatDate(d.received_date)}</td>
-                    <td>{formatCurrency(d.amount)}</td>
-                    <td>{d.payment_method === 'jazzcash' ? 'JazzCash' : d.payment_method}</td>
-                    <td>
-                      <span className={cn(
-                        'px-2 py-1 rounded text-xs font-semibold',
-                        d.status === 'approved' ? 'bg-green-100 text-green-800' :
-                        d.status === 'rejected' ? 'bg-red-100 text-red-800' :
-                        d.status === 'correction_requested' ? 'bg-blue-100 text-blue-800' :
-                        'bg-yellow-100 text-yellow-800'
-                      )}>{d.status}</span>
-                    </td>
+          {loading ? (
+            <div className="py-8 text-center text-gray-500">Loading approved donations...</div>
+          ) : (
+            <div className="table-container">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Date</th>
+                    <th>Amount</th>
+                    <th>Method</th>
+                    <th>Reference Number</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {filteredDonations.map(d => (
+                    <tr key={d.id}>
+                      <td>{d.donation_number}</td>
+                      <td>{formatDate(d.received_date)}</td>
+                      <td>{formatCurrency(d.amount)}</td>
+                      <td>{formatPaymentMethod(d.payment_method)}</td>
+                      <td>{d.reference_number || 'N/A'}</td>
+                    </tr>
+                  ))}
+                  {filteredDonations.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="text-center py-6 text-gray-500">No approved donations found.</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
         </CardContent>
       </Card>
 
-      {/* Aid Table with Export */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>Welfare Aid ({filteredAid.length}) - Total: {formatCurrency(aidTotal)}</CardTitle>
+          <CardTitle>Welfare Aid</CardTitle>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={() => handleExport('pdf', 'aid')}>
               <FileText className="h-4 w-4 mr-1" /> PDF
@@ -231,64 +289,48 @@ export function FinanceSummaryPage() {
           </div>
         </CardHeader>
         <CardContent>
-          <div className="table-container">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th onClick={() => handleSort('aid_number')} className="cursor-pointer select-none">
-                    ID {sortConfig?.key === 'aid_number' && (
-                      <span className="ml-1">{sortConfig.direction === 'asc' ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}</span>
-                    )}
-                  </th>
-                  <th onClick={() => handleSort('date')} className="cursor-pointer select-none">
-                    Date {sortConfig?.key === 'date' && (
-                      <span className="ml-1">{sortConfig.direction === 'asc' ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}</span>
-                    )}
-                  </th>
-                  <th onClick={() => handleSort('description')} className="cursor-pointer select-none">
-                    Description {sortConfig?.key === 'description' && (
-                      <span className="ml-1">{sortConfig.direction === 'asc' ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}</span>
-                    )}
-                  </th>
-                  <th onClick={() => handleSort('amount')} className="cursor-pointer select-none">
-                    Amount {sortConfig?.key === 'amount' && (
-                      <span className="ml-1">{sortConfig.direction === 'asc' ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}</span>
-                    )}
-                  </th>
-                  <th onClick={() => handleSort('payment_method')} className="cursor-pointer select-none">
-                    Method {sortConfig?.key === 'payment_method' && (
-                      <span className="ml-1">{sortConfig.direction === 'asc' ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}</span>
-                    )}
-                  </th>
-                  <th onClick={() => handleSort('status')} className="cursor-pointer select-none">
-                    Status {sortConfig?.key === 'status' && (
-                      <span className="ml-1">{sortConfig.direction === 'asc' ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}</span>
-                    )}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredAid.map(a => (
-                  <tr key={a.id}>
-                    <td>{a.aid_number}</td>
-                    <td>{formatDate(a.date)}</td>
-                    <td>{a.description}</td>
-                    <td>{formatCurrency(a.amount)}</td>
-                    <td>{a.payment_method === 'jazzcash' ? 'JazzCash' : a.payment_method === 'bank_transfer' ? 'Bank Transfer' : a.payment_method === 'easypaisa' ? 'EasyPaisa' : a.payment_method}</td>
-                    <td>
-                      <span className={cn(
-                        'px-2 py-1 rounded text-xs font-semibold',
-                        a.status === 'approved' ? 'bg-green-100 text-green-800' :
-                        a.status === 'rejected' ? 'bg-red-100 text-red-800' :
-                        a.status === 'correction_requested' ? 'bg-blue-100 text-blue-800' :
-                        'bg-yellow-100 text-yellow-800'
-                      )}>{a.status}</span>
-                    </td>
+          {loading ? (
+            <div className="py-8 text-center text-gray-500">Loading approved welfare aid...</div>
+          ) : (
+            <div className="table-container">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Date</th>
+                    <th>Description</th>
+                    <th>Amount</th>
+                    <th>Payment Method</th>
+                    <th>Proofs</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {filteredAid.map(a => (
+                    <tr key={a.id}>
+                      <td>{a.aid_number}</td>
+                      <td>{formatDate(a.date)}</td>
+                      <td>{a.description}</td>
+                      <td>{formatCurrency(a.amount)}</td>
+                      <td>{formatPaymentMethod(a.payment_method)}</td>
+                      <td>
+                        <Link
+                          to={`/finance/aid/${a.id}`}
+                          className="inline-flex items-center justify-center rounded-md text-sm font-medium border border-gray-300 bg-white px-3 py-1.5 text-gray-700 hover:bg-gray-50"
+                        >
+                          Proofs
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                  {filteredAid.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="text-center py-6 text-gray-500">No approved welfare aid found.</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

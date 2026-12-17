@@ -1,17 +1,31 @@
-import { formatPaymentMethod } from "../../lib/utils/helpers";;
-import React, { useState, useEffect, useMemo } from 'react';
-import { Link } from 'react-router-dom';
-import { getDonations } from '../../lib/supabase/queries';
+﻿import React, { useState, useEffect, useMemo } from 'react';
+import { useLocation } from 'react-router-dom';
+import { useAuth } from '../../contexts/AuthContext';
+import { getDonations, createDonation } from '../../lib/supabase/queries';
 import { DataTable, Column } from '../../components/ui/DataTable';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { Input } from '../../components/ui/Input';
+import { Select } from '../../components/ui/Select';
+import { Textarea } from '../../components/ui/Textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { Donation } from '../../types';
-import { formatCurrency, formatDate, cn, formatNumber } from "../../lib/utils/helpers";;
-import { Plus, Search, ChevronUp, ChevronDown, Filter, ChevronLeft, ChevronRight } from 'lucide-react';
+import { formatCurrency, formatDate, formatNumber, formatPaymentMethod } from '../../lib/utils/helpers';
+import { Plus, Search, ChevronLeft, ChevronRight, X, FileText, FileSpreadsheet } from 'lucide-react';
+
+function escapeCsv(val: unknown): string {
+  const str = String(val ?? '');
+  if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
 
 export function FinanceDonationsPage() {
+  const { user } = useAuth();
+  const location = useLocation();
+  const initialStatus = (location.state as { status?: string } | null)?.status === 'pending' ? 'pending' : 'approved';
+
   const [data, setData] = useState<Donation[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
@@ -19,7 +33,26 @@ export function FinanceDonationsPage() {
   const [totalCount, setTotalCount] = useState(0);
   const [pageSize, setPageSize] = useState(50);
   const [search, setSearch] = useState('');
-  const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>({ key: 'created_at', direction: 'desc' });
+  const [viewStatus, setViewStatus] = useState<'approved' | 'pending'>(initialStatus);
+
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [exporting, setExporting] = useState<'pdf' | 'excel' | null>(null);
+  const [formData, setFormData] = useState({
+    received_date: new Date().toISOString().split('T')[0],
+    amount: '',
+    payment_method: 'jazzcash',
+    reference_number: '',
+    note: '',
+  });
+
+  useEffect(() => {
+    const stateStatus = (location.state as { status?: string } | null)?.status;
+    if (stateStatus === 'pending') {
+      setViewStatus('pending');
+      setPage(1);
+    }
+  }, [location.state]);
 
   const fetchData = async () => {
     setLoading(true);
@@ -31,7 +64,7 @@ export function FinanceDonationsPage() {
         end_date: null,
         month: null,
         year: null,
-        status: undefined,
+        status: viewStatus,
         created_by: undefined
       });
       setData(response.data);
@@ -45,25 +78,185 @@ export function FinanceDonationsPage() {
   };
 
   useEffect(() => {
-    fetchData();
-  }, [page, pageSize]);
+    void fetchData();
+  }, [page, pageSize, viewStatus]);
 
-  const handleSort = (key: string) => {
-    setSortConfig(current => ({
-      key,
-      direction: current?.key === key && current.direction === 'asc' ? 'desc' : 'asc'
-    }));
+  const handleCreateDonation = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    setSubmitting(true);
+    try {
+      const parsedDate = new Date(formData.received_date);
+      const month = parsedDate.getMonth() + 1;
+      const year = parsedDate.getFullYear();
+
+      await createDonation({
+        received_date: formData.received_date,
+        month,
+        year,
+        amount: parseFloat(formData.amount),
+        payment_method: formData.payment_method,
+        reference_number: formData.reference_number.trim() || null,
+        note: formData.note.trim() || null,
+        status: 'pending',
+        created_by: user.id,
+        approved_by: null,
+        rejection_reason: null,
+      });
+
+      setFormData({
+        received_date: new Date().toISOString().split('T')[0],
+        amount: '',
+        payment_method: 'jazzcash',
+        reference_number: '',
+        note: '',
+      });
+      setShowAddForm(false);
+      void fetchData();
+      alert('Donation submitted for President approval (Status: Pending).');
+    } catch (err: unknown) {
+      console.error('Failed to create donation:', err);
+      const message = err instanceof Error ? err.message : 'Failed to save donation. Please try again.';
+      alert(message);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const formatPaymentMethod = (method: string) => {
-    const methods: Record<string, string> = {
-      'jazzcash': 'JazzCash',
-      'easypaisa': 'EasyPaisa',
-      'bank_transfer': 'Bank Transfer',
-      'cash': 'Cash',
-      'other': 'Other'
-    };
-    return methods[method] || method;
+  const fetchAllEligibleDonations = async (): Promise<Donation[]> => {
+    const batchSize = 1000;
+    let currentPage = 1;
+    let allRecords: Donation[] = [];
+    let hasMore = true;
+
+    while (hasMore) {
+      const res = await getDonations({
+        page: currentPage,
+        page_size: batchSize,
+        start_date: null,
+        end_date: null,
+        month: null,
+        year: null,
+        status: viewStatus,
+        created_by: undefined,
+      });
+      allRecords = allRecords.concat(res.data);
+      if (allRecords.length >= res.count || res.data.length < batchSize) {
+        hasMore = false;
+      } else {
+        currentPage += 1;
+      }
+    }
+
+    if (!search.trim()) return allRecords;
+    const q = search.toLowerCase();
+    return allRecords.filter(d =>
+      d.donation_number?.toLowerCase().includes(q) ||
+      d.reference_number?.toLowerCase().includes(q) ||
+      d.payment_method?.toLowerCase().includes(q) ||
+      d.status?.toLowerCase().includes(q) ||
+      formatCurrency(d.amount).toLowerCase().includes(q)
+    );
+  };
+
+  const handleDownloadExcel = async () => {
+    setExporting('excel');
+    try {
+      const records = await fetchAllEligibleDonations();
+      const headers = ['ID', 'Date', 'Amount', 'Method', 'Reference Number', 'Status'];
+      const rows = records.map(d => [
+        d.donation_number,
+        formatDate(d.received_date),
+        formatCurrency(d.amount),
+        formatPaymentMethod(d.payment_method),
+        d.reference_number || 'N/A',
+        d.status,
+      ]);
+      const csv = [
+        headers.map(escapeCsv).join(','),
+        ...rows.map(r => r.map(escapeCsv).join(',')),
+      ].join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.setAttribute('download', `donations-${viewStatus}.csv`);
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('Excel export failed:', err);
+      alert('Failed to export Excel file.');
+    } finally {
+      setExporting(null);
+    }
+  };
+
+  const handleDownloadPdf = async () => {
+    setExporting('pdf');
+    try {
+      const records = await fetchAllEligibleDonations();
+      const total = records.reduce((sum, d) => sum + Number(d.amount), 0);
+      const win = window.open('', '_blank', 'width=960,height=700');
+      if (!win) {
+        alert('Please allow pop-ups to download PDF.');
+        return;
+      }
+      win.document.write(`
+        <!doctype html>
+        <html>
+          <head>
+            <meta charset="utf-8" />
+            <title>Donations Report (${viewStatus})</title>
+            <style>
+              body { font-family: Arial, sans-serif; padding: 24px; color: #111827; }
+              h1 { font-size: 20px; margin: 0 0 6px 0; }
+              .meta { color: #4b5563; font-size: 13px; margin-bottom: 16px; }
+              table { width: 100%; border-collapse: collapse; font-size: 13px; }
+              th, td { border: 1px solid #d1d5db; padding: 8px 10px; text-align: left; }
+              th { background: #f3f4f6; font-weight: 600; }
+              .total { margin-top: 14px; font-weight: 700; font-size: 14px; }
+              @media print { button { display: none; } }
+            </style>
+          </head>
+          <body>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <h1>Dast-e-Umeed Welfare — Donations Report</h1>
+                <div class="meta">Records: ${records.length} | Total Amount: ${formatCurrency(total)}</div>
+              </div>
+              <button onclick="window.print()" style="padding:8px 14px;cursor:pointer;">Print / Save PDF</button>
+            </div>
+            <table>
+              <thead>
+                <tr><th>ID</th><th>Date</th><th>Amount</th><th>Method</th><th>Reference Number</th><th>Status</th></tr>
+              </thead>
+              <tbody>
+                ${records.map(d => `
+                  <tr>
+                    <td>${d.donation_number}</td>
+                    <td>${formatDate(d.received_date)}</td>
+                    <td>${formatCurrency(d.amount)}</td>
+                    <td>${formatPaymentMethod(d.payment_method)}</td>
+                    <td>${d.reference_number || 'N/A'}</td>
+                    <td>${d.status}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+            <div class="total">Grand Total: ${formatCurrency(total)}</div>
+          </body>
+        </html>
+      `);
+      win.document.close();
+      win.focus();
+    } catch (err) {
+      console.error('PDF export failed:', err);
+      alert('Failed to export PDF.');
+    } finally {
+      setExporting(null);
+    }
   };
 
   const columns: Column<Donation>[] = useMemo(() => [
@@ -74,41 +267,41 @@ export function FinanceDonationsPage() {
       sortKey: 'donation_number'
     },
     {
-      header: 'Reference Number',
-      accessorKey: 'reference_number',
-      sortable: false
-    },
-    {
       header: 'Date',
       accessorKey: 'received_date',
-      cell: (d: any) => formatDate(d.received_date),
+      cell: (d: Donation) => formatDate(d.received_date),
       sortable: true,
       sortKey: 'received_date'
     },
     {
       header: 'Amount',
       accessorKey: 'amount',
-      cell: (d: any) => formatCurrency(d.amount),
+      cell: (d: Donation) => formatCurrency(d.amount),
       sortable: true,
       sortKey: 'amount'
     },
     {
       header: 'Method',
       accessorKey: 'payment_method',
-      cell: (d: any) => formatPaymentMethod(d.payment_method),
+      cell: (d: Donation) => formatPaymentMethod(d.payment_method),
       sortable: true,
       sortKey: 'payment_method'
     },
     {
+      header: 'Reference Number',
+      accessorKey: 'reference_number',
+      cell: (d: Donation) => d.reference_number || 'N/A',
+      sortable: false
+    },
+    {
       header: 'Status',
       accessorKey: 'status',
-      cell: (d: any) => <Badge status={d.status} />,
+      cell: (d: Donation) => <Badge status={d.status} />,
       sortable: true,
       sortKey: 'status'
     },
   ], []);
 
-  // Filter data based on search
   const filteredData = useMemo(() => {
     if (!search.trim()) return data;
     const searchLower = search.toLowerCase();
@@ -117,49 +310,103 @@ export function FinanceDonationsPage() {
       d.reference_number?.toLowerCase().includes(searchLower) ||
       d.payment_method?.toLowerCase().includes(searchLower) ||
       d.status?.toLowerCase().includes(searchLower) ||
-      formatCurrency(d.amount).includes(search)
+      formatCurrency(d.amount).toLowerCase().includes(searchLower)
     );
   }, [data, search]);
 
-  // Sort data
-  const sortedData = useMemo(() => {
-    if (!sortConfig) return filteredData;
-    return [...filteredData].sort((a, b) => {
-      const aVal = a[sortConfig.key as keyof Donation];
-      const bVal = b[sortConfig.key as keyof Donation];
-      if (aVal === undefined || aVal === null) return 1;
-      if (bVal === undefined || bVal === null) return -1;
-      const direction = sortConfig.direction === 'asc' ? 1 : -1;
-      if (typeof aVal === 'string' && typeof bVal === 'string') {
-        return aVal.localeCompare(bVal) * direction;
-      }
-      if (typeof aVal === 'number' && typeof bVal === 'number') {
-        return (aVal - bVal) * direction;
-      }
-      return 0;
-    });
-  }, [filteredData, sortConfig]);
-
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Donations</h1>
-          <p className="text-gray-600">My Donations</p>
+          <p className="text-gray-600">
+            {viewStatus === 'pending' ? 'Pending Donations (awaiting President approval)' : 'My Donations'}
+          </p>
         </div>
-        <Link to="/finance/donations/new" className="inline-flex items-center justify-center rounded-md text-sm font-medium border border-gray-300 bg-white px-3 py-1.5 text-gray-700 hover:bg-gray-50">
-            <Plus className="h-4 w-4 mr-2" /> + Add Donation
-          </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          {viewStatus === 'pending' && (
+            <Button variant="outline" onClick={() => { setViewStatus('approved'); setPage(1); }}>
+              Back to Approved Donations
+            </Button>
+          )}
+          <Button variant="outline" loading={exporting === 'pdf'} onClick={() => { void handleDownloadPdf(); }}>
+            <FileText className="h-4 w-4 mr-2" /> Download PDF
+          </Button>
+          <Button variant="outline" loading={exporting === 'excel'} onClick={() => { void handleDownloadExcel(); }}>
+            <FileSpreadsheet className="h-4 w-4 mr-2" /> Download Excel
+          </Button>
+          <Button onClick={() => setShowAddForm(prev => !prev)}>
+            {showAddForm ? <X className="h-4 w-4 mr-2" /> : <Plus className="h-4 w-4 mr-2" />}
+            {showAddForm ? 'Close Form' : '+ Add Donation'}
+          </Button>
+        </div>
       </div>
 
-      {/* Search */}
+      {showAddForm && (
+        <Card className="border-primary-200 bg-primary-50/20">
+          <CardHeader>
+            <CardTitle className="text-lg">Add New Donation</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleCreateDonation} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <Input
+                label="Received Date"
+                type="date"
+                required
+                value={formData.received_date}
+                onChange={e => setFormData({ ...formData, received_date: e.target.value })}
+              />
+              <Input
+                label="Amount (PKR)"
+                type="number"
+                required
+                min="1"
+                value={formData.amount}
+                onChange={e => setFormData({ ...formData, amount: e.target.value })}
+              />
+              <Select
+                label="Payment Method"
+                required
+                options={[
+                  { value: 'jazzcash', label: 'JazzCash' },
+                  { value: 'easypaisa', label: 'EasyPaisa' },
+                  { value: 'bank_transfer', label: 'Bank Transfer' },
+                  { value: 'cash', label: 'Cash' },
+                ]}
+                value={formData.payment_method}
+                onChange={e => setFormData({ ...formData, payment_method: e.target.value })}
+              />
+              <Input
+                label="Reference Number (Transaction ID)"
+                value={formData.reference_number}
+                onChange={e => setFormData({ ...formData, reference_number: e.target.value })}
+              />
+              <div className="md:col-span-2">
+                <Textarea
+                  label="Note"
+                  value={formData.note}
+                  onChange={e => setFormData({ ...formData, note: e.target.value })}
+                />
+              </div>
+              <div className="md:col-span-2 flex justify-end gap-2 pt-2">
+                <Button type="button" variant="outline" onClick={() => setShowAddForm(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" loading={submitting}>
+                  Save Donation
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+      )}
+
       <div className="flex items-center gap-4 mb-4">
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
           <input
             type="text"
-            placeholder="Search by ID, Reference Number, Method, Status..."
+            placeholder="Search by ID, Date, Amount, Method, Reference Number..."
             value={search}
             onChange={e => { setSearch(e.target.value); setPage(1); }}
             className="input pl-10"
@@ -169,12 +416,14 @@ export function FinanceDonationsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">My Donations ({formatNumber(totalCount)})</CardTitle>
+          <CardTitle className="text-lg">
+            {viewStatus === 'pending' ? 'Pending Donations' : 'My Donations'}
+          </CardTitle>
         </CardHeader>
         <CardContent>
           <DataTable
             columns={columns}
-            data={sortedData}
+            data={filteredData}
             loading={loading}
             page={page}
             totalPages={totalPages}
@@ -182,7 +431,6 @@ export function FinanceDonationsPage() {
             emptyMessage="No donation records found."
           />
 
-          {/* Pagination Controls */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mt-4 pt-4 border-t border-gray-100">
             <div className="flex items-center gap-2">
               <span className="text-sm text-gray-500">Show</span>

@@ -1,14 +1,13 @@
-import { formatMonth, formatStatementType } from "../../lib/utils/helpers";;
+﻿import { formatMonth, formatStatementType } from '../../lib/utils/helpers';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { getStatements } from '../../lib/supabase/queries';
 import { DataTable, Column } from '../../components/ui/DataTable';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
-import { Input } from '../../components/ui/Input';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { Statement } from '../../types';
-import { formatDate, formatNumber, cn } from "../../lib/utils/helpers";;
+import { formatNumber, cn } from '../../lib/utils/helpers';
 import { Search, ChevronLeft, ChevronRight } from 'lucide-react';
 
 export function PresidentStatementsPage() {
@@ -47,7 +46,7 @@ export function PresidentStatementsPage() {
   };
 
   useEffect(() => {
-    fetchData();
+    void fetchData();
   }, [page, pageSize, statusFilter]);
 
   const handleSort = (key: string) => {
@@ -55,14 +54,6 @@ export function PresidentStatementsPage() {
       key,
       direction: current?.key === key && current.direction === 'asc' ? 'desc' : 'asc'
     }));
-  };
-
-  const formatStatementType = (type: string) => {
-    return type === 'official' ? 'Official (Private)' : 'Public';
-  };
-
-  const formatMonth = (periodStart: string) => {
-    return new Date(periodStart).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   };
 
   const columns: Column<Statement>[] = useMemo(() => [
@@ -73,15 +64,16 @@ export function PresidentStatementsPage() {
       sortKey: 'statement_number'
     },
     {
-      header: 'Title',
-      accessorKey: 'title',
+      header: 'Month',
+      accessorKey: 'period_start',
+      cell: (s: Statement) => formatMonth(s.period_start),
       sortable: true,
-      sortKey: 'title'
+      sortKey: 'period_start'
     },
     {
       header: 'Type',
       accessorKey: 'statement_type',
-      cell: (s: any) => (
+      cell: (s: Statement) => (
         <span className={cn(
           'px-2 py-1 rounded text-xs font-semibold',
           s.statement_type === 'official' ? 'bg-purple-100 text-purple-800' : 'bg-green-100 text-green-800'
@@ -93,38 +85,29 @@ export function PresidentStatementsPage() {
       sortKey: 'statement_type'
     },
     {
-      header: 'Month',
-      accessorKey: 'period_start',
-      cell: (s: any) => formatMonth(s.period_start),
-      sortable: true,
-      sortKey: 'period_start'
-    },
-    {
       header: 'Status',
       accessorKey: 'status',
-      cell: (s: any) => <Badge status={s.status} />,
+      cell: (s: Statement) => <Badge status={s.status} />,
       sortable: true,
       sortKey: 'status'
     },
     {
       header: 'Actions',
-      cell: (s: any) => (
+      cell: (s: Statement) => (
         <Link to={`/president/statements/${s.id}`} className="inline-flex items-center justify-center rounded-md text-sm font-medium border border-gray-300 bg-white px-3 py-1.5 text-gray-700 hover:bg-gray-50">
-            {s.status === 'pending' ? 'Review' : 'View'}
-          </Link>
+          {s.status === 'pending' ? 'Review' : 'View'}
+        </Link>
       ),
       sortable: false
     },
   ], []);
 
-  // Filter data based on search
   const filteredData = useMemo(() => {
     let result = data;
     if (search.trim()) {
       const searchLower = search.toLowerCase();
       result = result.filter(s =>
         s.statement_number?.toLowerCase().includes(searchLower) ||
-        s.title?.toLowerCase().includes(searchLower) ||
         s.statement_type?.toLowerCase().includes(searchLower) ||
         s.status?.toLowerCase().includes(searchLower) ||
         formatMonth(s.period_start).toLowerCase().includes(searchLower)
@@ -133,7 +116,6 @@ export function PresidentStatementsPage() {
     return result;
   }, [data, search]);
 
-  // Sort data
   const sortedData = useMemo(() => {
     if (!sortConfig) return filteredData;
     return [...filteredData].sort((a, b) => {
@@ -154,7 +136,6 @@ export function PresidentStatementsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Statement Approvals</h1>
@@ -169,13 +150,12 @@ export function PresidentStatementsPage() {
         </div>
       </div>
 
-      {/* Search */}
       <div className="flex items-center gap-4 mb-4">
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
           <input
             type="text"
-            placeholder="Search by ID, Title, Type, Month, Status..."
+            placeholder="Search by ID, Type, Month, Status..."
             value={search}
             onChange={e => { setSearch(e.target.value); setPage(1); }}
             className="input pl-10"
@@ -194,11 +174,9 @@ export function PresidentStatementsPage() {
             loading={loading}
             page={page}
             totalPages={totalPages}
-            onPageChange={setPage}
-            emptyMessage="No statement records found."
+            onPageChange={setPage}            emptyMessage="No statement records found."
           />
 
-          {/* Pagination Controls */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mt-4 pt-4 border-t border-gray-100">
             <div className="flex items-center gap-2">
               <span className="text-sm text-gray-500">Show</span>
@@ -234,3 +212,4 @@ export function PresidentStatementsPage() {
     </div>
   );
 }
+
