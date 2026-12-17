@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
-import { getFinancialSummary, getPublicDonations, getPublicWelfareAid, getPublicStatements } from '../../lib/supabase/queries';
+﻿import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { getFinancialSummary, getPublicDonations, getPublicWelfareAid } from '../../lib/supabase/queries';
 import { Button } from '../../components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
-import { formatCurrency, formatNumber, formatDate, getMonthOptions, getYearOptions } from "../../lib/utils/helpers";;
-import { Download, Calendar, Shield, CheckCircle, TrendingUp } from 'lucide-react';
-import { cn } from "../../lib/utils/helpers";;
+import { formatCurrency, formatDate } from '../../lib/utils/helpers';
+import { Download } from 'lucide-react';
+import { cn } from '../../lib/utils/helpers';
 
 export function HomePage() {
   const [summary, setSummary] = useState<Awaited<ReturnType<typeof getFinancialSummary>> | null>(null);
@@ -17,7 +18,8 @@ export function HomePage() {
   });
 
   useEffect(() => {
-    const fetch = async () => {
+    let active = true;
+    const loadPublicData = async () => {
       setLoading(true);
       try {
         const [fin, donations, aid] = await Promise.all([
@@ -25,17 +27,20 @@ export function HomePage() {
           getPublicDonations({ page: 1, page_size: 10, month: filters.month, year: filters.year, start_date: null, end_date: null }),
           getPublicWelfareAid({ page: 1, page_size: 10, month: filters.month, year: filters.year, start_date: null, end_date: null }),
         ]);
-        const statements: any[] = [];
+        if (!active) return;
         setSummary(fin);
         setPublicDonations(donations);
-        // Set total aid count from summary
+        setPublicAid(aid);
       } catch (err) {
         console.error('Failed to fetch public data:', err);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
-    fetch();
+    void loadPublicData();
+    return () => {
+      active = false;
+    };
   }, [filters.month, filters.year]);
 
   const handleExport = () => {
@@ -46,11 +51,20 @@ export function HomePage() {
     return <div className="min-h-screen flex items-center justify-center py-12">Loading public data...</div>;
   }
 
-  const donationTotal = publicDonations?.data?.reduce((sum: number, d: any) => sum + Number(d.Amount), 0) || 0;
-  const aidTotal = publicAid?.data?.reduce((sum: number, a: any) => sum + Number(a.Amount), 0) || 0;
+  const donationTotal = publicDonations?.data?.reduce((sum: number, d: any) => sum + Number(d.Amount || 0), 0) || 0;
+  const aidTotal = publicAid?.data?.reduce((sum: number, a: any) => sum + Number(a.Amount || 0), 0) || 0;
 
   return (
     <div className="max-w-6xl mx-auto p-4 sm:p-6 lg:p-8">
+      <div className="flex justify-end mb-4">
+        <Link
+          to="/login"
+          className="inline-flex items-center justify-center rounded-md text-sm font-medium border border-gray-300 bg-white px-3.5 py-1.5 text-gray-700 hover:bg-gray-50"
+        >
+          Staff / Admin Login
+        </Link>
+      </div>
+
       {/* Hero Section */}
       <div className="grid gap-6 md:grid-cols-2 mb-8">
         <div>
@@ -137,7 +151,6 @@ export function HomePage() {
 
         <Card className="p-6">
           <h3 className="text-lg font-medium text-gray-700">Financial Charts</h3>
-          {/* Simple chart placeholder - will be implemented with Chart.js */}
           <div className="h-64 bg-gray-100 rounded-lg flex items-center justify-center text-gray-400">
             <p>Income vs Expense Chart</p>
             <small className="text-xs">Chart.js integration coming soon</small>
@@ -146,97 +159,96 @@ export function HomePage() {
       </div>
 
       {/* Approved Transactions */}
-    <Card className="mt-8">
-      <CardHeader>
-        <CardTitle>Approved Donations</CardTitle>
-        <Button
-          variant="outline"
-          size="sm"
-          className="float-right"
-          onClick={() => handleExport()}
-        >
-          <Download className="h-4 w-4 mr-1" /> Export
-        </Button>
-      </CardHeader>
-      <CardContent>
-        <div className="table-container">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Amount</th>
-                <th>Reference</th>
-                <th>Month</th>
-              </tr>
-            </thead>
-            <tbody>
-              {publicDonations?.data?.map((d: any) => (
-                <tr key={d['Donation ID']}>
-                  <td>{new Date(d['Date Received']).toLocaleDateString('en-GB')}</td>
-                  <td>{formatCurrency(d.Amount)}</td>
-                  <td>{d['Reference Number'] || 'N/A'}</td>
-                  <td>{d.Month}</td>
+      <Card className="mt-8">
+        <CardHeader>
+          <CardTitle>Approved Donations</CardTitle>
+          <Button
+            variant="outline"
+            size="sm"
+            className="float-right"
+            onClick={() => handleExport()}
+          >
+            <Download className="h-4 w-4 mr-1" /> Export
+          </Button>
+        </CardHeader>
+        <CardContent>
+          <div className="table-container">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Amount</th>
+                  <th>Reference</th>
+                  <th>Month</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </CardContent>
-    </Card>
+              </thead>
+              <tbody>
+                {publicDonations?.data?.map((d: any) => (
+                  <tr key={d['Donation ID']}>
+                    <td>{new Date(d['Date Received']).toLocaleDateString('en-GB')}</td>
+                    <td>{formatCurrency(d.Amount)}</td>
+                    <td>{d['Reference Number'] || 'N/A'}</td>
+                    <td>{d.Month}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
 
-    {/* Approved Aid */}
-    <Card className="mt-6">
-      <CardHeader>
-        <CardTitle>Approved Welfare Aid</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="table-container">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Description</th>
-                <th>Amount</th>
-                <th>Month</th>
-              </tr>
-            </thead>
-            <tbody>
-              {publicAid?.data?.map((a: any) => (
-                <tr key={a['Aid ID']}>
-                  <td>{formatDate(a.Date)}</td>
-                  <td>{a.Description}</td>
-                  <td>{formatCurrency(a.Amount)}</td>
-                  <td>{a.Month}</td>
+      {/* Approved Aid */}
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle>Approved Welfare Aid</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="table-container">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Description</th>
+                  <th>Amount</th>
+                  <th>Month</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </CardContent>
-    </Card>
+              </thead>
+              <tbody>
+                {publicAid?.data?.map((a: any) => (
+                  <tr key={a['Aid ID']}>
+                    <td>{formatDate(a.Date)}</td>
+                    <td>{a.Description}</td>
+                    <td>{formatCurrency(a.Amount)}</td>
+                    <td>{a.Month}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
 
-    {/* Social / Contact */}
-    <div className="mt-8 pt-8 border-t border-gray-200">
-      <h2 className="text-xl font-bold text-gray-900 mb-4">Contact Us</h2>
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        <div>
-          <p className="text-sm text-gray-500">Email</p>
-          <p className="font-medium text-gray-900 mailto:info@dasteumeed.org">info@dasteumeed.org</p>
-        </div>
-        <div>
-          <p className="text-sm text-gray-500">Address</p>
-          <p className="font-medium text-gray-900 truncate">Village Hund, District Swabi, KP, Pakistan</p>
-        </div>
-        <div>
-          <p className="text-sm text-gray-500">Phone</p>
-          <p className="font-medium text-gray-900">+92-xxx-xxxxxxx</p>
-        </div>
-        <div>
-          <p className="text-sm text-gray-500">Follow Us</p>
-          {/* Social icons would go here */}
+      {/* Social / Contact */}
+      <div className="mt-8 pt-8 border-t border-gray-200">
+        <h2 className="text-xl font-bold text-gray-900 mb-4">Contact Us</h2>
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          <div>
+            <p className="text-sm text-gray-500">Email</p>
+            <p className="font-medium text-gray-900">info@dasteumeed.org</p>
+          </div>
+          <div>
+            <p className="text-sm text-gray-500">Address</p>
+            <p className="font-medium text-gray-900 truncate">Village Hund, District Swabi, KP, Pakistan</p>
+          </div>
+          <div>
+            <p className="text-sm text-gray-500">Phone</p>
+            <p className="font-medium text-gray-900">+92-xxx-xxxxxxx</p>
+          </div>
+          <div>
+            <p className="text-sm text-gray-500">Follow Us</p>
+          </div>
         </div>
       </div>
     </div>
-  </div>
   );
 }

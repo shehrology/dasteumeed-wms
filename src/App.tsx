@@ -2,6 +2,8 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './contexts/AuthContext';
 import { LoginPage } from './pages/login/LoginPage';
+import { HomePage } from './pages/public/HomePage';
+import { DonationsPublicPage } from './pages/public/DonationsPublicPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { AdminDashboard } from './pages/admin/Dashboard';
 import { FinanceDashboard } from './pages/finance/Dashboard';
@@ -46,6 +48,7 @@ function getRoleDashboardPath(role?: string | null): string | null {
     case 'finance':
       return '/finance/dashboard';
     case 'president':
+    case 'sadar':
       return '/president/dashboard';
     default:
       return null;
@@ -81,8 +84,9 @@ function RequireRole({ allowedRoles, children }: { allowedRoles: AppRole[]; chil
     return <LoadingSpinner message="Loading role profile..." />;
   }
 
-  const targetDashboard = getRoleDashboardPath(profile.role);
-  if (!allowedRoles.includes(profile.role as AppRole)) {
+  const normalizedRole = (profile.role as string) === 'sadar' ? 'president' : profile.role;
+  const targetDashboard = getRoleDashboardPath(normalizedRole);
+  if (!allowedRoles.includes(normalizedRole as AppRole)) {
     return <Navigate to={targetDashboard || '/login'} replace />;
   }
 
@@ -104,7 +108,12 @@ function DashboardRedirect() {
     return <LoadingSpinner message="Loading role profile..." />;
   }
 
-  return <Navigate to={getRoleDashboardPath(profile.role) || '/login'} replace />;
+  const targetDashboard = getRoleDashboardPath(profile.role);
+  if (!targetDashboard) {
+    return <Navigate to="/" replace />;
+  }
+
+  return <Navigate to={targetDashboard} replace />;
 }
 
 function AdminRoutes() {
@@ -187,15 +196,16 @@ function AppRoutes() {
     return <LoadingSpinner message="Loading application..." />;
   }
 
-  const rolePath = getRoleDashboardPath(profile?.role);
+  const rolePath = user ? getRoleDashboardPath(profile?.role) : null;
 
   return (
     <Routes>
+      <Route path="/" element={<HomePage />} />
+      <Route path="/donations" element={<DonationsPublicPage />} />
       <Route
         path="/login"
         element={user && rolePath ? <Navigate to={rolePath} replace /> : <LoginPage />}
       />
-      <Route path="/" element={<DashboardRedirect />} />
       <Route path="/dashboard" element={<DashboardRedirect />} />
       <Route path="/admin/*" element={<AdminRoutes />} />
       <Route path="/finance/*" element={<FinanceRoutes />} />
@@ -208,7 +218,7 @@ function AppRoutes() {
           </RequireAuth>
         }
       />
-      <Route path="*" element={<DashboardRedirect />} />
+      <Route path="*" element={<HomePage />} />
     </Routes>
   );
 }
@@ -216,3 +226,4 @@ function AppRoutes() {
 export default function App() {
   return <AppRoutes />;
 }
+

@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+﻿import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
-import { cn } from "../../lib/utils/helpers";;
+import { cn } from '../../lib/utils/helpers';
 import { Shield, Eye, EyeOff, Loader2 } from 'lucide-react';
 
 export function LoginPage() {
@@ -25,9 +25,9 @@ export function LoginPage() {
       if (signInError) {
         setError(signInError.message);
       } else {
-        // Redirect based on role - handled by AuthContext listener
+        navigate('/dashboard', { replace: true });
       }
-    } catch (err) {
+    } catch {
       setError('An unexpected error occurred. Please try again.');
     } finally {
       setLoading(false);
