@@ -1,4 +1,4 @@
-export { uploadFile } from "./client";
+﻿export { uploadFile } from "./client";
 import { supabase } from './client';
 import type {
   Profile,
@@ -208,9 +208,9 @@ export async function updateDonation(id: string, updates: Partial<Donation>): Pr
 }
 
 export async function getDonationStats(): Promise<{ total: number; monthly: number; yearly: number; pending: number }> {
-  const { data: totalData, error: totalError } = await supabase
+  const { count: totalCount, error: totalError } = await supabase
     .from('donations')
-    .select('amount', { count: 'exact', head: true })
+    .select('id', { count: 'exact', head: true })
     .eq('status', 'approved');
   if (totalError) throw totalError;
 
@@ -227,9 +227,9 @@ export async function getDonationStats(): Promise<{ total: number; monthly: numb
     .eq('status', 'approved')
     .eq('year', new Date().getFullYear());
 
-  const { data: pendingData, error: pendingError } = await supabase
+  const { count: pendingCount, error: pendingError } = await supabase
     .from('donations')
-    .select('*', { count: 'exact', head: true })
+    .select('id', { count: 'exact', head: true })
     .eq('status', 'pending');
   if (pendingError) throw pendingError;
 
@@ -237,10 +237,10 @@ export async function getDonationStats(): Promise<{ total: number; monthly: numb
   const yearlyTotal = yearlyData?.reduce((sum, d) => sum + Number(d.amount), 0) || 0;
 
   return {
-    total: totalData?.length || 0,
+    total: totalCount || 0,
     monthly: monthlyTotal,
     yearly: yearlyTotal,
-    pending: pendingData?.length || 0,
+    pending: pendingCount || 0,
   };
 }
 
@@ -323,9 +323,9 @@ export async function updateWelfareAid(id: string, updates: Partial<WelfareAid>)
 }
 
 export async function getWelfareAidStats(): Promise<{ total: number; monthly: number; yearly: number; pending: number }> {
-  const { data: totalData, error: totalError } = await supabase
+  const { count: totalCount, error: totalError } = await supabase
     .from('welfare_aid')
-    .select('amount', { count: 'exact', head: true })
+    .select('id', { count: 'exact', head: true })
     .eq('status', 'approved');
   if (totalError) throw totalError;
 
@@ -342,9 +342,9 @@ export async function getWelfareAidStats(): Promise<{ total: number; monthly: nu
     .eq('status', 'approved')
     .eq('year', new Date().getFullYear());
 
-  const { data: pendingData, error: pendingError } = await supabase
+  const { count: pendingCount, error: pendingError } = await supabase
     .from('welfare_aid')
-    .select('*', { count: 'exact', head: true })
+    .select('id', { count: 'exact', head: true })
     .eq('status', 'pending');
   if (pendingError) throw pendingError;
 
@@ -352,10 +352,10 @@ export async function getWelfareAidStats(): Promise<{ total: number; monthly: nu
   const yearlyTotal = yearlyData?.reduce((sum, d) => sum + Number(d.amount), 0) || 0;
 
   return {
-    total: totalData?.length || 0,
+    total: totalCount || 0,
     monthly: monthlyTotal,
     yearly: yearlyTotal,
-    pending: pendingData?.length || 0,
+    pending: pendingCount || 0,
   };
 }
 
@@ -680,3 +680,4 @@ export async function getFinancialSummary(): Promise<{
     monthly_aid: monthlyAidTotal,
   };
 }
+

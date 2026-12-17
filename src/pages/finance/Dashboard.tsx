@@ -1,15 +1,14 @@
-import React, { useEffect, useState } from 'react';
-import { useAuth } from '../../contexts/AuthContext';
+﻿import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { getFinancialSummary, getDonationStats, getWelfareAidStats } from '../../lib/supabase/queries';
 import { Button } from '../../components/ui/Button';
-import { Badge, RoleBadge } from '../../components/ui/Badge';
+import { RoleBadge } from '../../components/ui/Badge';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
-import { cn, formatCurrency, formatNumber } from "../../lib/utils/helpers";;
+import { cn, formatCurrency, formatNumber } from '../../lib/utils/helpers';
 import {
   DollarSign,
   FileText,
   Clock,
-  TrendingUp,
   ArrowUpRight,
   BarChart2,
   Shield,
@@ -24,11 +23,18 @@ interface StatCardProps {
   icon: React.ReactNode;
   iconColor: string;
   trend?: 'up' | 'down' | 'neutral';
+  onClick?: () => void;
 }
 
-function StatCard({ title, value, subValue, icon, iconColor, trend = 'up' }: StatCardProps) {
+function StatCard({ title, value, subValue, icon, iconColor, trend = 'up', onClick }: StatCardProps) {
   return (
-    <Card className="hover:shadow-md transition-shadow">
+    <Card
+      className={cn(
+        'hover:shadow-md transition-shadow',
+        onClick && 'cursor-pointer hover:border-yellow-400'
+      )}
+      onClick={onClick}
+    >
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <CardTitle className="text-sm font-medium text-gray-500">{title}</CardTitle>
         <div className={cn('p-2 rounded-lg', iconColor)}>{icon}</div>
@@ -47,7 +53,6 @@ function StatCard({ title, value, subValue, icon, iconColor, trend = 'up' }: Sta
   );
 }
 
-// Simple chart component placeholder - will be replaced with Chart.js
 function ChartPlaceholder({ title, subtitle }: { title: string; subtitle: string }) {
   return (
     <Card className="h-64">
@@ -67,7 +72,7 @@ function ChartPlaceholder({ title, subtitle }: { title: string; subtitle: string
 }
 
 export function FinanceDashboard() {
-  const { profile } = useAuth();
+  const navigate = useNavigate();
   const [financial, setFinancial] = useState<Awaited<ReturnType<typeof getFinancialSummary>> | null>(null);
   const [donationStats, setDonationStats] = useState<Awaited<ReturnType<typeof getDonationStats>> | null>(null);
   const [aidStats, setAidStats] = useState<Awaited<ReturnType<typeof getWelfareAidStats>> | null>(null);
@@ -93,12 +98,12 @@ export function FinanceDashboard() {
   };
 
   useEffect(() => {
-    fetchStats();
+    void fetchStats();
   }, []);
 
   const handleRefresh = () => {
     setRefreshing(true);
-    fetchStats();
+    void fetchStats();
   };
 
   if (loading) {
@@ -132,15 +137,14 @@ export function FinanceDashboard() {
   const totalDonations = financial?.total_donations || 0;
   const totalAid = financial?.total_aid || 0;
   const balance = financial?.balance || 0;
-  const monthlyDonations = financial?.monthly_donations || 0;
-  const monthlyAid = financial?.monthly_aid || 0;
-  const pendingCount = (donationStats?.pending || 0) + (aidStats?.pending || 0);
+  const pendingDonations = donationStats?.pending || 0;
+  const pendingAid = aidStats?.pending || 0;
+  const pendingCount = pendingDonations + pendingAid;
   const donationCount = donationStats?.total || 0;
   const aidCount = aidStats?.total || 0;
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Welcome, Finance</h1>
@@ -155,28 +159,28 @@ export function FinanceDashboard() {
         </div>
       </div>
 
-      {/* Main Metric Cards */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <StatCard
           title="Total Donations"
           value={formatCurrency(totalDonations)}
-          subValue={`${donationCount} transactions`}
+          subValue={${formatNumber(donationCount)} transactions}
           icon={<DollarSign className="h-5 w-5" />}
           iconColor="bg-green-100 text-green-600"
         />
         <StatCard
           title="Total Aid Distributed"
           value={formatCurrency(totalAid)}
-          subValue={`${aidCount} transactions`}
+          subValue={${formatNumber(aidCount)} transactions}
           icon={<FileText className="h-5 w-5" />}
           iconColor="bg-blue-100 text-blue-600"
         />
         <StatCard
           title="Pending Approvals"
           value={formatNumber(pendingCount)}
-          subValue={`Donations: ${donationStats?.pending || 0} | Aid: ${aidStats?.pending || 0}`}
+          subValue={Donations:  | Aid: }
           icon={<Clock className="h-5 w-5" />}
           iconColor="bg-yellow-100 text-yellow-600"
+          onClick={() => navigate('/finance/donations', { state: { status: 'pending' } })}
         />
         <StatCard
           title="Available Balance"
@@ -188,7 +192,6 @@ export function FinanceDashboard() {
         />
       </div>
 
-      {/* Financial Statistics & Graphs */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <ChartPlaceholder
           title="Monthly Donations"
