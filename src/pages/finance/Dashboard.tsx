@@ -174,14 +174,19 @@ export function FinanceDashboard() {
           icon={<FileText className="h-5 w-5" />}
           iconColor="bg-blue-100 text-blue-600"
         />
-        <StatCard
-          title="Pending Approvals"
-          value={formatNumber(pendingCount)}
-          subValue={`Donations: ${formatNumber(pendingDonations)} | Aid: ${formatNumber(pendingAid)}`}
-          icon={<Clock className="h-5 w-5" />}
-          iconColor={pendingCount > 0 ? 'bg-red-100 text-red-600' : 'bg-yellow-100 text-yellow-600'}
-          onClick={() => navigate('/finance/pending')}
-        />
+        <div
+          style={pendingCount > 0 ? { backgroundColor: '#fef2f2', borderColor: '#fecaca', borderWidth: '1px', borderStyle: 'solid', borderRadius: '0.75rem' } : undefined}
+          className={pendingCount > 0 ? 'bg-red-50 border-red-200 rounded-xl' : ''}
+        >
+          <StatCard
+            title="Pending Approvals"
+            value={formatNumber(pendingCount)}
+            subValue={`Donations: ${formatNumber(pendingDonations)} | Aid: ${formatNumber(pendingAid)}`}
+            icon={<Clock className="h-5 w-5" />}
+            iconColor={pendingCount > 0 ? 'bg-red-100 text-red-600' : 'bg-yellow-100 text-yellow-600'}
+            onClick={() => navigate('/finance/pending')}
+          />
+        </div>
         <StatCard
           title="Available Balance"
           value={formatCurrency(balance)}
@@ -213,6 +218,10 @@ export function FinanceDashboard() {
     </div>
   );
 }
+
+
+
+
 
 
 
