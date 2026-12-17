@@ -58,7 +58,7 @@ export function FinanceDonationsPage() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const response: any = await getDonations;
+      const response: any = await getDonations({ status: viewStatus, start_date: null, end_date: null, month: null, year: null, page, page_size: pageSize });
       setData(response.data);
       setTotalPages(response.total_pages);
       setTotalCount(response.count);
@@ -473,5 +473,7 @@ export function FinanceDonationsPage() {
     </div>
   );
 }
+
+
 
 
