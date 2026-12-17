@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './contexts/AuthContext';
 import { LoginPage } from './pages/login/LoginPage';
@@ -33,12 +33,23 @@ import { PresidentStatementsPage } from './pages/president/StatementsPage';
 import { PresidentStatementDetailPage } from './pages/president/StatementDetailPage';
 import { PresidentSummaryPage } from './pages/president/SummaryPage';
 import { PresidentAuditPage } from './pages/president/AuditPage';
-import { RoleOutlet, RoleLayout } from './components/layout/Layout';
+import { RoleLayout } from './components/layout/Layout';
 import { LoadingSpinner } from './components/ui/LoadingSpinner';
 
-// ============================================================================
-// Route Protection Components
-// ============================================================================
+type AppRole = 'admin' | 'finance' | 'president';
+
+function getRoleDashboardPath(role?: string | null): string {
+  switch (role) {
+    case 'admin':
+      return '/admin/dashboard';
+    case 'finance':
+      return '/finance/dashboard';
+    case 'president':
+      return '/president/dashboard';
+    default:
+      return '/profile';
+  }
+}
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -54,23 +65,41 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-function RequireRole({ allowedRoles, children }: { allowedRoles: ('admin' | 'finance' | 'president')[]; children: React.ReactNode }) {
-  const { profile, loading } = useAuth();
+function RequireRole({ allowedRoles, children }: { allowedRoles: AppRole[]; children: React.ReactNode }) {
+  const { user, profile, loading } = useAuth();
 
   if (loading) {
     return <LoadingSpinner message="Loading permissions..." />;
   }
 
-  if (!profile || !allowedRoles.includes(profile.role)) {
+  if (!user) {
     return <Navigate to="/login" replace />;
+  }
+
+  if (!profile) {
+    return <Navigate to="/profile" replace />;
+  }
+
+  if (!allowedRoles.includes(profile.role as AppRole)) {
+    return <Navigate to={getRoleDashboardPath(profile.role)} replace />;
   }
 
   return <>{children}</>;
 }
 
-// ============================================================================
-// Layout Wrappers
-// ============================================================================
+function DashboardRedirect() {
+  const { user, profile, loading } = useAuth();
+
+  if (loading) {
+    return <LoadingSpinner message="Loading dashboard..." />;
+  }
+
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  return <Navigate to={getRoleDashboardPath(profile?.role)} replace />;
+}
 
 function AdminRoutes() {
   return (
@@ -92,6 +121,7 @@ function AdminRoutes() {
           <Route path="pending-approvals" element={<AdminPendingApprovalsPage />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="" element={<Navigate to="dashboard" replace />} />
+          <Route path="*" element={<Navigate to="dashboard" replace />} />
         </Routes>
       </RoleLayout>
     </RequireRole>
@@ -113,6 +143,7 @@ function FinanceRoutes() {
           <Route path="summary" element={<FinanceSummaryPage />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="" element={<Navigate to="dashboard" replace />} />
+          <Route path="*" element={<Navigate to="dashboard" replace />} />
         </Routes>
       </RoleLayout>
     </RequireRole>
@@ -135,18 +166,15 @@ function PresidentRoutes() {
           <Route path="audit" element={<PresidentAuditPage />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="" element={<Navigate to="dashboard" replace />} />
+          <Route path="*" element={<Navigate to="dashboard" replace />} />
         </Routes>
       </RoleLayout>
     </RequireRole>
   );
 }
 
-// ============================================================================
-// Main App Component
-// ============================================================================
-
 function AppRoutes() {
-  const { user, loading } = useAuth();
+  const { user, profile, loading } = useAuth();
 
   if (loading) {
     return <LoadingSpinner message="Loading application..." />;
@@ -154,29 +182,15 @@ function AppRoutes() {
 
   return (
     <Routes>
-      {/* Public login */}
-      <Route path="/login" element={user ? <Navigate to="/" replace /> : <LoginPage />} />
-
-      {/* Protected routes - redirect to role-specific dashboard */}
       <Route
-        path="/"
-        element={
-          <RequireAuth>
-            <Navigate to="/dashboard" replace />
-          </RequireAuth>
-        }
+        path="/login"
+        element={user ? <Navigate to={getRoleDashboardPath(profile?.role)} replace /> : <LoginPage />}
       />
-
-      {/* Admin routes */}
+      <Route path="/" element={<DashboardRedirect />} />
+      <Route path="/dashboard" element={<DashboardRedirect />} />
       <Route path="/admin/*" element={<AdminRoutes />} />
-
-      {/* Finance routes */}
       <Route path="/finance/*" element={<FinanceRoutes />} />
-
-      {/* President routes */}
       <Route path="/president/*" element={<PresidentRoutes />} />
-
-      {/* Profile (accessible to all roles) */}
       <Route
         path="/profile"
         element={
@@ -185,9 +199,7 @@ function AppRoutes() {
           </RequireAuth>
         }
       />
-
-      {/* Catch-all */}
-      <Route path="*" element={<Navigate to="/login" replace />} />
+      <Route path="*" element={<DashboardRedirect />} />
     </Routes>
   );
 }
