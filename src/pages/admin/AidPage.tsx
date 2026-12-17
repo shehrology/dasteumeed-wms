@@ -225,7 +225,7 @@ export function AdminAidPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Welfare Aid ({formatNumber(totalCount)})</CardTitle>
+          <CardTitle className="text-lg">Welfare Aid</CardTitle>
         </CardHeader>
         <CardContent>
           <DataTable
@@ -286,4 +286,5 @@ export function AdminAidPage() {
     </div>
   );
 }
+
 

@@ -1,4 +1,4 @@
-import { formatPaymentMethod, formatMonth, formatStatementType } from "../../lib/utils/helpers";;
+﻿import { formatPaymentMethod, formatMonth, formatStatementType } from "../../lib/utils/helpers";;
 import React, { useState, useEffect } from 'react';
 import { getDonations, getWelfareAid, getStatements } from '../../lib/supabase/queries';
 import { DataTable, Column } from '../../components/ui/DataTable';
@@ -26,7 +26,7 @@ export function AdminPendingApprovalsPage() {
     setLoading(true);
     try {
       if (activeTab === 'donations') {
-        const response = await getDonations({ page, page_size: pageSize, status: 'pending', start_date: null, end_date: null, month: null, year: null });
+        const response = await getDonations;
         setDonations(response.data);
         setTotalPages(response.total_pages);
         setTotalCount(response.count);
@@ -132,8 +132,8 @@ export function AdminPendingApprovalsPage() {
       {/* Tabs */}
       <Tabs defaultValue="donations" onValueChange={(val) => setActiveTab(val as "donations" | "statements" | "aid")} className="w-full">
         <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="donations">Donations ({donations.length})</TabsTrigger>
-          <TabsTrigger value="aid">Welfare Aid ({aid.length})</TabsTrigger>
+          <TabsTrigger value="donations">Donations</TabsTrigger>
+          <TabsTrigger value="aid">Welfare Aid</TabsTrigger>
           <TabsTrigger value="statements">Statements ({statements.length})</TabsTrigger>
         </TabsList>
 
@@ -152,7 +152,7 @@ export function AdminPendingApprovalsPage() {
           </div>
           <Card>
             <CardHeader>
-              <CardTitle>Pending Donations ({donations.length})</CardTitle>
+              <CardTitle>Pending Donations</CardTitle>
             </CardHeader>
             <CardContent>
               <DataTable
@@ -183,7 +183,7 @@ export function AdminPendingApprovalsPage() {
           </div>
           <Card>
             <CardHeader>
-              <CardTitle>Pending Welfare Aid ({aid.length})</CardTitle>
+              <CardTitle>Pending Welfare Aid</CardTitle>
             </CardHeader>
             <CardContent>
               <DataTable

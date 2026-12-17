@@ -939,3 +939,98 @@ export async function getWelfareAidApprovalHistory(welfareAidId: string): Promis
   }
 }
 
+
+const MONTH_ABBRS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+export function formatStatementCode(month: number, year: number, seq: number): string {
+  const mIdx = Math.min(Math.max(Number(month) - 1, 0), 11);
+  const mmm = MONTH_ABBRS[mIdx];
+  const yyyy = String(Number(year) || new Date().getFullYear()).padStart(4, '0');
+  const nn = String(Math.max(Number(seq) || 1, 1)).padStart(2, '0');
+  return `STM-${mmm}-${yyyy}-${nn}`;
+}
+
+export async function generateNextStatementNumber(month: number, year: number): Promise<string> {
+  const mIdx = Math.min(Math.max(Number(month) - 1, 0), 11);
+  const mmm = MONTH_ABBRS[mIdx];
+  const yyyy = String(Number(year) || new Date().getFullYear()).padStart(4, '0');
+  const prefix = `STM-${mmm}-${yyyy}-`;
+
+  const { data: rows, error } = await supabase
+    .from('statements')
+    .select('statement_number, month, year')
+    .eq('month', Number(month))
+    .eq('year', Number(year));
+
+  let maxSeq = 0;
+  if (!error && Array.isArray(rows)) {
+    for (const r of rows as Array<{ statement_number?: string }>) {
+      const code = String(r.statement_number || '');
+      if (code.startsWith(prefix)) {
+        const tail = code.slice(prefix.length);
+        const parsed = parseInt(tail, 10);
+        if (!Number.isNaN(parsed) && parsed > maxSeq) {
+          maxSeq = parsed;
+        }
+      }
+    }
+  }
+
+  return formatStatementCode(Number(month), Number(year), maxSeq + 1);
+}
+
+export async function getAllApprovedDonationsForExport(): Promise<Donation[]> {
+  const all: Donation[] = [];
+  const batchSize = 1000;
+  let from = 0;
+
+  while (true) {
+    const { data, error } = await supabase
+      .from('donations')
+      .select(`
+        *,
+        category:expense_categories(*),
+        created_by_profile:profiles!donations_created_by_fkey(*),
+        approved_by_profile:profiles!donations_approved_by_fkey(*)
+      `)
+      .eq('status', 'approved')
+      .order('date', { ascending: false })
+      .order('created_at', { ascending: false })
+      .range(from, from + batchSize - 1);
+
+    if (error) throw error;
+    const rows = (data || []) as Donation[];
+    all.push(...rows);
+    if (rows.length < batchSize) break;
+    from += batchSize;
+  }
+
+  return all;
+}
+
+export async function getBeneficiaryApprovedAidTotal(beneficiaryCodeOrName: string): Promise<{
+  totalApprovedAmount: number;
+  approvedRecords: WelfareAid[];
+}> {
+  const { data, error } = await supabase
+    .from('welfare_aid')
+    .select(`
+      *,
+      category:expense_categories(*)
+    `)
+    .eq('status', 'approved')
+    .order('date', { ascending: false });
+
+  if (error || !data) {
+    return { totalApprovedAmount: 0, approvedRecords: [] };
+  }
+
+  const needle = beneficiaryCodeOrName.trim().toLowerCase();
+  const matching = (data as WelfareAid[]).filter(a => {
+    const haystack = `${a.note || ''} ${a.description || ''}`.toLowerCase();
+    return needle.length > 0 && haystack.includes(needle);
+  });
+
+  const totalApprovedAmount = matching.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+  return { totalApprovedAmount, approvedRecords: matching };
+}

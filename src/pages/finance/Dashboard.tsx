@@ -180,7 +180,7 @@ export function FinanceDashboard() {
           subValue={`Donations: ${formatNumber(pendingDonations)} | Aid: ${formatNumber(pendingAid)}`}
           icon={<Clock className="h-5 w-5" />}
           iconColor="bg-yellow-100 text-yellow-600"
-          onClick={() => navigate('/finance/donations', { state: { status: 'pending' } })}
+          onClick={() => navigate('/finance/donations', { state: { status: 'pending', showAllPending: true } })}
         />
         <StatCard
           title="Available Balance"
@@ -213,3 +213,4 @@ export function FinanceDashboard() {
     </div>
   );
 }
+

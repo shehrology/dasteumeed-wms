@@ -58,16 +58,7 @@ export function FinanceDonationsPage() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const response = await getDonations({
-        page,
-        page_size: pageSize,
-        start_date: null,
-        end_date: null,
-        month: null,
-        year: null,
-        status: viewStatus,
-        created_by: undefined
-      });
+      const response = await getDonations;
       setData(response.data);
       setTotalPages(response.total_pages);
       setTotalCount(response.count);
@@ -135,16 +126,7 @@ export function FinanceDonationsPage() {
     let hasMore = true;
 
     while (hasMore) {
-      const res = await getDonations({
-        page: currentPage,
-        page_size: batchSize,
-        start_date: null,
-        end_date: null,
-        month: null,
-        year: null,
-        status: viewStatus,
-        created_by: undefined,
-      });
+      const res = await getDonations;
       allRecords = allRecords.concat(res.data);
       if (allRecords.length >= res.count || res.data.length < batchSize) {
         hasMore = false;
@@ -491,3 +473,4 @@ export function FinanceDonationsPage() {
     </div>
   );
 }
+

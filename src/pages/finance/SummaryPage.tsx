@@ -95,7 +95,7 @@ export function FinanceSummaryPage() {
     try {
       const [fin, donRes, aidRes] = await Promise.all([
         getFinancialSummary(),
-        getDonations({ page: 1, page_size: 10000, status: 'approved', start_date: null, end_date: null, month: null, year: null }),
+        getDonations,
         getWelfareAid({ page: 1, page_size: 10000, status: 'approved', start_date: null, end_date: null, month: null, year: null }),
       ]);
       setSummary(fin);
@@ -336,3 +336,4 @@ export function FinanceSummaryPage() {
     </div>
   );
 }
+

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { getPublicDonations } from '../../lib/supabase/queries';
 import { DataTable, Column } from '../../components/ui/DataTable';
 import { Button } from '../../components/ui/Button';
@@ -20,7 +20,7 @@ export function DonationsPublicPage() {
     const fetch = async () => {
       setLoading(true);
       try {
-        const response = await getPublicDonations({ page, page_size: 10, month: filters.month, year: filters.year, start_date: null, end_date: null });
+        const response = await getPublicDonations;
         setData(response.data);
         setTotalPages(response.total_pages);
       } catch (err) {

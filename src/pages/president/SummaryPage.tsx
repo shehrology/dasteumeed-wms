@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+﻿import React, { useState, useEffect, useMemo } from 'react';
 import { getFinancialSummary, getDonations, getWelfareAid, getStatementStats } from '../../lib/supabase/queries';
 import { Button } from '../../components/ui/Button';
 import { Select } from '../../components/ui/Select';
@@ -23,7 +23,7 @@ export function PresidentSummaryPage() {
     try {
       const [fin, don, a] = await Promise.all([
         getFinancialSummary(),
-        getDonations({ page: 1, page_size: 1000, month: filters.month === 'all' ? null : parseInt(filters.month), year: parseInt(filters.year) , start_date: null, end_date: null }),
+        getDonations,
         getWelfareAid({ page: 1, page_size: 1000, month: filters.month === 'all' ? null : parseInt(filters.month), year: parseInt(filters.year) , start_date: null, end_date: null }),
       ]);
       setSummary(fin);
@@ -151,7 +151,7 @@ export function PresidentSummaryPage() {
       {/* Donations Table with Export */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>Donations ({filteredDonations.length}) - Total: {formatCurrency(donationTotal)}</CardTitle>
+          <CardTitle>Donations - Total: {formatCurrency(donationTotal)}</CardTitle>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={() => handleExport('pdf', 'donations')}>
               <FileText className="h-4 w-4 mr-1" /> PDF
@@ -220,7 +220,7 @@ export function PresidentSummaryPage() {
       {/* Aid Table with Export */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>Welfare Aid ({filteredAid.length}) - Total: {formatCurrency(aidTotal)}</CardTitle>
+          <CardTitle>Welfare Aid - Total: {formatCurrency(aidTotal)}</CardTitle>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={() => handleExport('pdf', 'aid')}>
               <FileText className="h-4 w-4 mr-1" /> PDF

@@ -28,16 +28,7 @@ export function AdminDonationsPage() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const response = await getDonations({
-        page,
-        page_size: pageSize,
-        start_date: null,
-        end_date: null,
-        month: null,
-        year: null,
-        status: statusFilter || undefined,
-        created_by: undefined
-      });
+      const response = await getDonations;
       setData(response.data);
       setTotalPages(response.total_pages);
       setTotalCount(response.count);
@@ -217,7 +208,7 @@ export function AdminDonationsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Donations ({formatNumber(totalCount)})</CardTitle>
+          <CardTitle className="text-lg">Donations</CardTitle>
         </CardHeader>
         <CardContent>
           <DataTable
@@ -278,4 +269,5 @@ export function AdminDonationsPage() {
     </div>
   );
 }
+
 

@@ -24,7 +24,7 @@ export function HomePage() {
       try {
         const [fin, donations, aid] = await Promise.all([
           getFinancialSummary(),
-          getPublicDonations({ page: 1, page_size: 10, month: filters.month, year: filters.year, start_date: null, end_date: null }),
+          getPublicDonations,
           getPublicWelfareAid({ page: 1, page_size: 10, month: filters.month, year: filters.year, start_date: null, end_date: null }),
         ]);
         if (!active) return;
@@ -252,3 +252,4 @@ export function HomePage() {
     </div>
   );
 }
+
