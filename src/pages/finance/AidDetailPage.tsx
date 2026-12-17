@@ -1,6 +1,13 @@
 ﻿import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { getWelfareAidById } from '../../lib/supabase/queries';
+import {
+  getWelfareAidById,
+  getBeneficiaries,
+  getWelfareAidLinkedDeliveryPersons,
+  getWelfareAidApprovalHistory,
+  BeneficiaryRecord,
+  DeliveryPersonRecord,
+} from '../../lib/supabase/queries';
 import { createSignedUrl, STORAGE_BUCKETS } from '../../lib/supabase/client';
 import { Button } from '../../components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
@@ -14,41 +21,123 @@ export function FinanceAidDetailPage() {
   const navigate = useNavigate();
   const [aid, setAid] = useState<WelfareAid | null>(null);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [receiptUrl, setReceiptUrl] = useState<string | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [additionalProofUrl, setAdditionalProofUrl] = useState<string | null>(null);
+  const [matchedBeneficiary, setMatchedBeneficiary] = useState<BeneficiaryRecord | null>(null);
+  const [linkedDeliveryPersons, setLinkedDeliveryPersons] = useState<DeliveryPersonRecord[]>([]);
+  const [approvalHistory, setApprovalHistory] = useState<Array<{
+    id: string;
+    action: string;
+    actor_name: string;
+    actor_role: string;
+    created_at: string;
+    reason?: string | null;
+  }>>([]);
 
   useEffect(() => {
+    let active = true;
     const fetchAid = async () => {
-      if (!id) return;
+      if (!id) {
+        if (active) {
+          setErrorMsg('Invalid Welfare Aid record ID.');
+          setLoading(false);
+        }
+        return;
+      }
+      setLoading(true);
+      setErrorMsg(null);
       try {
         const data = await getWelfareAidById(id);
+        if (!active) return;
         setAid(data);
 
-        if (data?.receipt_url) {
+        if (!data) {
+          setLoading(false);
+          return;
+        }
+
+        const [bens, dps, hist] = await Promise.all([
+          getBeneficiaries(),
+          getWelfareAidLinkedDeliveryPersons(data.id),
+          getWelfareAidApprovalHistory(data.id),
+        ]);
+
+        if (!active) return;
+        setLinkedDeliveryPersons(dps);
+        setApprovalHistory(hist);
+
+        const noteLower = (data.note || '').toLowerCase();
+        const foundBen = bens.find(
+          b =>
+            noteLower.includes(`[${b.beneficiary_code.toLowerCase()}]`) ||
+            noteLower.includes(b.name.trim().toLowerCase())
+        ) || null;
+        setMatchedBeneficiary(foundBen);
+
+        if (data.receipt_url) {
           const url = await createSignedUrl(STORAGE_BUCKETS.AID_RECEIPTS, data.receipt_url);
-          setReceiptUrl(url);
+          if (active) setReceiptUrl(url);
+        } else {
+          setReceiptUrl(null);
         }
-        if (data?.distribution_photo_url) {
+
+        if (data.distribution_photo_url) {
           const url = await createSignedUrl(STORAGE_BUCKETS.AID_PHOTOS, data.distribution_photo_url);
-          setPhotoUrl(url);
+          if (active) setPhotoUrl(url);
+        } else {
+          setPhotoUrl(null);
         }
-        if (data?.additional_proof_url) {
+
+        if (data.additional_proof_url) {
           const url = await createSignedUrl(STORAGE_BUCKETS.AID_PHOTOS, data.additional_proof_url);
-          setAdditionalProofUrl(url);
+          if (active) setAdditionalProofUrl(url);
+        } else {
+          setAdditionalProofUrl(null);
         }
-      } catch (err) {
+      } catch (err: unknown) {
         console.error('Failed to fetch aid entry:', err);
+        if (active) {
+          setErrorMsg(err instanceof Error ? err.message : 'Failed to load Welfare Aid record.');
+        }
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
     void fetchAid();
+    return () => {
+      active = false;
+    };
   }, [id]);
 
   const handleDownloadPdf = () => {
     if (!aid) return;
     const categoryText = aid.category?.name_en || aid.category?.name || 'Ration';
+    const submittedBy = aid.created_by_profile?.full_name || aid.created_by_profile?.email || aid.created_by || 'N/A';
+    const reviewedBy = aid.approved_by_profile?.full_name || aid.approved_by_profile?.email || aid.approved_by || 'Pending Review';
+
+    const deliverySummaryText =
+      linkedDeliveryPersons.length > 0
+        ? linkedDeliveryPersons
+            .map(dp => `${dp.name} (${dp.delivery_code}) — Father: ${dp.father_name}, Mobile: ${dp.mobile_number}${dp.role_designation ? `, Role: ${dp.role_designation}` : ''}`)
+            .join('<br/>')
+        : 'None linked in records';
+
+    const beneficiarySummaryText = matchedBeneficiary
+      ? `ID: <strong>${matchedBeneficiary.beneficiary_code}</strong> | Name: <strong>${matchedBeneficiary.name}</strong> | Village/Area: ${matchedBeneficiary.village_area}${matchedBeneficiary.contact_number ? ` | Contact: ${matchedBeneficiary.contact_number}` : ''}`
+      : 'See Notes / Record Details';
+
+    const historyRowsHtml =
+      approvalHistory.length > 0
+        ? approvalHistory
+            .map(
+              h =>
+                `<tr><td>${formatDate(h.created_at)}</td><td>${h.action}</td><td>${h.actor_name} (${h.actor_role})</td><td>${h.reason || '-'}</td></tr>`
+            )
+            .join('')
+        : `<tr><td>${formatDate(aid.created_at)}</td><td>Submitted (${aid.status})</td><td>${submittedBy}</td><td>${aid.rejection_reason || '-'}</td></tr>`;
+
     const proofBlock = (label: string, url: string | null) =>
       url
         ? `<div style="break-inside:avoid;border:1px solid #d1d5db;border-radius:8px;padding:10px;text-align:center;">
@@ -60,7 +149,7 @@ export function FinanceAidDetailPage() {
              <div>Not Provided</div>
            </div>`;
 
-    const printWindow = window.open('', '_blank', 'width=900,height=700');
+    const printWindow = window.open('', '_blank', 'width=960,height=740');
     if (!printWindow) {
       alert('Please allow pop-ups to download the PDF report.');
       return;
@@ -71,47 +160,72 @@ export function FinanceAidDetailPage() {
       <html>
         <head>
           <meta charset="utf-8" />
-          <title>Welfare Aid Report - ${aid.aid_number}</title>
+          <title>Welfare Aid Complete Report - ${aid.aid_number}</title>
           <style>
             body { font-family: Arial, sans-serif; color: #111827; padding: 24px; line-height: 1.5; }
             h1 { margin: 0 0 4px 0; font-size: 22px; }
-            .sub { color: #4b5563; margin-bottom: 20px; font-size: 13px; }
-            .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; background: #f9fafb; padding: 16px; border-radius: 8px; border: 1px solid #e5e7eb; margin-bottom: 20px; }
+            h2 { margin: 18px 0 8px 0; font-size: 15px; color: #1f2937; }
+            .sub { color: #4b5563; margin-bottom: 16px; font-size: 13px; }
+            .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; background: #f9fafb; padding: 14px; border-radius: 8px; border: 1px solid #e5e7eb; margin-bottom: 16px; }
             .label { font-size: 12px; color: #6b7280; }
             .val { font-weight: 600; font-size: 14px; }
-            .proofs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
-            .box { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px; margin-bottom: 14px; }
+            .proofs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+            .box { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+            table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+            th, td { border: 1px solid #d1d5db; padding: 6px 8px; text-align: left; }
+            th { background: #f3f4f6; }
             @media print { button { display: none; } }
           </style>
         </head>
         <body>
           <div style="display:flex;justify-content:space-between;align-items:center;">
             <div>
-              <h1>Dast-e-Umeed Welfare — Welfare Aid Record</h1>
-              <div class="sub">Aid ID: <strong>${aid.aid_number}</strong> | Status: <strong>${aid.status}</strong></div>
+              <h1>Dast-e-Umeed Welfare — Complete Welfare Aid Record</h1>
+              <div class="sub">Aid ID: <strong>${aid.aid_number}</strong> | Status: <strong>${aid.status}</strong> | Reference: <strong>${aid.reference_number || 'N/A'}</strong></div>
             </div>
-            <button onclick="window.print()" style="padding:8px 14px;cursor:pointer;">Print / Save PDF</button>
+            <button onclick="window.print()" style="padding:8px 14px;cursor:pointer;">Download / Print PDF</button>
           </div>
           <div class="grid">
+            <div><div class="label">Welfare Aid ID</div><div class="val">${aid.aid_number}</div></div>
             <div><div class="label">Date</div><div class="val">${formatDate(aid.date)}</div></div>
             <div><div class="label">Amount</div><div class="val">${formatCurrency(aid.amount)}</div></div>
             <div><div class="label">Category</div><div class="val">${categoryText}</div></div>
-            <div><div class="label">Payment Method</div><div class="val">${formatPaymentMethod(aid.payment_method)}</div></div>
-            <div><div class="label">Reference Number</div><div class="val">${aid.reference_number || 'N/A'}</div></div>
-            <div><div class="label">Status</div><div class="val">${aid.status}</div></div>
+            <div><div className="label">Payment Method</div><div class="val">${formatPaymentMethod(aid.payment_method)}</div></div>
+            <div><div class="label">Current Status</div><div class="val">${aid.status}</div></div>
             <div style="grid-column:span 2;"><div class="label">Description</div><div class="val">${aid.description}</div></div>
           </div>
+
+          <h2>Beneficiary & Delivery Person Details</h2>
+          <div class="box">
+            <div class="label">Beneficiary Details</div>
+            <div class="val">${beneficiarySummaryText}</div>
+          </div>
+          <div class="box">
+            <div class="label">Delivery Person Details</div>
+            <div class="val">${deliverySummaryText}</div>
+          </div>
+
+          <h2>Uploaded Proofs & Photographs</h2>
           <div class="proofs">
             ${proofBlock('Original Receipt', receiptUrl)}
             ${proofBlock('Distribution Photo', photoUrl)}
             ${proofBlock('Additional Proof', additionalProofUrl)}
           </div>
-          ${aid.note ? `<div class="box"><div class="label">Finance Note</div><div class="val">${aid.note}</div></div>` : ''}
+
+          ${aid.note ? `<div class="box"><div class="label">Notes</div><div class="val">${aid.note}</div></div>` : ''}
           ${aid.proof_notes ? `<div class="box"><div class="label">Proof Notes</div><div class="val">${aid.proof_notes}</div></div>` : ''}
           ${aid.rejection_reason ? `<div class="box"><div class="label">Approval / Review Notes</div><div class="val">${aid.rejection_reason}</div></div>` : ''}
+
+          <h2>Submission & Approval History</h2>
           <div class="box">
-            <div class="label">Submission & Approval Information</div>
-            <div class="val">Submitted: ${formatDate(aid.created_at)}${aid.approved_at ? ` | Reviewed/Approved: ${formatDate(aid.approved_at)}` : ''}</div>
+            <div class="label">Submission Information</div>
+            <div class="val">Submitted By: ${submittedBy} on ${formatDate(aid.created_at)} | Reviewer / Approver: ${reviewedBy}${aid.approved_at ? ` (${formatDate(aid.approved_at)})` : ''}</div>
+            <table>
+              <thead>
+                <tr><th>Date</th><th>Action</th><th>User</th><th>Notes / Reason</th></tr>
+              </thead>
+              <tbody>${historyRowsHtml}</tbody>
+            </table>
           </div>
         </body>
       </html>
@@ -121,23 +235,42 @@ export function FinanceAidDetailPage() {
   };
 
   if (loading) {
-    return <div className="text-center py-12">Loading welfare aid details...</div>;
+    return <div className="text-center py-12 text-gray-600">Loading welfare aid details...</div>;
+  }
+
+  if (errorMsg) {
+    return (
+      <div className="max-w-2xl mx-auto py-12 text-center space-y-4">
+        <p className="text-red-600 font-medium">{errorMsg}</p>
+        <Button variant="outline" onClick={() => navigate('/finance/aid')}>
+          <ArrowLeft className="h-4 w-4 mr-2" /> Back to Welfare Aid
+        </Button>
+      </div>
+    );
   }
 
   if (!aid) {
-    return <div className="text-center py-12">Aid record not found.</div>;
+    return (
+      <div className="max-w-2xl mx-auto py-12 text-center space-y-4">
+        <p className="text-gray-700 font-medium">Aid record not found.</p>
+        <Button variant="outline" onClick={() => navigate('/finance/aid')}>
+          <ArrowLeft className="h-4 w-4 mr-2" /> Back to Welfare Aid
+        </Button>
+      </div>
+    );
   }
 
   const categoryLabel = aid.category?.name_en || aid.category?.name || 'Ration';
+  const submittedByLabel = aid.created_by_profile?.full_name || aid.created_by_profile?.email || aid.created_by || 'N/A';
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
-      <div className="flex items-center justify-between gap-2">
+    <div className="max-w-4xl mx-auto space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Button variant="outline" onClick={() => navigate('/finance/aid')}>
           <ArrowLeft className="h-4 w-4 mr-2" /> Back to Welfare Aid
         </Button>
         <Button onClick={handleDownloadPdf}>
-          <Download className="h-4 w-4 mr-2" /> Download PDF
+          <Download className="h-4 w-4 mr-2" /> Download Complete PDF
         </Button>
       </div>
 
@@ -147,7 +280,7 @@ export function FinanceAidDetailPage() {
           <Badge status={aid.status} />
         </CardHeader>
         <CardContent className="space-y-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-gray-50 p-4 rounded-lg">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 bg-gray-50 p-4 rounded-lg border border-gray-200">
             <div>
               <p className="text-sm text-gray-500">Welfare Aid ID</p>
               <p className="font-semibold text-gray-900">{aid.aid_number}</p>
@@ -161,20 +294,60 @@ export function FinanceAidDetailPage() {
               <p className="font-semibold text-red-600 text-lg">{formatCurrency(aid.amount)}</p>
             </div>
             <div>
-              <p className="text-sm text-gray-500">Category</p>
-              <p className="font-semibold text-gray-900">{categoryLabel}</p>
-            </div>
-            <div>
               <p className="text-sm text-gray-500">Payment Method</p>
               <p className="font-semibold text-gray-900">{formatPaymentMethod(aid.payment_method)}</p>
             </div>
             <div>
-              <p className="text-sm text-gray-500">Reference Number</p>
-              <p className="font-semibold text-gray-900">{aid.reference_number || 'N/A'}</p>
+              <p className="text-sm text-gray-500">Category</p>
+              <p className="font-semibold text-gray-900">{categoryLabel}</p>
             </div>
-            <div className="sm:col-span-2">
+            <div>
+              <p className="text-sm text-gray-500">Current Status</p>
+              <p className="font-semibold text-gray-900 capitalize">{aid.status}</p>
+            </div>
+            <div className="sm:col-span-2 lg:col-span-3">
               <p className="text-sm text-gray-500">Description</p>
               <p className="font-semibold text-gray-900">{aid.description}</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 space-y-1">
+              <p className="text-sm font-semibold text-gray-800">Beneficiary Details</p>
+              {matchedBeneficiary ? (
+                <div className="text-sm text-gray-700 space-y-0.5">
+                  <p><span className="text-gray-500">Beneficiary ID:</span> <span className="font-medium">{matchedBeneficiary.beneficiary_code}</span></p>
+                  <p><span className="text-gray-500">Name:</span> <span className="font-medium">{matchedBeneficiary.name}</span></p>
+                  <p><span className="text-gray-500">Village/Area:</span> <span className="font-medium">{matchedBeneficiary.village_area}</span></p>
+                  {matchedBeneficiary.contact_number && (
+                    <p><span className="text-gray-500">Contact:</span> <span className="font-medium">{matchedBeneficiary.contact_number}</span></p>
+                  )}
+                </div>
+              ) : (
+                <p className="text-sm text-gray-600">
+                  {aid.note ? 'See Notes / Record Details below.' : 'No beneficiary record linked.'}
+                </p>
+              )}
+            </div>
+
+            <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 space-y-1">
+              <p className="text-sm font-semibold text-gray-800">Delivery Person Details</p>
+              {linkedDeliveryPersons.length > 0 ? (
+                <ul className="text-sm text-gray-700 space-y-1.5">
+                  {linkedDeliveryPersons.map(dp => (
+                    <li key={dp.id} className="border-b border-gray-200 last:border-b-0 pb-1 last:pb-0">
+                      <span className="font-medium text-gray-900">{dp.name}</span>{' '}
+                      <span className="text-xs text-gray-500">({dp.delivery_code})</span>
+                      <div className="text-xs text-gray-600">
+                        Father: {dp.father_name} | Mobile: {dp.mobile_number}
+                        {dp.role_designation ? ` | ${dp.role_designation}` : ''}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-gray-600">No linked delivery personnel found.</p>
+              )}
             </div>
           </div>
 
@@ -183,10 +356,10 @@ export function FinanceAidDetailPage() {
               <p className="text-sm font-semibold text-gray-700 mb-2">Original Receipt</p>
               {receiptUrl ? (
                 <div className="border border-gray-200 rounded-lg overflow-hidden bg-gray-50 flex flex-col items-center p-2">
-                  <img src={receiptUrl} alt="Receipt" className="max-h-48 object-contain" />
-                  <div className="flex items-center gap-2 mt-2">
+                  <img src={receiptUrl} alt="Original Receipt" className="max-h-48 object-contain" />
+                  <div className="flex items-center gap-3 mt-2">
                     <a href={receiptUrl} target="_blank" rel="noreferrer" className="text-xs text-primary-600 flex items-center hover:underline">
-                      View Full Image <ExternalLink className="h-3 w-3 ml-1" />
+                      Open <ExternalLink className="h-3 w-3 ml-1" />
                     </a>
                     <a href={receiptUrl} download className="text-xs text-primary-600 flex items-center hover:underline">
                       <Download className="h-3 w-3 mr-1" /> Download
@@ -195,7 +368,7 @@ export function FinanceAidDetailPage() {
                 </div>
               ) : (
                 <div className="h-32 bg-gray-100 rounded-lg flex items-center justify-center text-sm text-gray-400">
-                  No Receipt
+                  No Original Receipt
                 </div>
               )}
             </div>
@@ -204,10 +377,10 @@ export function FinanceAidDetailPage() {
               <p className="text-sm font-semibold text-gray-700 mb-2">Distribution Photo</p>
               {photoUrl ? (
                 <div className="border border-gray-200 rounded-lg overflow-hidden bg-gray-50 flex flex-col items-center p-2">
-                  <img src={photoUrl} alt="Distribution" className="max-h-48 object-contain" />
-                  <div className="flex items-center gap-2 mt-2">
+                  <img src={photoUrl} alt="Distribution Photo" className="max-h-48 object-contain" />
+                  <div className="flex items-center gap-3 mt-2">
                     <a href={photoUrl} target="_blank" rel="noreferrer" className="text-xs text-primary-600 flex items-center hover:underline">
-                      View Full Image <ExternalLink className="h-3 w-3 ml-1" />
+                      Open <ExternalLink className="h-3 w-3 ml-1" />
                     </a>
                     <a href={photoUrl} download className="text-xs text-primary-600 flex items-center hover:underline">
                       <Download className="h-3 w-3 mr-1" /> Download
@@ -226,9 +399,9 @@ export function FinanceAidDetailPage() {
               {additionalProofUrl ? (
                 <div className="border border-gray-200 rounded-lg overflow-hidden bg-gray-50 flex flex-col items-center p-2">
                   <img src={additionalProofUrl} alt="Additional Proof" className="max-h-48 object-contain" />
-                  <div className="flex items-center gap-2 mt-2">
+                  <div className="flex items-center gap-3 mt-2">
                     <a href={additionalProofUrl} target="_blank" rel="noreferrer" className="text-xs text-primary-600 flex items-center hover:underline">
-                      View Full Image <ExternalLink className="h-3 w-3 ml-1" />
+                      Open <ExternalLink className="h-3 w-3 ml-1" />
                     </a>
                     <a href={additionalProofUrl} download className="text-xs text-primary-600 flex items-center hover:underline">
                       <Download className="h-3 w-3 mr-1" /> Download
@@ -246,14 +419,14 @@ export function FinanceAidDetailPage() {
           {aid.note && (
             <div>
               <p className="text-sm text-gray-500">Notes</p>
-              <p className="text-gray-900 bg-gray-50 p-3 rounded-lg mt-1">{aid.note}</p>
+              <p className="text-gray-900 bg-gray-50 p-3 rounded-lg border border-gray-200 mt-1">{aid.note}</p>
             </div>
           )}
 
           {aid.proof_notes && (
             <div>
               <p className="text-sm text-gray-500">Proof Notes</p>
-              <p className="text-gray-900 bg-gray-50 p-3 rounded-lg mt-1">{aid.proof_notes}</p>
+              <p className="text-gray-900 bg-gray-50 p-3 rounded-lg border border-gray-200 mt-1">{aid.proof_notes}</p>
             </div>
           )}
 
@@ -264,10 +437,20 @@ export function FinanceAidDetailPage() {
             </div>
           )}
 
-          <div className="bg-gray-50 p-4 rounded-lg text-sm text-gray-600">
-            <p className="font-semibold text-gray-800 mb-1">Submission & Approval History</p>
-            <p>Submitted: {formatDate(aid.created_at)}</p>
-            {aid.approved_at && <p>Reviewed / Approved: {formatDate(aid.approved_at)}</p>}
+          <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 text-sm text-gray-700 space-y-2">
+            <p className="font-semibold text-gray-900">Submission Information & Approval History</p>
+            <p><span className="text-gray-500">Submitted By:</span> {submittedByLabel} on {formatDate(aid.created_at)}</p>
+            {aid.approved_at && <p><span className="text-gray-500">Reviewed / Approved:</span> {formatDate(aid.approved_at)}</p>}
+            {approvalHistory.length > 0 && (
+              <div className="pt-2 border-t border-gray-200 space-y-1">
+                {approvalHistory.map(item => (
+                  <div key={item.id} className="text-xs text-gray-600">
+                    <span className="font-medium text-gray-800">{item.action}</span> by {item.actor_name} ({item.actor_role}) on {formatDate(item.created_at)}
+                    {item.reason ? ` — ${item.reason}` : ''}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>

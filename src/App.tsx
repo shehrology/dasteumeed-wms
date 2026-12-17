@@ -25,6 +25,7 @@ import { FinanceDonationsPage } from './pages/finance/DonationsPage';
 import { FinanceDonationFormPage } from './pages/finance/DonationFormPage';
 import { FinanceAidPage } from './pages/finance/AidPage';
 import { FinanceAidFormPage } from './pages/finance/AidFormPage';
+import { FinanceAidDetailPage } from './pages/finance/AidDetailPage';
 import { FinanceStatementsPage } from './pages/finance/StatementsPage';
 import { FinanceStatementFormPage } from './pages/finance/StatementFormPage';
 import { FinanceSummaryPage } from './pages/finance/SummaryPage';
@@ -224,5 +225,6 @@ function AppRoutes() {
 export default function App() {
   return <AppRoutes />;
 }
+
 
 

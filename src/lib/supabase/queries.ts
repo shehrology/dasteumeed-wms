@@ -842,3 +842,60 @@ export async function updateDeliveryPerson(id: string, updates: Partial<Delivery
   if (error) throw error;
   return data as DeliveryPersonRecord;
 }
+
+export async function getWelfareAidLinkedDeliveryPersons(welfareAidId: string): Promise<DeliveryPersonRecord[]> {
+  const { data: links, error: linkErr } = await supabase
+    .from('welfare_aid_delivery_persons')
+    .select('delivery_person_id')
+    .eq('welfare_aid_id', welfareAidId);
+
+  if (linkErr || !links || links.length === 0) {
+    return [];
+  }
+
+  const ids = Array.from(new Set(links.map((l: { delivery_person_id: string }) => l.delivery_person_id).filter(Boolean)));
+  if (ids.length === 0) return [];
+
+  const { data: persons, error: dpErr } = await supabase
+    .from('delivery_persons')
+    .select('*')
+    .in('id', ids);
+
+  if (dpErr || !persons) {
+    return [];
+  }
+
+  return persons as DeliveryPersonRecord[];
+}
+
+export async function getWelfareAidApprovalHistory(welfareAidId: string): Promise<Array<{
+  id: string;
+  action: string;
+  actor_name: string;
+  actor_role: string;
+  created_at: string;
+  reason?: string | null;
+}>> {
+  try {
+    const { data, error } = await supabase
+      .from('audit_logs')
+      .select('*')
+      .eq('record_id', welfareAidId)
+      .order('created_at', { ascending: false });
+
+    if (error || !data) {
+      return [];
+    }
+
+    return data.map((row: any) => ({
+      id: String(row.id),
+      action: String(row.action || row.event_type || 'Updated'),
+      actor_name: String(row.user_name || row.actor_name || row.user_email || 'System User'),
+      actor_role: String(row.user_role || row.role || 'Staff'),
+      created_at: String(row.created_at || ''),
+      reason: row.reason || row.details || null,
+    }));
+  } catch {
+    return [];
+  }
+}

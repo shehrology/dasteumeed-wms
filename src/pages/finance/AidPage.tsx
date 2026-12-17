@@ -85,7 +85,7 @@ export function FinanceAidPage() {
       header: 'Proofs',
       cell: (a: WelfareAid) => (
         <Link
-          to={`/finance/aid/${a.id}`}
+          to={`/finance/dashboard/aid/${a.id}`}
           className="inline-flex items-center justify-center rounded-md text-sm font-medium border border-gray-300 bg-white px-3 py-1.5 text-gray-700 hover:bg-gray-50"
         >
           Proofs
@@ -192,3 +192,4 @@ export function FinanceAidPage() {
     </div>
   );
 }
+
