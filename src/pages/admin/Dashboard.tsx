@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+﻿import React, { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { getFinancialSummary, getDonationStats, getWelfareAidStats, getStatementStats, getAuditStats } from '../../lib/supabase/queries';
 import { Button } from '../../components/ui/Button';
@@ -75,6 +75,7 @@ function ChartPlaceholder({ title, subtitle, icon }: { title: string; subtitle: 
 }
 
 export function AdminDashboard() {
+  const navigate = useNavigate();
   const { profile } = useAuth();
   const [donationStats, setDonationStats] = useState<Awaited<ReturnType<typeof getDonationStats>> | null>(null);
   const [aidStats, setAidStats] = useState<Awaited<ReturnType<typeof getWelfareAidStats>> | null>(null);
@@ -181,7 +182,7 @@ export function AdminDashboard() {
           icon={<DollarSign className="h-5 w-5" />}
           iconColor="bg-green-100 text-green-600"
           clickable
-          onClick={() => window.location.href = '/admin/donations'}
+          onClick={() => navigate('/admin/donations')}
         />
         <StatCard
           title="Total Aid Distributed"
@@ -190,7 +191,7 @@ export function AdminDashboard() {
           icon={<FileText className="h-5 w-5" />}
           iconColor="bg-blue-100 text-blue-600"
           clickable
-          onClick={() => window.location.href = '/admin/welfare-aid'}
+          onClick={() => navigate('/admin/welfare-aid')}
         />
         <StatCard
           title="Current Balance"
@@ -207,7 +208,7 @@ export function AdminDashboard() {
           icon={<Clock className="h-5 w-5" />}
           iconColor="bg-yellow-100 text-yellow-600"
           clickable
-          onClick={() => window.location.href = '/admin/pending-approvals'}
+          onClick={() => navigate('/admin/pending-approvals')}
         />
       </div>
 

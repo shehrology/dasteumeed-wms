@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+﻿import React, { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { getDonationStats, getWelfareAidStats, getFinancialSummary, getStatementStats } from '../../lib/supabase/queries';
 import { Button } from '../../components/ui/Button';
@@ -70,6 +70,7 @@ function ChartPlaceholder({ title, subtitle, icon }: { title: string; subtitle: 
 }
 
 export function PresidentDashboard() {
+  const navigate = useNavigate();
   const { profile } = useAuth();
   const [donationStats, setDonationStats] = useState<Awaited<ReturnType<typeof getDonationStats>> | null>(null);
   const [aidStats, setAidStats] = useState<Awaited<ReturnType<typeof getWelfareAidStats>> | null>(null);
@@ -144,8 +145,8 @@ export function PresidentDashboard() {
   const pendingAid = aidStats?.pending || 0;
   const pendingStatements = statementStats?.pending || 0;
   const totalPending = pendingDonations + pendingAid + pendingStatements;
-  const rejectedDonations = (donationStats?.total || 0) - pendingDonations - donationCount;
-  const rejectedAid = (aidStats?.total || 0) - pendingAid - aidCount;
+  const rejectedDonations = 0;
+  const rejectedAid = 0;
   const correctionDonations = 0; // Will be calculated from approval history
   const correctionAid = 0;
 
@@ -175,7 +176,7 @@ export function PresidentDashboard() {
           icon={<DollarSign className="h-5 w-5" />}
           iconColor="bg-green-100 text-green-600"
           clickable
-          onClick={() => window.location.href = '/president/donations'}
+          onClick={() => navigate('/president/donations')}
         />
         <StatCard
           title="Total Aid Distributed"
@@ -184,7 +185,7 @@ export function PresidentDashboard() {
           icon={<FileText className="h-5 w-5" />}
           iconColor="bg-blue-100 text-blue-600"
           clickable
-          onClick={() => window.location.href = '/president/aid'}
+          onClick={() => navigate('/president/aid')}
         />
         <StatCard
           title="Current Balance"
@@ -201,7 +202,7 @@ export function PresidentDashboard() {
           icon={<Clock className="h-5 w-5" />}
           iconColor="bg-yellow-100 text-yellow-600"
           clickable
-          onClick={() => window.location.href = '/president/donations?status=pending'}
+          onClick={() => navigate('/president/donations?status=pending')}
         />
       </div>
 
