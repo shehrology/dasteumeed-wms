@@ -1,4 +1,4 @@
-﻿import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+﻿import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
 import { supabase } from '../lib/supabase/client';
 import type { Session, User } from '@supabase/supabase-js';
 import type { Profile, UserRole } from '../types';
@@ -27,6 +27,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const currentUserIdRef = useRef<string | null>(null);
 
   const fetchProfile = useCallback(async (userId: string): Promise<Profile | null> => {
     try {
@@ -47,8 +48,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const { data: { session: currentSession } } = await supabase.auth.getSession();
         if (!mounted) return;
-        setSession(currentSession);
         const currentUser = currentSession?.user ?? null;
+        currentUserIdRef.current = currentUser?.id ?? null;
+        setSession(currentSession);
         setUser(currentUser);
         if (currentUser) {
           await fetchProfile(currentUser.id);
@@ -64,19 +66,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     void initAuth();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, newSession) => {
-      if (!mounted || event === 'INITIAL_SESSION') return;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, newSession) => {
+      if (!mounted) return;
+
+      // Tab switch par aane wale token refresh events ko ignore karein
+      if (event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION') {
+        setSession(newSession);
+        return;
+      }
+
+      if (event === 'SIGNED_OUT') {
+        currentUserIdRef.current = null;
+        setSession(null);
+        setUser(null);
+        setProfile(null);
+        return;
+      }
 
       const nextUser = newSession?.user ?? null;
+      const nextUserId = nextUser?.id ?? null;
+
+      // Agar wahi user pehle se logged in hai to dobara profile fetch ya reload na karein
+      if (nextUserId && nextUserId === currentUserIdRef.current) {
+        setSession(newSession);
+        return;
+      }
+
+      currentUserIdRef.current = nextUserId;
       setSession(newSession);
-      setUser((prevUser) => {
-        if (nextUser && prevUser?.id !== nextUser.id) {
-          void fetchProfile(nextUser.id);
-        } else if (!nextUser) {
-          setProfile(null);
-        }
-        return nextUser;
-      });
+      setUser(nextUser);
+      if (nextUser) {
+        void fetchProfile(nextUser.id);
+      } else {
+        setProfile(null);
+      }
     });
 
     return () => {
@@ -90,10 +113,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) {
       return { error: new Error(error.message) };
     }
+    const nextUser = data.user ?? null;
+    currentUserIdRef.current = nextUser?.id ?? null;
     setSession(data.session);
-    setUser(data.user);
-    if (data.user) {
-      await fetchProfile(data.user.id);
+    setUser(nextUser);
+    if (nextUser) {
+      await fetchProfile(nextUser.id);
     }
     return { error: null };
   };
@@ -101,6 +126,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = async () => {
     const { error } = await supabase.auth.signOut();
     if (error) throw error;
+    currentUserIdRef.current = null;
     setSession(null);
     setUser(null);
     setProfile(null);
