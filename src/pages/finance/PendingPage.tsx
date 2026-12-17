@@ -86,17 +86,6 @@ export function FinancePendingPage() {
         ),
       },
       { header: 'Status', accessorKey: 'status', cell: (a: WelfareAid) => <Badge status={a.status} /> },
-      {
-        header: 'View',
-        cell: (a: WelfareAid) => (
-          <Link
-            to={`/finance/aid/${a.id}`}
-            className="inline-flex items-center justify-center rounded-md text-sm font-medium border border-gray-300 bg-white px-3 py-1.5 text-gray-700 hover:bg-gray-50"
-          >
-            View
-          </Link>
-        ),
-      },
     ],
     []
   );
@@ -105,12 +94,12 @@ export function FinancePendingPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-gray-900">Pending</h1>
-        <p className="text-gray-600">(awaiting President approval)</p>
+        <p className="text-gray-600">(Awaiting President approval)</p>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Pending Entries</CardTitle>
+          <CardTitle className="text-lg">Donations</CardTitle>
         </CardHeader>
         <CardContent>
           <DataTable
@@ -124,7 +113,7 @@ export function FinancePendingPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Pending Entries</CardTitle>
+          <CardTitle className="text-lg">Welfare Aid</CardTitle>
         </CardHeader>
         <CardContent>
           <DataTable
