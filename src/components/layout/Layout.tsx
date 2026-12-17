@@ -1,0 +1,252 @@
+import React, { ReactNode } from 'react';
+import { Link, useLocation, Outlet } from 'react-router-dom';
+import { useAuth } from '../../contexts/AuthContext';
+import { Button } from '../ui/Button';
+import { cn, getInitials, formatDateTime } from '../../lib/utils/helpers';
+import {
+  LayoutDashboard,
+  Users,
+  Settings,
+  LogOut,
+  User,
+  ChevronDown,
+  Menu,
+  X,
+  Shield,
+  DollarSign,
+  FileText,
+  ClipboardList,
+  Activity,
+  Trash2,
+  BarChart2,
+} from 'lucide-react';
+
+interface LayoutProps {
+  children: ReactNode;
+  allowedRoles: ('admin' | 'finance' | 'president')[];
+  title: string;
+}
+
+export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
+  const { profile, signOut, isAdmin, isFinance, isPresident } = useAuth();
+  const location = useLocation();
+  const [sidebarOpen, setSidebarOpen] = React.useState(false);
+  const [userMenuOpen, setUserMenuOpen] = React.useState(false);
+
+  // Check if user has access to this layout
+  const hasAccess = profile && allowedRoles.includes(profile.role);
+
+  if (!hasAccess) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="card p-8 max-w-md w-full mx-4 text-center">
+          <Shield className="mx-auto h-12 w-12 text-gray-400" />
+          <h1 className="mt-4 text-xl font-semibold text-gray-900">Access Denied</h1>
+          <p className="mt-2 text-gray-600">
+            You don't have permission to access this area. Please contact your administrator.
+          </p>
+          <Button variant="outline" onClick={signOut} className="mt-6">
+            Sign Out
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const navItems = React.useMemo(() => {
+    const items: { label: string; href: string; icon: React.ReactNode; roles: ('admin'|'finance'|'president')[] }[] = [];
+
+    if (isAdmin) {
+      items.push(
+        { label: 'Dashboard', href: '/admin/dashboard', icon: <LayoutDashboard className="h-5 w-5" />, roles: ['admin'] },
+        { label: 'User Management', href: '/admin/users', icon: <Users className="h-5 w-5" />, roles: ['admin'] },
+        { label: 'Categories', href: '/admin/categories', icon: <ClipboardList className="h-5 w-5" />, roles: ['admin'] },
+        { label: 'Settings', href: '/admin/settings', icon: <Settings className="h-5 w-5" />, roles: ['admin'] },
+        { label: 'Audit Logs', href: '/admin/audit', icon: <Activity className="h-5 w-5" />, roles: ['admin'] },
+        { label: 'Deletion Logs', href: '/admin/deletions', icon: <Trash2 className="h-5 w-5" />, roles: ['admin'] },
+      );
+    }
+
+    if (isFinance) {
+      items.push(
+        { label: 'Dashboard', href: '/finance/dashboard', icon: <LayoutDashboard className="h-5 w-5" />, roles: ['finance'] },
+        { label: 'Donations', href: '/finance/donations', icon: <DollarSign className="h-5 w-5" />, roles: ['finance'] },
+        { label: 'Welfare Aid', href: '/finance/aid', icon: <FileText className="h-5 w-5" />, roles: ['finance'] },
+        { label: 'Statements', href: '/finance/statements', icon: <ClipboardList className="h-5 w-5" />, roles: ['finance'] },
+        { label: 'Summary', href: '/finance/summary', icon: <BarChart2 className="h-5 w-5" />, roles: ['finance'] },
+      );
+    }
+
+    if (isPresident) {
+      items.push(
+        { label: 'Dashboard', href: '/president/dashboard', icon: <LayoutDashboard className="h-5 w-5" />, roles: ['president'] },
+        { label: 'Donations', href: '/president/donations', icon: <DollarSign className="h-5 w-5" />, roles: ['president'] },
+        { label: 'Welfare Aid', href: '/president/aid', icon: <FileText className="h-5 w-5" />, roles: ['president'] },
+        { label: 'Statements', href: '/president/statements', icon: <ClipboardList className="h-5 w-5" />, roles: ['president'] },
+        { label: 'Summary', href: '/president/summary', icon: <BarChart2 className="h-5 w-5" />, roles: ['president'] },
+        { label: 'Audit Logs', href: '/president/audit', icon: <Activity className="h-5 w-5" />, roles: ['president'] },
+      );
+    }
+
+    return items.filter(item => item.roles.includes(profile?.role as 'admin'|'finance'|'president'));
+  }, [isAdmin, isFinance, isPresident, profile?.role]);
+
+  const currentRole = profile?.role || '';
+  const roleBasePath = `/${currentRole}`;
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      {/* Mobile sidebar overlay */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* Sidebar */}
+      <aside
+        className={cn(
+          'fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-gray-200 transform transition-transform duration-200 lg:translate-x-0',
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        )}
+        aria-label="Main navigation"
+      >
+        <div className="flex flex-col h-full">
+          {/* Logo */}
+          <div className="flex items-center justify-between h-16 px-4 border-b border-gray-200">
+            <Link to={`${roleBasePath}/dashboard`} className="flex items-center gap-2">
+              <div className="h-8 w-8 bg-primary-600 rounded-lg flex items-center justify-center">
+                <Shield className="h-5 w-5 text-white" />
+              </div>
+              <span className="font-semibold text-gray-900">Dast-e-Umeed</span>
+            </Link>
+            <button
+              className="lg:hidden p-2 text-gray-500 hover:text-gray-700"
+              onClick={() => setSidebarOpen(false)}
+              aria-label="Close sidebar"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          {/* Navigation */}
+          <nav className="flex-1 py-4 px-3 overflow-y-auto" aria-label="Main">
+            <ul className="space-y-1" role="list">
+              {navItems.map(item => (
+                <li key={item.href}>
+                  <Link
+                    to={item.href}
+                    className={cn(
+                      'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors',
+                      location.pathname === item.href
+                        ? 'bg-primary-50 text-primary-700'
+                        : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                    )}
+                    onClick={() => setSidebarOpen(false)}
+                  >
+                    {item.icon}
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          {/* User info */}
+          <div className="p-4 border-t border-gray-200">
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-full bg-primary-100 flex items-center justify-center text-primary-700 font-medium">
+                {getInitials(profile?.full_name || '')}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-gray-900 truncate">{profile?.full_name}</p>
+                <p className="text-xs text-gray-500 truncate">{profile?.email}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      {/* Main content */}
+      <div className="lg:pl-64">
+        {/* Top header */}
+        <header className="sticky top-0 z-30 bg-white border-b border-gray-200">
+          <div className="flex items-center justify-between h-16 px-4 sm:px-6 lg:px-8">
+            <button
+              className="lg:hidden p-2 text-gray-500 hover:text-gray-700"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open sidebar"
+            >
+              <Menu className="h-6 w-6" />
+            </button>
+
+            <div className="flex-1 lg:flex-none">
+              <h1 className="text-lg font-semibold text-gray-900">{title}</h1>
+            </div>
+
+            <div className="flex items-center gap-4">
+              {/* User menu */}
+              <div className="relative">
+                <button
+                  className="flex items-center gap-2 p-2 rounded-lg hover:bg-gray-100"
+                  onClick={() => setUserMenuOpen(!userMenuOpen)}
+                  aria-expanded={userMenuOpen}
+                  aria-haspopup="true"
+                >
+                  <div className="h-8 w-8 rounded-full bg-primary-100 flex items-center justify-center text-primary-700 font-medium">
+                    {getInitials(profile?.full_name || '')}
+                  </div>
+                  <span className="hidden sm:block text-sm font-medium text-gray-700">{profile?.full_name}</span>
+                  <ChevronDown className="h-4 w-4 text-gray-500" />
+                </button>
+
+                {userMenuOpen && (
+                  <>
+                    <div className="fixed inset-0 z-40" onClick={() => setUserMenuOpen(false)} aria-hidden="true" />
+                    <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
+                      <div className="px-4 py-2 border-b border-gray-100">
+                        <p className="text-sm font-medium text-gray-900">{profile?.full_name}</p>
+                        <p className="text-xs text-gray-500">{profile?.email}</p>
+                      </div>
+                      <Link
+                        to={`${roleBasePath}/profile`}
+                        className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                        onClick={() => setUserMenuOpen(false)}
+                      >
+                        <User className="h-4 w-4" />
+                        Profile
+                      </Link>
+                      <button
+                        onClick={async () => { await signOut(); setUserMenuOpen(false); }}
+                        className="flex items-center gap-2 w-full px-4 py-2 text-sm text-red-600 hover:bg-gray-50"
+                      >
+                        <LogOut className="h-4 w-4" />
+                        Sign Out
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        </header>
+
+        {/* Page content */}
+        <main className="p-4 sm:p-6 lg:p-8">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+// Outlet wrapper for nested routes
+export function RoleOutlet({ allowedRoles, title }: { allowedRoles: ('admin'|'finance'|'president')[]; title: string }) {
+  return (
+    <RoleLayout allowedRoles={allowedRoles} title={title}>
+      <Outlet />
+    </RoleLayout>
+  );
+}

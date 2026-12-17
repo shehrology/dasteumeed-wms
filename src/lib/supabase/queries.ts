@@ -1,0 +1,682 @@
+export { uploadFile } from "./client";
+import { supabase } from './client';
+import type {
+  Profile,
+  Donation,
+  WelfareAid,
+  Statement,
+  ExpenseCategory,
+  ConfigSetting,
+  AuditLog,
+  DeletionLog,
+  PublicDonation,
+  PublicWelfareAid,
+  PublicStatement,
+  PaginatedResponse,
+  DateRangeFilter,
+  PaginationParams,
+} from '../../types';
+
+// ============================================================================
+// PROFILES
+// ============================================================================
+
+export async function getProfile(userId: string): Promise<Profile | null> {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('id', userId)
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function getAllProfiles(): Promise<Profile[]> {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('*')
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return data;
+}
+
+export async function updateProfile(userId: string, updates: Partial<Profile>): Promise<Profile> {
+  const { data, error } = await supabase
+    .from('profiles')
+    .update(updates)
+    .eq('id', userId)
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function createProfile(profile: Omit<Profile, 'created_at' | 'updated_at' | 'last_login_at'>): Promise<Profile> {
+  const { data, error } = await supabase
+    .from('profiles')
+    .insert(profile)
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+// ============================================================================
+// CONFIG SETTINGS
+// ============================================================================
+
+export async function getConfigSettings(category: string): Promise<ConfigSetting[]> {
+  const { data, error } = await supabase
+    .from('config_settings')
+    .select('*')
+    .eq('category', category)
+    .eq('is_active', true)
+    .order('sort_order', { ascending: true });
+  if (error) throw error;
+  return data;
+}
+
+export async function getAllConfigSettings(): Promise<ConfigSetting[]> {
+  const { data, error } = await supabase
+    .from('config_settings')
+    .select('*')
+    .order('category', { ascending: true })
+    .order('sort_order', { ascending: true });
+  if (error) throw error;
+  return data;
+}
+
+// ============================================================================
+// EXPENSE CATEGORIES
+// ============================================================================
+
+export async function getActiveExpenseCategories(): Promise<ExpenseCategory[]> {
+  const { data, error } = await supabase
+    .from('expense_categories')
+    .select('*')
+    .eq('is_active', true)
+    .order('name', { ascending: true });
+  if (error) throw error;
+  return data;
+}
+
+export async function getAllExpenseCategories(): Promise<ExpenseCategory[]> {
+  const { data, error } = await supabase
+    .from('expense_categories')
+    .select('*')
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return data;
+}
+
+export async function createExpenseCategory(category: Omit<ExpenseCategory, 'id' | 'created_at' | 'updated_at'>): Promise<ExpenseCategory> {
+  const { data, error } = await supabase
+    .from('expense_categories')
+    .insert(category)
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function updateExpenseCategory(id: string, updates: Partial<ExpenseCategory>): Promise<ExpenseCategory> {
+  const { data, error } = await supabase
+    .from('expense_categories')
+    .update(updates)
+    .eq('id', id)
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+// ============================================================================
+// DONATIONS
+// ============================================================================
+
+export async function getDonations(
+  filters: DateRangeFilter & { status?: string; created_by?: string } & PaginationParams
+): Promise<PaginatedResponse<Donation>> {
+  let query = supabase
+    .from('donations')
+    .select(`
+      *,
+      created_by_profile:profiles!donations_created_by_fkey(*),
+      approved_by_profile:profiles!donations_approved_by_fkey(*)
+    `, { count: 'exact' })
+    .order('received_date', { ascending: false })
+    .order('created_at', { ascending: false });
+
+  // Apply filters
+  if (filters.status) query = query.eq('status', filters.status);
+  if (filters.created_by) query = query.eq('created_by', filters.created_by);
+  if (filters.month) query = query.eq('month', filters.month);
+  if (filters.year) query = query.eq('year', filters.year);
+  if (filters.start_date) query = query.gte('received_date', filters.start_date);
+  if (filters.end_date) query = query.lte('received_date', filters.end_date);
+
+  // Pagination
+  const from = (filters.page - 1) * filters.page_size;
+  const to = from + filters.page_size - 1;
+  query = query.range(from, to);
+
+  const { data, error, count } = await query;
+  if (error) throw error;
+
+  return {
+    data: data || [],
+    count: count || 0,
+    page: filters.page,
+    page_size: filters.page_size,
+    total_pages: Math.ceil((count || 0) / filters.page_size),
+  };
+}
+
+export async function getDonation(id: string): Promise<Donation | null> {
+  const { data, error } = await supabase
+    .from('donations')
+    .select(`
+      *,
+      created_by_profile:profiles!donations_created_by_fkey(*),
+      approved_by_profile:profiles!donations_approved_by_fkey(*)
+    `)
+    .eq('id', id)
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function createDonation(donation: Omit<Donation, 'id' | 'donation_number' | 'created_at' | 'updated_at' | 'approved_at' | 'created_by_profile' | 'approved_by_profile'>): Promise<Donation> {
+  const { data, error } = await supabase
+    .from('donations')
+    .insert(donation)
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function updateDonation(id: string, updates: Partial<Donation>): Promise<Donation> {
+  const { data, error } = await supabase
+    .from('donations')
+    .update(updates)
+    .eq('id', id)
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function getDonationStats(): Promise<{ total: number; monthly: number; yearly: number; pending: number }> {
+  const { data: totalData, error: totalError } = await supabase
+    .from('donations')
+    .select('amount', { count: 'exact', head: true })
+    .eq('status', 'approved');
+  if (totalError) throw totalError;
+
+  const { data: monthlyData } = await supabase
+    .from('donations')
+    .select('amount')
+    .eq('status', 'approved')
+    .eq('month', new Date().getMonth() + 1)
+    .eq('year', new Date().getFullYear());
+
+  const { data: yearlyData } = await supabase
+    .from('donations')
+    .select('amount')
+    .eq('status', 'approved')
+    .eq('year', new Date().getFullYear());
+
+  const { data: pendingData, error: pendingError } = await supabase
+    .from('donations')
+    .select('*', { count: 'exact', head: true })
+    .eq('status', 'pending');
+  if (pendingError) throw pendingError;
+
+  const monthlyTotal = monthlyData?.reduce((sum, d) => sum + Number(d.amount), 0) || 0;
+  const yearlyTotal = yearlyData?.reduce((sum, d) => sum + Number(d.amount), 0) || 0;
+
+  return {
+    total: totalData?.length || 0,
+    monthly: monthlyTotal,
+    yearly: yearlyTotal,
+    pending: pendingData?.length || 0,
+  };
+}
+
+// ============================================================================
+// WELFARE AID
+// ============================================================================
+
+export async function getWelfareAid(
+  filters: DateRangeFilter & { status?: string; created_by?: string; category_id?: string } & PaginationParams
+): Promise<PaginatedResponse<WelfareAid>> {
+  let query = supabase
+    .from('welfare_aid')
+    .select(`
+      *,
+      category:expense_categories(*),
+      created_by_profile:profiles!welfare_aid_created_by_fkey(*),
+      approved_by_profile:profiles!welfare_aid_approved_by_fkey(*)
+    `, { count: 'exact' })
+    .order('date', { ascending: false })
+    .order('created_at', { ascending: false });
+
+  if (filters.status) query = query.eq('status', filters.status);
+  if (filters.created_by) query = query.eq('created_by', filters.created_by);
+  if (filters.category_id) query = query.eq('category_id', filters.category_id);
+  if (filters.month) query = query.eq('month', filters.month);
+  if (filters.year) query = query.eq('year', filters.year);
+  if (filters.start_date) query = query.gte('date', filters.start_date);
+  if (filters.end_date) query = query.lte('date', filters.end_date);
+
+  const from = (filters.page - 1) * filters.page_size;
+  const to = from + filters.page_size - 1;
+  query = query.range(from, to);
+
+  const { data, error, count } = await query;
+  if (error) throw error;
+
+  return {
+    data: data || [],
+    count: count || 0,
+    page: filters.page,
+    page_size: filters.page_size,
+    total_pages: Math.ceil((count || 0) / filters.page_size),
+  };
+}
+
+export async function getWelfareAidById(id: string): Promise<WelfareAid | null> {
+  const { data, error } = await supabase
+    .from('welfare_aid')
+    .select(`
+      *,
+      category:expense_categories(*),
+      created_by_profile:profiles!welfare_aid_created_by_fkey(*),
+      approved_by_profile:profiles!welfare_aid_approved_by_fkey(*)
+    `)
+    .eq('id', id)
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function createWelfareAid(aid: Omit<WelfareAid, 'id' | 'aid_number' | 'created_at' | 'updated_at' | 'approved_at' | 'category' | 'created_by_profile' | 'approved_by_profile'>): Promise<WelfareAid> {
+  const { data, error } = await supabase
+    .from('welfare_aid')
+    .insert(aid)
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function updateWelfareAid(id: string, updates: Partial<WelfareAid>): Promise<WelfareAid> {
+  const { data, error } = await supabase
+    .from('welfare_aid')
+    .update(updates)
+    .eq('id', id)
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function getWelfareAidStats(): Promise<{ total: number; monthly: number; yearly: number; pending: number }> {
+  const { data: totalData, error: totalError } = await supabase
+    .from('welfare_aid')
+    .select('amount', { count: 'exact', head: true })
+    .eq('status', 'approved');
+  if (totalError) throw totalError;
+
+  const { data: monthlyData } = await supabase
+    .from('welfare_aid')
+    .select('amount')
+    .eq('status', 'approved')
+    .eq('month', new Date().getMonth() + 1)
+    .eq('year', new Date().getFullYear());
+
+  const { data: yearlyData } = await supabase
+    .from('welfare_aid')
+    .select('amount')
+    .eq('status', 'approved')
+    .eq('year', new Date().getFullYear());
+
+  const { data: pendingData, error: pendingError } = await supabase
+    .from('welfare_aid')
+    .select('*', { count: 'exact', head: true })
+    .eq('status', 'pending');
+  if (pendingError) throw pendingError;
+
+  const monthlyTotal = monthlyData?.reduce((sum, d) => sum + Number(d.amount), 0) || 0;
+  const yearlyTotal = yearlyData?.reduce((sum, d) => sum + Number(d.amount), 0) || 0;
+
+  return {
+    total: totalData?.length || 0,
+    monthly: monthlyTotal,
+    yearly: yearlyTotal,
+    pending: pendingData?.length || 0,
+  };
+}
+
+// ============================================================================
+// STATEMENTS
+// ============================================================================
+
+export async function getStatements(
+  filters: DateRangeFilter & { status?: string; statement_type?: string; uploaded_by?: string } & PaginationParams
+): Promise<PaginatedResponse<Statement>> {
+  let query = supabase
+    .from('statements')
+    .select(`
+      *,
+      uploaded_by_profile:profiles!statements_uploaded_by_fkey(*),
+      approved_by_profile:profiles!statements_approved_by_fkey(*)
+    `, { count: 'exact' })
+    .order('period_end', { ascending: false })
+    .order('created_at', { ascending: false });
+
+  if (filters.status) query = query.eq('status', filters.status);
+  if (filters.statement_type) query = query.eq('statement_type', filters.statement_type);
+  if (filters.uploaded_by) query = query.eq('uploaded_by', filters.uploaded_by);
+  if (filters.start_date) query = query.gte('period_start', filters.start_date);
+  if (filters.end_date) query = query.lte('period_end', filters.end_date);
+
+  const from = (filters.page - 1) * filters.page_size;
+  const to = from + filters.page_size - 1;
+  query = query.range(from, to);
+
+  const { data, error, count } = await query;
+  if (error) throw error;
+
+  return {
+    data: data || [],
+    count: count || 0,
+    page: filters.page,
+    page_size: filters.page_size,
+    total_pages: Math.ceil((count || 0) / filters.page_size),
+  };
+}
+
+export async function getStatement(id: string): Promise<Statement | null> {
+  const { data, error } = await supabase
+    .from('statements')
+    .select(`
+      *,
+      uploaded_by_profile:profiles!statements_uploaded_by_fkey(*),
+      approved_by_profile:profiles!statements_approved_by_fkey(*)
+    `)
+    .eq('id', id)
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function createStatement(statement: Omit<Statement, 'id' | 'statement_number' | 'created_at' | 'updated_at' | 'approved_at' | 'uploaded_by_profile' | 'approved_by_profile'>): Promise<Statement> {
+  const { data, error } = await supabase
+    .from('statements')
+    .insert(statement)
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function updateStatement(id: string, updates: Partial<Statement>): Promise<Statement> {
+  const { data, error } = await supabase
+    .from('statements')
+    .update(updates)
+    .eq('id', id)
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+// ============================================================================
+// AUDIT LOGS
+// ============================================================================
+
+export async function getAuditLogs(
+  filters: DateRangeFilter & { user_id?: string; user_role?: string; action?: string } & PaginationParams
+): Promise<PaginatedResponse<AuditLog>> {
+  let query = supabase
+    .from('audit_logs')
+    .select(`
+      *,
+      user_profile:profiles(*)
+    `, { count: 'exact' })
+    .order('created_at', { ascending: false });
+
+  if (filters.user_id) query = query.eq('user_id', filters.user_id);
+  if (filters.user_role) query = query.eq('user_role', filters.user_role);
+  if (filters.action) query = query.ilike('action', `%${filters.action}%`);
+  if (filters.start_date) query = query.gte('created_at', filters.start_date);
+  if (filters.end_date) query = query.lte('created_at', filters.end_date);
+
+  const from = (filters.page - 1) * filters.page_size;
+  const to = from + filters.page_size - 1;
+  query = query.range(from, to);
+
+  const { data, error, count } = await query;
+  if (error) throw error;
+
+  return {
+    data: data || [],
+    count: count || 0,
+    page: filters.page,
+    page_size: filters.page_size,
+    total_pages: Math.ceil((count || 0) / filters.page_size),
+  };
+}
+
+export async function getAuditStats(): Promise<{ total: number; thisMonth: number; thisYear: number; byRole: Record<string, number> }> {
+  const now = new Date();
+  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+  const startOfYear = new Date(now.getFullYear(), 0, 1).toISOString();
+
+  const [{ count: total }, { count: thisMonth }, { count: thisYear }] = await Promise.all([
+    supabase.from('audit_logs').select('*', { count: 'exact', head: true }),
+    supabase.from('audit_logs').select('*', { count: 'exact', head: true }).gte('created_at', startOfMonth),
+    supabase.from('audit_logs').select('*', { count: 'exact', head: true }).gte('created_at', startOfYear),
+  ]);
+
+  const { data: byRoleData } = await supabase
+    .from('audit_logs')
+    .select('user_role');
+
+  const byRole: Record<string, number> = {};
+  byRoleData?.forEach(log => {
+    byRole[log.user_role] = (byRole[log.user_role] || 0) + 1;
+  });
+
+  return {
+    total: total || 0,
+    thisMonth: thisMonth || 0,
+    thisYear: thisYear || 0,
+    byRole,
+  };
+}
+
+export async function getStatementStats(): Promise<{ total: number; monthly: number; yearly: number; pending: number }> {
+  const { data: totalData, error: totalError } = await supabase
+    .from('statements')
+    .select('*', { count: 'exact', head: true })
+    .eq('status', 'approved');
+  if (totalError) throw totalError;
+
+  const { data: monthlyData } = await supabase
+    .from('statements')
+    .select('*')
+    .eq('status', 'approved')
+    .eq('month', new Date().getMonth() + 1)
+    .eq('year', new Date().getFullYear());
+
+  const { data: yearlyData } = await supabase
+    .from('statements')
+    .select('*')
+    .eq('status', 'approved')
+    .eq('year', new Date().getFullYear());
+
+  const { data: pendingData, error: pendingError } = await supabase
+    .from('statements')
+    .select('*', { count: 'exact', head: true })
+    .eq('status', 'pending');
+  if (pendingError) throw pendingError;
+
+  const monthlyTotal = monthlyData?.length || 0;
+  const yearlyTotal = yearlyData?.length || 0;
+
+  return {
+    total: totalData?.length || 0,
+    monthly: monthlyTotal,
+    yearly: yearlyTotal,
+    pending: pendingData?.length || 0,
+  };
+}
+
+// ============================================================================
+// DELETION LOGS
+// ============================================================================
+
+export async function getDeletionLogs(
+  filters: DateRangeFilter & PaginationParams
+): Promise<PaginatedResponse<DeletionLog>> {
+  let query = supabase
+    .from('deletion_logs')
+    .select(`
+      *,
+      deleted_by_profile:profiles(*)
+    `, { count: 'exact' })
+    .order('created_at', { ascending: false });
+
+  if (filters.start_date) query = query.gte('created_at', filters.start_date);
+  if (filters.end_date) query = query.lte('created_at', filters.end_date);
+
+  const from = (filters.page - 1) * filters.page_size;
+  const to = from + filters.page_size - 1;
+  query = query.range(from, to);
+
+  const { data, error, count } = await query;
+  if (error) throw error;
+
+  return {
+    data: data || [],
+    count: count || 0,
+    page: filters.page,
+    page_size: filters.page_size,
+    total_pages: Math.ceil((count || 0) / filters.page_size),
+  };
+}
+
+// ============================================================================
+// PUBLIC VIEWS (For public website)
+// ============================================================================
+
+export async function getPublicDonations(
+  filters: DateRangeFilter & PaginationParams
+): Promise<PaginatedResponse<PublicDonation>> {
+  let query = supabase
+    .from('public_donations')
+    .select('*', { count: 'exact' })
+    .order('Date Received', { ascending: false });
+
+  if (filters.month) query = query.eq('Month', new Date(2000, filters.month - 1).toLocaleString('default', { month: 'long' }));
+  if (filters.year) {
+    // Filter by year - need to extract from date
+  }
+  if (filters.start_date) query = query.gte('Date Received', filters.start_date);
+  if (filters.end_date) query = query.lte('Date Received', filters.end_date);
+
+  const from = (filters.page - 1) * filters.page_size;
+  const to = from + filters.page_size - 1;
+  query = query.range(from, to);
+
+  const { data, error, count } = await query;
+  if (error) throw error;
+
+  return {
+    data: data || [],
+    count: count || 0,
+    page: filters.page,
+    page_size: filters.page_size,
+    total_pages: Math.ceil((count || 0) / filters.page_size),
+  };
+}
+
+export async function getPublicWelfareAid(
+  filters: DateRangeFilter & PaginationParams
+): Promise<PaginatedResponse<PublicWelfareAid>> {
+  let query = supabase
+    .from('public_welfare_aid')
+    .select('*', { count: 'exact' })
+    .order('Date', { ascending: false });
+
+  if (filters.start_date) query = query.gte('Date', filters.start_date);
+  if (filters.end_date) query = query.lte('Date', filters.end_date);
+
+  const from = (filters.page - 1) * filters.page_size;
+  const to = from + filters.page_size - 1;
+  query = query.range(from, to);
+
+  const { data, error, count } = await query;
+  if (error) throw error;
+
+  return {
+    data: data || [],
+    count: count || 0,
+    page: filters.page,
+    page_size: filters.page_size,
+    total_pages: Math.ceil((count || 0) / filters.page_size),
+  };
+}
+
+export async function getPublicStatements(): Promise<PublicStatement[]> {
+  const { data, error } = await supabase
+    .from('public_statements')
+    .select('*')
+    .order('Period End', { ascending: false });
+  if (error) throw error;
+  return data || [];
+}
+
+// ============================================================================
+// FINANCIAL SUMMARY
+// ============================================================================
+
+export async function getFinancialSummary(): Promise<{
+  total_donations: number;
+  total_aid: number;
+  balance: number;
+  monthly_donations: number;
+  monthly_aid: number;
+}> {
+  const now = new Date();
+  const currentMonth = now.getMonth() + 1;
+  const currentYear = now.getFullYear();
+
+  const [
+    { data: donationsData },
+    { data: aidData },
+    { data: monthlyDonations },
+    { data: monthlyAid },
+  ] = await Promise.all([
+    supabase.from('donations').select('amount').eq('status', 'approved'),
+    supabase.from('welfare_aid').select('amount').eq('status', 'approved'),
+    supabase.from('donations').select('amount').eq('status', 'approved').eq('month', currentMonth).eq('year', currentYear),
+    supabase.from('welfare_aid').select('amount').eq('status', 'approved').eq('month', currentMonth).eq('year', currentYear),
+  ]);
+
+  const totalDonations = donationsData?.reduce((sum, d) => sum + Number(d.amount), 0) || 0;
+  const totalAid = aidData?.reduce((sum, d) => sum + Number(d.amount), 0) || 0;
+  const monthlyDonationsTotal = monthlyDonations?.reduce((sum, d) => sum + Number(d.amount), 0) || 0;
+  const monthlyAidTotal = monthlyAid?.reduce((sum, d) => sum + Number(d.amount), 0) || 0;
+
+  return {
+    total_donations: totalDonations,
+    total_aid: totalAid,
+    balance: totalDonations - totalAid,
+    monthly_donations: monthlyDonationsTotal,
+    monthly_aid: monthlyAidTotal,
+  };
+}
