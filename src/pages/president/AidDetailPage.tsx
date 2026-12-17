@@ -1,16 +1,34 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { getWelfareAidById, updateWelfareAid } from '../../lib/supabase/queries';
-import { createSignedUrl } from '../../lib/supabase/client';
+import { createSignedUrl, STORAGE_BUCKETS } from '../../lib/supabase/client';
 import { Button } from '../../components/ui/Button';
 import { Textarea } from '../../components/ui/Textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { WelfareAid } from '../../types';
-import { formatCurrency, formatDate } from "../../lib/utils/helpers";;
-import { STORAGE_BUCKETS } from '../../lib/supabase/client';
+import { formatCurrency, formatDate } from '../../lib/utils/helpers';
 import { CheckCircle, XCircle, AlertCircle, ArrowLeft, ExternalLink } from 'lucide-react';
+
+function formatPaymentMethod(method?: string | null): string {
+  if (!method) return 'N/A';
+  const normalized = method.toLowerCase().trim();
+  const labels: Record<string, string> = {
+    cash: 'Cash',
+    bank_transfer: 'Bank Transfer',
+    jazzcash: 'JazzCash',
+    easypaisa: 'EasyPaisa',
+    cheque: 'Cheque',
+    online: 'Online Transfer',
+  };
+  if (labels[normalized]) return labels[normalized];
+  return normalized
+    .split('_')
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+}
 
 export function PresidentAidDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -23,6 +41,7 @@ export function PresidentAidDetailPage() {
   const [showReasonBox, setShowReasonBox] = useState<'reject' | 'correction' | null>(null);
   const [receiptUrl, setReceiptUrl] = useState<string | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [additionalPhotoUrl, setAdditionalPhotoUrl] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchAid = async () => {
@@ -31,7 +50,6 @@ export function PresidentAidDetailPage() {
         const data = await getWelfareAidById(id);
         setAid(data);
 
-        // Fetch signed URLs for private images
         if (data?.receipt_url) {
           const url = await createSignedUrl(STORAGE_BUCKETS.AID_RECEIPTS, data.receipt_url);
           setReceiptUrl(url);
@@ -40,13 +58,17 @@ export function PresidentAidDetailPage() {
           const url = await createSignedUrl(STORAGE_BUCKETS.AID_PHOTOS, data.distribution_photo_url);
           setPhotoUrl(url);
         }
+        if (data?.additional_proof_url) {
+          const url = await createSignedUrl(STORAGE_BUCKETS.AID_PHOTOS, data.additional_proof_url);
+          setAdditionalPhotoUrl(url);
+        }
       } catch (err) {
         console.error('Failed to fetch aid entry:', err);
       } finally {
         setLoading(false);
       }
     };
-    fetchAid();
+    void fetchAid();
   }, [id]);
 
   const handleAction = async (status: 'approved' | 'rejected' | 'correction_requested') => {
@@ -60,14 +82,15 @@ export function PresidentAidDetailPage() {
     try {
       await updateWelfareAid(id, {
         status,
-        approved_by: status === 'approved' ? user?.id || '' : null,
+        approved_by: status === 'approved' ? user.id : null,
         approved_at: status === 'approved' ? new Date().toISOString() : null,
         rejection_reason: status !== 'approved' ? rejectionReason : null,
       });
       navigate('/president/aid');
-    } catch (err) {
+    } catch (err: unknown) {
       console.error('Failed to update aid status:', err);
-      alert('Failed to update status. Please try again.');
+      const message = err instanceof Error ? err.message : 'Failed to update status. Please try again.';
+      alert(message);
     } finally {
       setActionLoading(false);
     }
@@ -80,6 +103,8 @@ export function PresidentAidDetailPage() {
   if (!aid) {
     return <div className="text-center py-12">Aid record not found.</div>;
   }
+
+  const categoryLabel = aid.category?.name_en || aid.category?.name || 'Ration';
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
@@ -104,11 +129,11 @@ export function PresidentAidDetailPage() {
             </div>
             <div>
               <p className="text-sm text-gray-500">Category</p>
-              <p className="font-semibold text-gray-900">{aid.category?.name || 'Ration'}</p>
+              <p className="font-semibold text-gray-900">{categoryLabel}</p>
             </div>
             <div>
               <p className="text-sm text-gray-500">Payment Method</p>
-              <p className="font-semibold text-gray-900 uppercase">{aid.payment_method}</p>
+              <p className="font-semibold text-gray-900">{formatPaymentMethod(aid.payment_method)}</p>
             </div>
             <div className="col-span-2">
               <p className="text-sm text-gray-500">Description</p>
@@ -120,8 +145,7 @@ export function PresidentAidDetailPage() {
             </div>
           </div>
 
-          {/* Photos and Receipts */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
               <p className="text-sm font-semibold text-gray-700 mb-2">Original Receipt</p>
               {receiptUrl ? (
@@ -153,6 +177,22 @@ export function PresidentAidDetailPage() {
                 </div>
               )}
             </div>
+
+            <div>
+              <p className="text-sm font-semibold text-gray-700 mb-2">Additional Proof</p>
+              {additionalPhotoUrl ? (
+                <div className="border border-gray-200 rounded-lg overflow-hidden bg-gray-50 flex flex-col items-center p-2">
+                  <img src={additionalPhotoUrl} alt="Additional Proof" className="max-h-48 object-contain" />
+                  <a href={additionalPhotoUrl} target="_blank" rel="noreferrer" className="text-xs text-primary-600 flex items-center mt-2 hover:underline">
+                    View Full Image <ExternalLink className="h-3 w-3 ml-1" />
+                  </a>
+                </div>
+              ) : (
+                <div className="h-32 bg-gray-100 rounded-lg flex items-center justify-center text-sm text-gray-400">
+                  No Additional Photo
+                </div>
+              )}
+            </div>
           </div>
 
           {aid.note && (
@@ -169,7 +209,6 @@ export function PresidentAidDetailPage() {
             </div>
           )}
 
-          {/* Action Buttons */}
           {aid.status === 'pending' && (
             <div className="pt-6 border-t border-gray-200 space-y-4">
               {showReasonBox ? (

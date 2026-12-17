@@ -43,23 +43,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let mounted = true;
 
-    const syncSession = async (nextSession: Session | null) => {
-      if (!mounted) return;
-      setLoading(true);
+    const initAuth = async () => {
       try {
-        setSession(nextSession);
-        const nextUser = nextSession?.user ?? null;
-        setUser(nextUser);
-        if (nextUser) {
-          await fetchProfile(nextUser.id);
-        } else {
-          setProfile(null);
+        const { data: { session: currentSession } } = await supabase.auth.getSession();
+        if (!mounted) return;
+        setSession(currentSession);
+        const currentUser = currentSession?.user ?? null;
+        setUser(currentUser);
+        if (currentUser) {
+          await fetchProfile(currentUser.id);
         }
       } catch (error) {
-        console.error('Auth sync error:', error);
-        if (mounted) {
-          setProfile(null);
-        }
+        console.error('Auth init error:', error);
       } finally {
         if (mounted) {
           setLoading(false);
@@ -67,20 +62,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     };
 
-    const initAuth = async () => {
-      try {
-        const { data: { session: currentSession } } = await supabase.auth.getSession();
-        await syncSession(currentSession);
-      } catch (error) {
-        console.error('Auth init error:', error);
-        if (mounted) setLoading(false);
-      }
-    };
+    void initAuth();
 
-    initAuth();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, newSession) => {
+      if (!mounted || event === 'INITIAL_SESSION') return;
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, newSession) => {
-      void syncSession(newSession);
+      const nextUser = newSession?.user ?? null;
+      setSession(newSession);
+      setUser((prevUser) => {
+        if (nextUser && prevUser?.id !== nextUser.id) {
+          void fetchProfile(nextUser.id);
+        } else if (!nextUser) {
+          setProfile(null);
+        }
+        return nextUser;
+      });
     });
 
     return () => {
@@ -90,10 +86,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [fetchProfile]);
 
   const signIn = async (email: string, password: string) => {
-    setLoading(true);
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) {
-      setLoading(false);
       return { error: new Error(error.message) };
     }
     setSession(data.session);
@@ -101,31 +95,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (data.user) {
       await fetchProfile(data.user.id);
     }
-    setLoading(false);
     return { error: null };
   };
 
   const signOut = async () => {
-    setLoading(true);
-    try {
-      const { error } = await supabase.auth.signOut();
-      if (error) throw error;
-      setSession(null);
-      setUser(null);
-      setProfile(null);
-    } finally {
-      setLoading(false);
-    }
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
+    setSession(null);
+    setUser(null);
+    setProfile(null);
   };
 
   const refreshProfile = async () => {
     if (user) {
-      setLoading(true);
-      try {
-        await fetchProfile(user.id);
-      } finally {
-        setLoading(false);
-      }
+      await fetchProfile(user.id);
     }
   };
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { getDonation, updateDonation } from '../../lib/supabase/queries';
@@ -7,8 +7,27 @@ import { Textarea } from '../../components/ui/Textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Donation } from '../../types';
-import { formatCurrency, formatDate } from "../../lib/utils/helpers";;
+import { formatCurrency, formatDate } from '../../lib/utils/helpers';
 import { CheckCircle, XCircle, AlertCircle, ArrowLeft } from 'lucide-react';
+
+function formatPaymentMethod(method?: string | null): string {
+  if (!method) return 'N/A';
+  const normalized = method.toLowerCase().trim();
+  const labels: Record<string, string> = {
+    cash: 'Cash',
+    bank_transfer: 'Bank Transfer',
+    jazzcash: 'JazzCash',
+    easypaisa: 'EasyPaisa',
+    cheque: 'Cheque',
+    online: 'Online Transfer',
+  };
+  if (labels[normalized]) return labels[normalized];
+  return normalized
+    .split('_')
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+}
 
 export function PresidentDonationDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -32,7 +51,7 @@ export function PresidentDonationDetailPage() {
         setLoading(false);
       }
     };
-    fetchDonation();
+    void fetchDonation();
   }, [id]);
 
   const handleAction = async (status: 'approved' | 'rejected' | 'correction_requested') => {
@@ -46,14 +65,15 @@ export function PresidentDonationDetailPage() {
     try {
       await updateDonation(id, {
         status,
-        approved_by: status === 'approved' ? user?.id || '' : null,
+        approved_by: status === 'approved' ? user.id : null,
         approved_at: status === 'approved' ? new Date().toISOString() : null,
         rejection_reason: status !== 'approved' ? rejectionReason : null,
       });
       navigate('/president/donations');
-    } catch (err) {
+    } catch (err: unknown) {
       console.error('Failed to update donation status:', err);
-      alert('Failed to update status. Please try again.');
+      const message = err instanceof Error ? err.message : 'Failed to update status. Please try again.';
+      alert(message);
     } finally {
       setActionLoading(false);
     }
@@ -90,7 +110,7 @@ export function PresidentDonationDetailPage() {
             </div>
             <div>
               <p className="text-sm text-gray-500">Payment Method</p>
-              <p className="font-semibold text-gray-900 uppercase">{donation.payment_method}</p>
+              <p className="font-semibold text-gray-900">{formatPaymentMethod(donation.payment_method)}</p>
             </div>
             <div>
               <p className="text-sm text-gray-500">Reference Number</p>
@@ -112,7 +132,6 @@ export function PresidentDonationDetailPage() {
             </div>
           )}
 
-          {/* Action Buttons (President only if pending) */}
           {donation.status === 'pending' && (
             <div className="pt-6 border-t border-gray-200 space-y-4">
               {showReasonBox ? (
