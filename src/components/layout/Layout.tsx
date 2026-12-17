@@ -1,8 +1,8 @@
-import React, { ReactNode } from 'react';
+﻿import React, { ReactNode } from 'react';
 import { Link, useLocation, Outlet } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { Button } from '../ui/Button';
-import { cn, getInitials, formatDateTime } from '../../lib/utils/helpers';
+import { cn, getInitials } from '../../lib/utils/helpers';
 import {
   LayoutDashboard,
   Users,
@@ -16,6 +16,7 @@ import {
   DollarSign,
   FileText,
   ClipboardList,
+  Truck,
   Activity,
   Trash2,
   BarChart2,
@@ -33,7 +34,6 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
   const [userMenuOpen, setUserMenuOpen] = React.useState(false);
 
-  // Check if user has access to this layout
   const hasAccess = profile && allowedRoles.includes(profile.role);
 
   if (!hasAccess) {
@@ -61,6 +61,7 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
         { label: 'Dashboard', href: '/admin/dashboard', icon: <LayoutDashboard className="h-5 w-5" />, roles: ['admin'] },
         { label: 'User Management', href: '/admin/users', icon: <Users className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Categories', href: '/admin/categories', icon: <ClipboardList className="h-5 w-5" />, roles: ['admin'] },
+        { label: 'Delivery Persons', href: '/admin/delivery-persons', icon: <Truck className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Settings', href: '/admin/settings', icon: <Settings className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Audit Logs', href: '/admin/audit', icon: <Activity className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Deletion Logs', href: '/admin/deletions', icon: <Trash2 className="h-5 w-5" />, roles: ['admin'] },
@@ -96,7 +97,6 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Mobile sidebar overlay */}
       {sidebarOpen && (
         <div
           className="fixed inset-0 z-40 bg-black/50 lg:hidden"
@@ -105,7 +105,6 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
         />
       )}
 
-      {/* Sidebar */}
       <aside
         className={cn(
           'fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-gray-200 transform transition-transform duration-200 lg:translate-x-0',
@@ -114,7 +113,6 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
         aria-label="Main navigation"
       >
         <div className="flex flex-col h-full">
-          {/* Logo */}
           <div className="flex items-center justify-between h-16 px-4 border-b border-gray-200">
             <Link to={`${roleBasePath}/dashboard`} className="flex items-center gap-2">
               <div className="h-8 w-8 bg-primary-600 rounded-lg flex items-center justify-center">
@@ -131,7 +129,6 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
             </button>
           </div>
 
-          {/* Navigation */}
           <nav className="flex-1 py-4 px-3 overflow-y-auto" aria-label="Main">
             <ul className="space-y-1" role="list">
               {navItems.map(item => (
@@ -154,7 +151,6 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
             </ul>
           </nav>
 
-          {/* User info */}
           <div className="p-4 border-t border-gray-200">
             <div className="flex items-center gap-3">
               <div className="h-10 w-10 rounded-full bg-primary-100 flex items-center justify-center text-primary-700 font-medium">
@@ -169,9 +165,7 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
         </div>
       </aside>
 
-      {/* Main content */}
       <div className="lg:pl-64">
-        {/* Top header */}
         <header className="sticky top-0 z-30 bg-white border-b border-gray-200">
           <div className="flex items-center justify-between h-16 px-4 sm:px-6 lg:px-8">
             <button
@@ -187,7 +181,6 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
             </div>
 
             <div className="flex items-center gap-4">
-              {/* User menu */}
               <div className="relative">
                 <button
                   className="flex items-center gap-2 p-2 rounded-lg hover:bg-gray-100"
@@ -233,7 +226,6 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
           </div>
         </header>
 
-        {/* Page content */}
         <main className="p-4 sm:p-6 lg:p-8">
           {children}
         </main>
@@ -242,7 +234,6 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
   );
 }
 
-// Outlet wrapper for nested routes
 export function RoleOutlet({ allowedRoles, title }: { allowedRoles: ('admin'|'finance'|'president')[]; title: string }) {
   return (
     <RoleLayout allowedRoles={allowedRoles} title={title}>
