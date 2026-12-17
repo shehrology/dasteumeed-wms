@@ -29,6 +29,7 @@ import { FinanceAidDetailPage } from './pages/finance/AidDetailPage';
 import { FinanceStatementsPage } from './pages/finance/StatementsPage';
 import { FinanceStatementFormPage } from './pages/finance/StatementFormPage';
 import { FinanceSummaryPage } from './pages/finance/SummaryPage';
+import { FinancePendingPage } from './pages/finance/PendingPage';
 import { PresidentDonationsPage } from './pages/president/DonationsPage';
 import { PresidentDonationDetailPage } from './pages/president/DonationDetailPage';
 import { PresidentAidPage } from './pages/president/AidPage';
@@ -158,6 +159,7 @@ function FinanceRoutes() {
           <Route path="statements" element={<FinanceStatementsPage />} />
           <Route path="statements/new" element={<FinanceStatementFormPage />} />
           <Route path="summary" element={<FinanceSummaryPage />} />
+          <Route path="pending" element={<FinancePendingPage />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="" element={<Navigate to="dashboard" replace />} />
           <Route path="*" element={<Navigate to="dashboard" replace />} />
@@ -227,6 +229,7 @@ function AppRoutes() {
 export default function App() {
   return <AppRoutes />;
 }
+
 
 
 
