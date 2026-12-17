@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { Button } from './Button';
 import { ChevronLeft, ChevronRight, ArrowUpDown } from 'lucide-react';
 
@@ -28,13 +28,15 @@ export function DataTable<T extends { id: string | number }>({
   onPageChange,
   emptyMessage = 'No records found.',
 }: DataTableProps<T>) {
+  const safeData = Array.isArray(data) ? data : [];
+  const safeColumns = Array.isArray(columns) ? columns : [];
   return (
     <div className="space-y-4">
       <div className="table-container card">
         <table className="table">
           <thead>
             <tr>
-              {columns.map((col, idx) => (
+              {safeColumns.map((col, idx) => (
                 <th key={idx} className="bg-gray-50">
                   <div className="flex items-center gap-1">
                     {col.header}
@@ -47,23 +49,23 @@ export function DataTable<T extends { id: string | number }>({
             {loading ? (
               Array.from({ length: 5 }).map((_, rIdx) => (
                 <tr key={rIdx} className="animate-pulse">
-                  {columns.map((_, cIdx) => (
+                  {safeColumns.map((_, cIdx) => (
                     <td key={cIdx}>
                       <div className="h-4 bg-gray-200 rounded w-3/4"></div>
                     </td>
                   ))}
                 </tr>
               ))
-            ) : data.length === 0 ? (
+            ) : safeData.length === 0 ? (
               <tr>
-                <td colSpan={columns.length} className="text-center py-8 text-gray-500">
+                <td colSpan={safeColumns.length} className="text-center py-8 text-gray-500">
                   {emptyMessage}
                 </td>
               </tr>
             ) : (
-              data.map((item) => (
+              safeData.map((item) => (
                 <tr key={item.id} className="hover:bg-gray-50 transition-colors">
-                  {columns.map((col, cIdx) => (
+                  {safeColumns.map((col, cIdx) => (
                     <td key={cIdx}>
                       {col.cell
                         ? col.cell(item)
@@ -108,3 +110,4 @@ export function DataTable<T extends { id: string | number }>({
     </div>
   );
 }
+
