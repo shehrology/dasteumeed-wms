@@ -163,21 +163,21 @@ export function FinanceDashboard() {
         <StatCard
           title="Total Donations"
           value={formatCurrency(totalDonations)}
-          subValue={${formatNumber(donationCount)} transactions}
+          subValue={`${formatNumber(donationCount)} transactions`}
           icon={<DollarSign className="h-5 w-5" />}
           iconColor="bg-green-100 text-green-600"
         />
         <StatCard
           title="Total Aid Distributed"
           value={formatCurrency(totalAid)}
-          subValue={${formatNumber(aidCount)} transactions}
+          subValue={`${formatNumber(aidCount)} transactions`}
           icon={<FileText className="h-5 w-5" />}
           iconColor="bg-blue-100 text-blue-600"
         />
         <StatCard
           title="Pending Approvals"
           value={formatNumber(pendingCount)}
-          subValue={Donations:  | Aid: }
+          subValue={`Donations: ${formatNumber(pendingDonations)} | Aid: ${formatNumber(pendingAid)}`}
           icon={<Clock className="h-5 w-5" />}
           iconColor="bg-yellow-100 text-yellow-600"
           onClick={() => navigate('/finance/donations', { state: { status: 'pending' } })}
