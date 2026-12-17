@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+﻿import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { supabase } from '../lib/supabase/client';
 import type { Session, User } from '@supabase/supabase-js';
 import type { Profile, UserRole } from '../types';
@@ -28,51 +28,59 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Fetch profile when user changes
-  const fetchProfile = useCallback(async (userId: string) => {
+  const fetchProfile = useCallback(async (userId: string): Promise<Profile | null> => {
     try {
       const profileData = await getUserProfile(userId);
       setProfile(profileData);
+      return profileData;
     } catch (error) {
       console.error('Failed to fetch profile:', error);
       setProfile(null);
+      return null;
     }
   }, []);
 
-  // Initialize auth state
   useEffect(() => {
     let mounted = true;
+
+    const syncSession = async (nextSession: Session | null) => {
+      if (!mounted) return;
+      setLoading(true);
+      try {
+        setSession(nextSession);
+        const nextUser = nextSession?.user ?? null;
+        setUser(nextUser);
+        if (nextUser) {
+          await fetchProfile(nextUser.id);
+        } else {
+          setProfile(null);
+        }
+      } catch (error) {
+        console.error('Auth sync error:', error);
+        if (mounted) {
+          setProfile(null);
+        }
+      } finally {
+        if (mounted) {
+          setLoading(false);
+        }
+      }
+    };
 
     const initAuth = async () => {
       try {
         const { data: { session: currentSession } } = await supabase.auth.getSession();
-        if (mounted) {
-          setSession(currentSession);
-          setUser(currentSession?.user ?? null);
-          if (currentSession?.user) {
-            await fetchProfile(currentSession.user.id);
-          }
-        }
+        await syncSession(currentSession);
       } catch (error) {
         console.error('Auth init error:', error);
-      } finally {
         if (mounted) setLoading(false);
       }
     };
 
     initAuth();
 
-    // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, newSession) => {
-      if (mounted) {
-        setSession(newSession);
-        setUser(newSession?.user ?? null);
-        if (newSession?.user) {
-          await fetchProfile(newSession.user.id);
-        } else {
-          setProfile(null);
-        }
-      }
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, newSession) => {
+      void syncSession(newSession);
     });
 
     return () => {
@@ -82,17 +90,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [fetchProfile]);
 
   const signIn = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    return { error: error ? new Error(error.message) : null };
+    setLoading(true);
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) {
+      setLoading(false);
+      return { error: new Error(error.message) };
+    }
+    setSession(data.session);
+    setUser(data.user);
+    if (data.user) {
+      await fetchProfile(data.user.id);
+    }
+    setLoading(false);
+    return { error: null };
   };
 
   const signOut = async () => {
-    const { error } = await supabase.auth.signOut();
-    if (error) throw error;
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      setSession(null);
+      setUser(null);
+      setProfile(null);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const refreshProfile = async () => {
-    if (user) await fetchProfile(user.id);
+    if (user) {
+      setLoading(true);
+      try {
+        await fetchProfile(user.id);
+      } finally {
+        setLoading(false);
+      }
+    }
   };
 
   const hasRole = (roles: UserRole[]) => {
@@ -126,6 +160,5 @@ export function useAuth(): AuthContextType {
   return context;
 }
 
-// Re-export types for use in other modules
 export { type Session, type User } from '@supabase/supabase-js';
 export { type Profile, type UserRole } from '../lib/auth/auth';
