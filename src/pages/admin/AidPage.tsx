@@ -10,7 +10,7 @@ import { Badge } from '../../components/ui/Badge';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { WelfareAid } from '../../types';
 import { formatCurrency, formatDate, formatNumber } from '../../lib/utils/helpers';
-import { Search, ChevronLeft, ChevronRight, Edit, Trash2, FileText, Image } from 'lucide-react';
+import { Search, ChevronLeft, ChevronRight, Edit, Trash2, FileText, FileSpreadsheet, Image } from 'lucide-react';
 
 export function AdminAidPage() {
   const { user } = useAuth();
@@ -88,6 +88,55 @@ export function AdminAidPage() {
       alert('Failed to request correction.');
     }
   };
+  const handleExportExcel = () => {
+    const headers = ['ID', 'Date', 'Recipient', 'Category', 'Amount', 'Status'];
+    const rows = (filteredData || data || []).map((a: any) => [
+      a.aid_number || a.id || '',
+      a.distribution_date ? formatDate(a.distribution_date) : '',
+      a.recipient_name || '',
+      a.category || '',
+      String(a.amount ?? ''),
+      a.status || ''
+    ]);
+    const csv = [headers, ...rows]
+      .map(row => row.map(cell => '"' + String(cell).replace(/"/g, '""') + '"' ).join(','))
+      .join('\n');
+    const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `welfare-aid-approved-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleExportPdf = () => {
+    const win = window.open('', '_blank');
+    if (!win) {
+      alert('Please allow pop-ups to download PDF.');
+      return;
+    }
+    const rowsHtml = (filteredData || data || []).map((a: any) => `
+      <tr>
+        <td>${a.aid_number || a.id || ''}</td>
+        <td>${a.distribution_date ? formatDate(a.distribution_date) : ''}</td>
+        <td>${a.recipient_name || ''}</td>
+        <td>${a.category || ''}</td>
+        <td>${formatCurrency(a.amount || 0)}</td>
+        <td>${a.status || ''}</td>
+      </tr>
+    `).join('');
+    win.document.write(`
+      <html><head><title>Approved Welfare Aid</title>
+      <style>body{font-family:Arial,sans-serif;padding:20px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ddd;padding:8px;text-align:left;font-size:12px}th{background:#f4f4f5}</style>
+      </head><body>
+      <h2>Approved Welfare Aid</h2>
+      <table><thead><tr><th>ID</th><th>Date</th><th>Recipient</th><th>Category</th><th>Amount</th><th>Status</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+      <script>window.onload=function(){window.print();}</script>
+      </body></html>
+    `);
+    win.document.close();
+  };
 
   const columns: Column<WelfareAid>[] = useMemo(() => [
     {
@@ -140,17 +189,7 @@ export function AdminAidPage() {
     {
       header: 'Actions',
       cell: (a: WelfareAid) => (
-        <div className="flex items-center gap-1">
-          <Link to={`/admin/welfare-aid/${a.id}`} className="inline-flex items-center justify-center rounded-md text-sm font-medium border border-gray-300 bg-white px-3 py-1.5 text-gray-700 hover:bg-gray-50"><FileText className="h-4 w-4" /></Link>
-          {a.status !== 'approved' && (
-            <Button variant="outline" size="sm" onClick={() => handleRequestCorrection(a.id)}>
-              <Edit className="h-4 w-4" />
-            </Button>
-          )}
-          <Button variant="outline" size="sm" className="text-red-600 hover:bg-red-50" onClick={() => setShowDeleteConfirm({ id: a.id, number: a.aid_number })}>
-            <Trash2 className="h-4 w-4" />
-          </Button>
-        </div>
+        <div className="flex items-center gap-1"><Button variant="outline" size="sm" className="text-red-600 hover:bg-red-50" onClick={() => setShowDeleteConfirm({ id: a.id, number: a.aid_number || a.id })}><Trash2 className="h-4 w-4" /></Button></div>
       ),
       sortable: false
     },
