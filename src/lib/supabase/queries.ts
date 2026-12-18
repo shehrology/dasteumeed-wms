@@ -195,13 +195,16 @@ export async function getDonations(
 
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-async function resolveByIdOrRef(sb: any, table: string, idOrRef: string, refCols: string[] = ["reference_code", "code"]): Promise<string> {
+async function resolveByIdOrRef(sb: any, table: string, idOrRef: string, refCols: string[] = ["code"]): Promise<string> {
   const val = String(idOrRef || "").trim();
   if (!val || /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(val)) return val;
   for (const col of refCols) {
     try {
       const exact = await sb.from(table).select("id").eq(col, val).maybeSingle();
       if (!exact?.error && exact?.data?.id) return String(exact.data.id);
+      if (exact?.error && /column|does not exist|42703|PGRST204/i.test(String(exact.error.message || exact.error.code || ""))) {
+        continue;
+      }
       const ci = await sb.from(table).select("id").ilike(col, val).maybeSingle();
       if (!ci?.error && ci?.data?.id) return String(ci.data.id);
     } catch {
@@ -212,7 +215,7 @@ async function resolveByIdOrRef(sb: any, table: string, idOrRef: string, refCols
 }
 
 export async function getDonation(id: string): Promise<Donation | null> {
-  id = await resolveByIdOrRef(supabase, "donations", id, ["reference_code", "donation_number", "receipt_number", "code"]);
+  id = await resolveByIdOrRef(supabase, "donations", id, ["donation_number", "receipt_number", "code"]);
 
   const { data, error } = await supabase
     .from('donations')
@@ -334,7 +337,7 @@ export async function getWelfareAid(
 }
 
 export async function getWelfareAidById(id: string): Promise<WelfareAid | null> {
-  id = await resolveByIdOrRef(supabase, "welfare_aid", id, ["reference_code", "aid_number", "aid_code", "code"]);
+  id = await resolveByIdOrRef(supabase, "welfare_aid", id, ["aid_number", "aid_code", "code"]);
 
   const { data, error } = await supabase
     .from('welfare_aid')
@@ -455,7 +458,7 @@ export async function getStatements(
 }
 
 export async function getStatement(id: string): Promise<Statement | null> {
-  id = await resolveByIdOrRef(supabase, "statements", id, ["reference_code", "statement_number", "code"]);
+  id = await resolveByIdOrRef(supabase, "statements", id, ["statement_number", "code"]);
 
   const { data, error } = await supabase
     .from('statements')
