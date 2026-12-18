@@ -742,9 +742,9 @@ export interface BeneficiaryRecord {
   created_at?: string;
 }
 
-export interface DeliveryPersonRecord {
+export interface MemberRecord {
   id: string;
-  delivery_code: string;
+  member_code: string;
   name: string;
   father_name: string;
   mobile_number: string;
@@ -843,80 +843,84 @@ export async function upsertBeneficiary(
   return data as BeneficiaryRecord;
 }
 
-export async function linkDeliveryPersonsToAid(welfareAidId: string, deliveryPersonIds: string[]): Promise<void> {
-  const uniqueIds = Array.from(new Set(deliveryPersonIds.filter(Boolean)));
+export async function linkMembersToAid(welfareAidId: string, memberIds: string[]): Promise<void> {
+  const uniqueIds = Array.from(new Set(memberIds.filter(Boolean)));
   if (uniqueIds.length === 0) return;
 
-  const rows = uniqueIds.map(delivery_person_id => ({
+  const rows = uniqueIds.map(member_id => ({
     welfare_aid_id: welfareAidId,
-    delivery_person_id,
+    member_id,
   }));
 
   const { error } = await supabase
     .from('welfare_aid_delivery_persons')
-    .upsert(rows, { onConflict: 'welfare_aid_id,delivery_person_id', ignoreDuplicates: true });
+    .upsert(rows, { onConflict: 'welfare_aid_id,member_id', ignoreDuplicates: true });
 
   if (error) {
     console.warn('welfare_aid_delivery_persons link warning:', error.message);
   }
 }
 
-export async function getDeliveryPersons(): Promise<DeliveryPersonRecord[]> {
+export async function getMembers(): Promise<MemberRecord[]> {
   const { data, error } = await supabase
-    .from('delivery_persons')
+    .from('members')
     .select('*')
     .order('created_at', { ascending: false });
   if (error) {
-    console.warn('Delivery persons query fallback:', error.message);
+    console.warn('Members query fallback:', error.message);
     return [];
   }
-  return (data || []) as DeliveryPersonRecord[];
+  return (data || []) as MemberRecord[];
 }
 
-export async function createDeliveryPerson(payload: Omit<DeliveryPersonRecord, 'id' | 'created_at'>): Promise<DeliveryPersonRecord> {
+export async function createMember(payload: Omit<MemberRecord, 'id' | 'created_at'>): Promise<MemberRecord> {
   const { data, error } = await supabase
-    .from('delivery_persons')
+    .from('members')
     .insert(payload)
     .select()
     .single();
   if (error) throw error;
-  return data as DeliveryPersonRecord;
+  return data as MemberRecord;
 }
 
-export async function updateDeliveryPerson(id: string, updates: Partial<DeliveryPersonRecord>): Promise<DeliveryPersonRecord> {
+export async function updateMember(id: string, updates: Partial<MemberRecord>): Promise<MemberRecord> {
   const { data, error } = await supabase
-    .from('delivery_persons')
+    .from('members')
     .update(updates)
     .eq('id', id)
     .select()
     .single();
   if (error) throw error;
-  return data as DeliveryPersonRecord;
+  return data as MemberRecord;
 }
 
-export async function deleteDeliveryPerson(id: string): Promise<void> {
-  const { error } = await supabase
-    .from('delivery_persons')
+export async function deleteMember(id: string): Promise<void> {
+  const { data, error } = await supabase
+    .from('members')
     .delete()
-    .eq('id', id);
+    .eq('id', id)
+    .select('id');
   if (error) throw error;
+  if (!data || data.length === 0) {
+    throw new Error('No member row was deleted (check permissions or record ID).');
+  }
 }
 
-export async function getWelfareAidLinkedDeliveryPersons(welfareAidId: string): Promise<DeliveryPersonRecord[]> {
+export async function getWelfareAidLinkedMembers(welfareAidId: string): Promise<MemberRecord[]> {
   const { data: links, error: linkErr } = await supabase
     .from('welfare_aid_delivery_persons')
-    .select('delivery_person_id')
+    .select('member_id')
     .eq('welfare_aid_id', welfareAidId);
 
   if (linkErr || !links || links.length === 0) {
     return [];
   }
 
-  const ids = Array.from(new Set(links.map((l: { delivery_person_id: string }) => l.delivery_person_id).filter(Boolean)));
+  const ids = Array.from(new Set(links.map((l: { member_id: string }) => l.member_id).filter(Boolean)));
   if (ids.length === 0) return [];
 
   const { data: persons, error: dpErr } = await supabase
-    .from('delivery_persons')
+    .from('members')
     .select('*')
     .in('id', ids);
 
@@ -924,7 +928,7 @@ export async function getWelfareAidLinkedDeliveryPersons(welfareAidId: string): 
     return [];
   }
 
-  return persons as DeliveryPersonRecord[];
+  return persons as MemberRecord[];
 }
 
 export async function getWelfareAidApprovalHistory(welfareAidId: string): Promise<Array<{
@@ -1063,7 +1067,7 @@ export async function getBeneficiaryApprovedAidTotal(beneficiaryCodeOrName: stri
 }
 
 export async function generateNextMemberCode(): Promise<string> {
-  const { data } = await supabase.from('delivery_persons').select('member_code');
+  const { data } = await supabase.from('members').select('member_code');
   let maxNum = 0;
   for (const row of (data || []) as Array<{ member_code?: string | null }>) {
     const m = /^M-(\d+)$/i.exec(row.member_code || '');

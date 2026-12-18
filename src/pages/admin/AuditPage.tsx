@@ -49,7 +49,7 @@ const entityLabels: Record<string, string> = {
   'config_settings': 'System Setting',
   'expense_categories': 'Expense Category',
   'beneficiaries': 'Beneficiary',
-  'delivery_persons': 'Delivery Person',
+  'members': 'Delivery Person',
   'monthly_closings': 'Monthly Closing',
   'reconciliations': 'Reconciliation',
 };

@@ -10,7 +10,7 @@ import { FinanceDashboard } from './pages/finance/Dashboard';
 import { PresidentDashboard } from './pages/president/Dashboard';
 import { PresidentPendingPage } from './pages/president/PendingPage';
 import { AdminUsersPage } from './pages/admin/UsersPage';
-import { AdminDeliveryPersonsPage } from './pages/admin/DeliveryPersonsPage';
+import { AdminMembersPage } from './pages/admin/membersPage';
 import { AdminCategoriesPage } from './pages/admin/CategoriesPage';
 import { AdminSettingsPage } from './pages/admin/SettingsPage';
 import { AdminAuditPage } from './pages/admin/AuditPage';
@@ -125,7 +125,7 @@ function AdminRoutes() {
           <Route path="dashboard" element={<AdminDashboard />} />
           <Route path="users" element={<AdminUsersPage />} />
           <Route path="categories" element={<AdminCategoriesPage />} />
-          <Route path="members" element={<AdminDeliveryPersonsPage />} />
+          <Route path="members" element={<AdminMembersPage />} />
           <Route path="delivery-persons" element={<Navigate to="/admin/members" replace />} />
           <Route path="settings" element={<AdminSettingsPage />} />
           <Route path="audit" element={<AdminAuditPage />} />

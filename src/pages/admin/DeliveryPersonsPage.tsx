@@ -1,18 +1,18 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { getDeliveryPersons, createDeliveryPerson, updateDeliveryPerson, deleteDeliveryPerson, DeliveryPersonRecord } from '../../lib/supabase/queries';
+import { getMembers, createMember, updateMember, deleteMember, MemberRecord } from '../../lib/supabase/queries';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Textarea } from '../../components/ui/Textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { Plus, Edit2, Trash2, Check, X } from 'lucide-react';
 
-export function AdminDeliveryPersonsPage() {
-  const [persons, setPersons] = useState<DeliveryPersonRecord[]>([]);
+export function AdminMembersPage() {
+  const [persons, setPersons] = useState<MemberRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState({
-    delivery_code: `M-001`,
+    member_code: `M-001`,
     name: '',
     father_name: '',
     mobile_number: '',
@@ -23,7 +23,7 @@ export function AdminDeliveryPersonsPage() {
   const loadPersons = async () => {
     setLoading(true);
     try {
-      const list = await getDeliveryPersons();
+      const list = await getMembers();
       setPersons(list);
     } catch (err) {
       console.error('Failed to load delivery persons:', err);
@@ -46,7 +46,7 @@ export function AdminDeliveryPersonsPage() {
     setSubmitting(true);
     try {
       if (editingId) {
-        await updateDeliveryPerson(editingId, {
+        await updateMember(editingId, {
           name: form.name.trim(),
           father_name: form.father_name.trim(),
           mobile_number: form.mobile_number.trim(),
@@ -60,12 +60,12 @@ export function AdminDeliveryPersonsPage() {
             p.name.trim().toLowerCase() === form.name.trim().toLowerCase()
         );
         if (duplicate) {
-          alert(`Delivery person already exists (${duplicate.delivery_code} - ${duplicate.name}).`);
+          alert(`Member already exists (${duplicate.member_code} - ${duplicate.name}).`);
           setSubmitting(false);
           return;
         }
-        await createDeliveryPerson({
-          delivery_code: form.delivery_code.trim() || nextCode,
+        await createMember({
+          member_code: form.member_code.trim() || nextCode,
           name: form.name.trim(),
           father_name: form.father_name.trim(),
           mobile_number: form.mobile_number.trim(),
@@ -76,7 +76,7 @@ export function AdminDeliveryPersonsPage() {
 
       setEditingId(null);
       setForm({
-        delivery_code: `M-${String(persons.length + 1).padStart(3, '0')}`,
+        member_code: `M-${String(persons.length + 1).padStart(3, '0')}`,
         name: '',
         father_name: '',
         mobile_number: '',
@@ -97,10 +97,10 @@ export function AdminDeliveryPersonsPage() {
     }
   };
 
-  const startEdit = (dp: DeliveryPersonRecord) => {
+  const startEdit = (dp: MemberRecord) => {
     setEditingId(dp.id);
     setForm({
-      delivery_code: dp.delivery_code,
+      member_code: dp.member_code,
       name: dp.name,
       father_name: dp.father_name,
       mobile_number: dp.mobile_number,
@@ -109,11 +109,11 @@ export function AdminDeliveryPersonsPage() {
     });
   };
 
-  const handleDelete = async (dp: DeliveryPersonRecord) => {
-    const confirmed = window.confirm(`Are you sure you want to delete member "${dp.name}" (${dp.delivery_code})?`);
+  const handleDelete = async (dp: MemberRecord) => {
+    const confirmed = window.confirm(`Are you sure you want to delete member "${dp.name}" (${dp.member_code})?`);
     if (!confirmed) return;
     try {
-      await deleteDeliveryPerson(dp.id);
+      await deleteMember(dp.id);
       if (editingId === dp.id) {
         setEditingId(null);
       }
@@ -141,7 +141,7 @@ export function AdminDeliveryPersonsPage() {
           <form onSubmit={handleSave} className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Input
               label="Member ID"
-              value={editingId ? form.delivery_code : nextCode}
+              value={editingId ? form.member_code : nextCode}
               disabled
             />
             <Input
@@ -182,7 +182,7 @@ export function AdminDeliveryPersonsPage() {
                   onClick={() => {
                     setEditingId(null);
                     setForm({
-                      delivery_code: nextCode,
+                      member_code: nextCode,
                       name: '',
                       father_name: '',
                       mobile_number: '',
@@ -228,7 +228,7 @@ export function AdminDeliveryPersonsPage() {
                 <tbody>
                   {persons.map(dp => (
                     <tr key={dp.id}>
-                      <td>{dp.delivery_code}</td>
+                      <td>{dp.member_code}</td>
                       <td>{dp.name}</td>
                       <td>{dp.father_name}</td>
                       <td>{dp.mobile_number || 'N/A'}</td>

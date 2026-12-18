@@ -1,12 +1,12 @@
-ï»¿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   getWelfareAidById,
   getBeneficiaries,
-  getWelfareAidLinkedDeliveryPersons,
+  getWelfareAidLinkedMembers,
   getWelfareAidApprovalHistory,
   BeneficiaryRecord,
-  DeliveryPersonRecord,
+  MemberRecord,
 } from '../../lib/supabase/queries';
 import { createSignedUrl, STORAGE_BUCKETS } from '../../lib/supabase/client';
 import { Button } from '../../components/ui/Button';
@@ -26,7 +26,7 @@ export function FinanceAidDetailPage() {
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [additionalProofUrl, setAdditionalProofUrl] = useState<string | null>(null);
   const [matchedBeneficiary, setMatchedBeneficiary] = useState<BeneficiaryRecord | null>(null);
-  const [linkedDeliveryPersons, setLinkedDeliveryPersons] = useState<DeliveryPersonRecord[]>([]);
+  const [linkedMembers, setlinkedMembers] = useState<MemberRecord[]>([]);
   const [approvalHistory, setApprovalHistory] = useState<Array<{
     id: string;
     action: string;
@@ -60,12 +60,12 @@ export function FinanceAidDetailPage() {
 
         const [bens, dps, hist] = await Promise.all([
           getBeneficiaries(),
-          getWelfareAidLinkedDeliveryPersons(data.id),
+          getWelfareAidLinkedMembers(data.id),
           getWelfareAidApprovalHistory(data.id),
         ]);
 
         if (!active) return;
-        setLinkedDeliveryPersons(dps);
+        setlinkedMembers(dps);
         setApprovalHistory(hist);
 
         const noteLower = (data.note || '').toLowerCase();
@@ -118,9 +118,9 @@ export function FinanceAidDetailPage() {
     const reviewedBy = aid.approved_by_profile?.full_name || aid.approved_by_profile?.email || aid.approved_by || 'Pending Review';
 
     const deliverySummaryText =
-      linkedDeliveryPersons.length > 0
-        ? linkedDeliveryPersons
-            .map(dp => `${dp.name} (${dp.delivery_code}) â€” Father: ${dp.father_name}, Mobile: ${dp.mobile_number}${dp.role_designation ? `, Role: ${dp.role_designation}` : ''}`)
+      linkedMembers.length > 0
+        ? linkedMembers
+            .map(dp => `${dp.name} (${dp.member_code}) — Father: ${dp.father_name}, Mobile: ${dp.mobile_number}${dp.role_designation ? `, Role: ${dp.role_designation}` : ''}`)
             .join('<br/>')
         : 'None linked in records';
 
@@ -180,7 +180,7 @@ export function FinanceAidDetailPage() {
         <body>
           <div style="display:flex;justify-content:space-between;align-items:center;">
             <div>
-              <h1>Dast-e-Umeed Welfare â€” Complete Welfare Aid Record</h1>
+              <h1>Dast-e-Umeed Welfare — Complete Welfare Aid Record</h1>
               <div class="sub">Aid ID: <strong>${aid.aid_number}</strong> | Status: <strong>${aid.status}</strong> | Reference: <strong>${aid.reference_number || 'N/A'}</strong></div>
             </div>
             <button onclick="window.print()" style="padding:8px 14px;cursor:pointer;">Download / Print PDF</button>
@@ -332,12 +332,12 @@ export function FinanceAidDetailPage() {
 
             <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 space-y-1">
               <p className="text-sm font-semibold text-gray-800">Delivery Person Details</p>
-              {linkedDeliveryPersons.length > 0 ? (
+              {linkedMembers.length > 0 ? (
                 <ul className="text-sm text-gray-700 space-y-1.5">
-                  {linkedDeliveryPersons.map(dp => (
+                  {linkedMembers.map(dp => (
                     <li key={dp.id} className="border-b border-gray-200 last:border-b-0 pb-1 last:pb-0">
                       <span className="font-medium text-gray-900">{dp.name}</span>{' '}
-                      <span className="text-xs text-gray-500">({dp.delivery_code})</span>
+                      <span className="text-xs text-gray-500">({dp.member_code})</span>
                       <div className="text-xs text-gray-600">
                         Father: {dp.father_name} | Mobile: {dp.mobile_number}
                         {dp.role_designation ? ` | ${dp.role_designation}` : ''}
@@ -446,7 +446,7 @@ export function FinanceAidDetailPage() {
                 {approvalHistory.map(item => (
                   <div key={item.id} className="text-xs text-gray-600">
                     <span className="font-medium text-gray-800">{item.action}</span> by {item.actor_name} ({item.actor_role}) on {formatDate(item.created_at)}
-                    {item.reason ? ` â€” ${item.reason}` : ''}
+                    {item.reason ? ` — ${item.reason}` : ''}
                   </div>
                 ))}
               </div>

@@ -10,11 +10,11 @@ import {
   getBeneficiaries,
   upsertBeneficiary,
   getNextBeneficiaryCode,
-  getDeliveryPersons,
-  linkDeliveryPersonsToAid,
+  getMembers,
+  linkMembersToAid,
   getWelfareAid,
   BeneficiaryRecord,
-  DeliveryPersonRecord,
+  MemberRecord,
 } from '../../lib/supabase/queries';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
@@ -40,7 +40,7 @@ export function FinanceAidFormPage() {
   const [categoriesLoading, setCategoriesLoading] = useState(true);
 
   const [beneficiaries, setBeneficiaries] = useState<BeneficiaryRecord[]>([]);
-  const [deliveryPersons, setDeliveryPersons] = useState<DeliveryPersonRecord[]>([]);
+  const [members, setmembers] = useState<MemberRecord[]>([]);
   const [allAidRecords, setAllAidRecords] = useState<WelfareAid[]>([]);
   const [beneficiaryMode, setBeneficiaryMode] = useState<'existing' | 'new'>('existing');
   const [selectedBeneficiaryId, setSelectedBeneficiaryId] = useState('');
@@ -77,7 +77,7 @@ export function FinanceAidFormPage() {
         const [cats, bens, dps, aidRes] = await Promise.all([
           getActiveExpenseCategories(),
           getBeneficiaries(),
-          getDeliveryPersons(),
+          getMembers(),
           getWelfareAid({ page: 1, page_size: 2000, start_date: null, end_date: null, month: null, year: null }),
         ]);
         setCategories(cats);
@@ -85,7 +85,7 @@ export function FinanceAidFormPage() {
           setFormData(prev => (prev.category_id ? prev : { ...prev, category_id: cats[0].id }));
         }
         setBeneficiaries(bens);
-        setDeliveryPersons(dps);
+        setmembers(dps);
         setAllAidRecords(aidRes.data || []);
         const nextCode = await getNextBeneficiaryCode(new Date());
         setGeneratedBeneficiaryCode(nextCode);
@@ -127,25 +127,25 @@ export function FinanceAidFormPage() {
     return { approvedAid, totalApproved };
   }, [activeBeneficiary, allAidRecords]);
 
-  const filteredDeliveryPersons = useMemo(() => {
+  const filteredMembers = useMemo(() => {
     const q = deliverySearch.trim().toLowerCase();
-    if (!q) return deliveryPersons;
-    return deliveryPersons.filter(
+    if (!q) return members;
+    return members.filter(
       dp =>
-        dp.delivery_code.toLowerCase().includes(q) ||
+        dp.member_code.toLowerCase().includes(q) ||
         dp.name.toLowerCase().includes(q) ||
         dp.father_name.toLowerCase().includes(q) ||
         dp.mobile_number.toLowerCase().includes(q) ||
         (dp.role_designation || '').toLowerCase().includes(q)
     );
-  }, [deliveryPersons, deliverySearch]);
+  }, [members, deliverySearch]);
 
-  const selectedDeliveryPersons = useMemo(
-    () => deliveryPersons.filter(dp => selectedDeliveryIds.includes(dp.id)),
-    [deliveryPersons, selectedDeliveryIds]
+  const selectedMembers = useMemo(
+    () => members.filter(dp => selectedDeliveryIds.includes(dp.id)),
+    [members, selectedDeliveryIds]
   );
 
-  const toggleDeliveryPerson = (id: string) => {
+  const toggleMember = (id: string) => {
     setSelectedDeliveryIds(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]));
   };
 
@@ -249,8 +249,8 @@ export function FinanceAidFormPage() {
       }
 
       const deliverySummary =
-        selectedDeliveryPersons.length > 0
-          ? `Delivery Persons: ${selectedDeliveryPersons.map(dp => `${dp.name} (${dp.delivery_code})`).join(', ')}`
+        selectedMembers.length > 0
+          ? `Delivery Persons: ${selectedMembers.map(dp => `${dp.name} (${dp.member_code})`).join(', ')}`
           : '';
 
       const beneficiarySummary = resolvedBeneficiary
@@ -304,7 +304,7 @@ export function FinanceAidFormPage() {
       });
 
       if (createdAid?.id && selectedDeliveryIds.length > 0) {
-        await linkDeliveryPersonsToAid(createdAid.id, selectedDeliveryIds);
+        await linkMembersToAid(createdAid.id, selectedDeliveryIds);
       }
 
       navigate('/finance/aid');
@@ -485,17 +485,17 @@ export function FinanceAidFormPage() {
                 />
               </div>
 
-              {selectedDeliveryPersons.length > 0 && (
+              {selectedMembers.length > 0 && (
                 <div className="flex flex-wrap gap-2">
-                  {selectedDeliveryPersons.map(dp => (
+                  {selectedMembers.map(dp => (
                     <span
                       key={dp.id}
                       className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-primary-50 text-primary-800 border border-primary-200"
                     >
-                      {dp.delivery_code} — {dp.name}
+                      {dp.member_code} — {dp.name}
                       <button
                         type="button"
-                        onClick={() => toggleDeliveryPerson(dp.id)}
+                        onClick={() => toggleMember(dp.id)}
                         className="text-primary-700 hover:text-primary-900"
                         aria-label={`Remove ${dp.name}`}
                       >
@@ -507,10 +507,10 @@ export function FinanceAidFormPage() {
               )}
 
               <div className="max-h-44 overflow-y-auto border border-gray-200 rounded-lg divide-y divide-gray-100 bg-white">
-                {filteredDeliveryPersons.length === 0 ? (
+                {filteredMembers.length === 0 ? (
                   <div className="p-3 text-xs text-gray-500">No delivery persons found.</div>
                 ) : (
-                  filteredDeliveryPersons.map(dp => {
+                  filteredMembers.map(dp => {
                     const checked = selectedDeliveryIds.includes(dp.id);
                     return (
                       <label
@@ -521,12 +521,12 @@ export function FinanceAidFormPage() {
                           <input
                             type="checkbox"
                             checked={checked}
-                            onChange={() => toggleDeliveryPerson(dp.id)}
+                            onChange={() => toggleMember(dp.id)}
                             className="h-4 w-4 rounded border-gray-300"
                           />
                           <div>
                             <span className="font-medium text-gray-900">{dp.name}</span>
-                            <span className="text-xs text-gray-500 ml-2">({dp.delivery_code})</span>
+                            <span className="text-xs text-gray-500 ml-2">({dp.member_code})</span>
                             <div className="text-xs text-gray-500">
                               S/O {dp.father_name} • {dp.mobile_number}
                               {dp.role_designation ? ` • ${dp.role_designation}` : ''}
