@@ -6,7 +6,7 @@ import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Select } from '../../components/ui/Select';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
-import { STORAGE_BUCKETS } from '../../lib/supabase/client';
+import { supabase, STORAGE_BUCKETS } from '../../lib/supabase/client';
 import { buildStatementId } from '../../lib/utils/identifiers';
 import { StatementType } from '../../types';
 import { AlertCircle, CheckCircle } from 'lucide-react';
@@ -33,6 +33,7 @@ export function FinanceStatementFormPage() {
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string>('');
   const [previewId, setPreviewId] = useState<string>('STM-DEC-2026-01');
+  const [eligibleMonths, setEligibleMonths] = useState<Array<{ key: string; label: string; year: number; month: number; start: string; end: string }>>([]);
 
   const computeNextStatementNumber = async (
     periodStartStr: string,
@@ -97,6 +98,53 @@ export function FinanceStatementFormPage() {
     })();
     return () => { active = false; };
   }, [id]);
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const [donRes, aidRes, stmtRes] = await Promise.all([
+          supabase.from('donations').select('year, month').eq('status', 'approved').is('deleted_at', null),
+          supabase.from('welfare_aid').select('year, month').eq('status', 'approved').is('deleted_at', null),
+          supabase.from('statements').select('year, month, statement_type, status').eq('status', 'approved').is('deleted_at', null),
+        ]);
+        if (!active) return;
+
+        const approvedStmtKeys = new Set(
+          (stmtRes.data || [])
+            .filter((r: any) => r.statement_type === formData.statement_type)
+            .map((r: any) => `${r.year}-${String(r.month).padStart(2, '0')}`)
+        );
+
+        const monthMap = new Map<string, { key: string; label: string; year: number; month: number; start: string; end: string }>();
+        for (const r of [...(donRes.data || []), ...(aidRes.data || [])]) {
+          const y = Number(r.year);
+          const m = Number(r.month);
+          if (!y || !m || m < 1 || m > 12) continue;
+          const key = `${y}-${String(m).padStart(2, '0')}`;
+          if (approvedStmtKeys.has(key)) continue;
+          const start = `${y}-${String(m).padStart(2, '0')}-01`;
+          const lastDay = new Date(y, m, 0).getDate();
+          const end = `${y}-${String(m).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+          monthMap.set(key, { key, label: `${MONTH_ABBR[m - 1]} ${y}`, year: y, month: m, start, end });
+        }
+
+        const list = Array.from(monthMap.values()).sort((a, b) => b.key.localeCompare(a.key));
+        setEligibleMonths(list);
+
+        if (!isEdit && list.length > 0) {
+          const cur = formData.period_start ? formData.period_start.slice(0, 7) : '';
+          if (!list.some(item => item.key === cur)) {
+            setFormData(prev => ({ ...prev, period_start: list[0].start, period_end: list[0].end }));
+          }
+        }
+      } catch (err) {
+        console.error('Failed to load eligible statement months:', err);
+      }
+    })();
+    return () => { active = false; };
+  }, [formData.statement_type, isEdit]);
+
 
   const handleFileChange = (selected: File | null) => {
     setFile(selected);
@@ -181,9 +229,9 @@ export function FinanceStatementFormPage() {
       } as never);
 
       navigate('/finance/statements');
-    } catch (err: unknown) {
+    } catch (err: any) {
       console.error('Failed to upload statement:', err);
-      const msg = err instanceof Error ? err.message : 'Failed to upload statement.';
+      const msg = err?.message || err?.details || err?.hint || (err instanceof Error ? err.message : 'Failed to upload statement.');
       alert(msg);
     } finally {
       setLoading(false);
