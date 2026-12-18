@@ -1,7 +1,7 @@
-import { NotificationBell } from '../ui/NotificationBell';
 ﻿import React, { ReactNode } from 'react';
 import { Link, useLocation, Outlet } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { supabase } from '../../lib/supabase/client';
 import { Button } from '../ui/Button';
 import { cn, getInitials } from '../../lib/utils/helpers';
 import {
@@ -17,10 +17,10 @@ import {
   DollarSign,
   FileText,
   ClipboardList,
-  Truck,
   Activity,
   Trash2,
   BarChart2,
+  Bell,
 } from 'lucide-react';
 
 interface LayoutProps {
@@ -29,11 +29,58 @@ interface LayoutProps {
   title: string;
 }
 
+interface NotificationItem {
+  id: string;
+  title?: string;
+  message?: string;
+  created_at?: string;
+  is_read?: boolean;
+}
+
 export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
-  const { profile, signOut, isAdmin, isFinance, isPresident } = useAuth();
+  const { profile, user, signOut, isAdmin, isFinance, isPresident } = useAuth();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
   const [userMenuOpen, setUserMenuOpen] = React.useState(false);
+  const [notifOpen, setNotifOpen] = React.useState(false);
+  const [notifications, setNotifications] = React.useState<NotificationItem[]>([]);
+
+  const loadNotifications = React.useCallback(async () => {
+    if (!user?.id) return;
+    try {
+      const { data, error } = await supabase
+        .from('notifications')
+        .select('id,title,message,created_at,is_read')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(10);
+      if (!error && Array.isArray(data)) {
+        setNotifications(data);
+      }
+    } catch {
+      setNotifications([]);
+    }
+  }, [user?.id]);
+
+  React.useEffect(() => {
+    loadNotifications();
+  }, [loadNotifications]);
+
+  const unreadCount = notifications.filter(n => !n.is_read).length;
+
+  const markAllRead = async () => {
+    if (!user?.id || unreadCount === 0) return;
+    try {
+      await supabase
+        .from('notifications')
+        .update({ is_read: true })
+        .eq('user_id', user.id)
+        .eq('is_read', false);
+      setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
+    } catch {
+      // ignore if table/policy not active yet
+    }
+  };
 
   const hasAccess = profile && allowedRoles.includes(profile.role);
 
@@ -46,7 +93,7 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
           <p className="mt-2 text-gray-600">
             You don't have permission to access this area. Please contact your administrator.
           </p>
-        <Button variant="outline" onClick={signOut} className="mt-6">
+          <Button variant="outline" onClick={signOut} className="mt-6">
             Sign Out
           </Button>
         </div>
@@ -61,10 +108,7 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
       items.push(
         { label: 'Dashboard', href: '/admin/dashboard', icon: <LayoutDashboard className="h-5 w-5" />, roles: ['admin'] },
         { label: 'User Management', href: '/admin/users', icon: <Users className="h-5 w-5" />, roles: ['admin'] },
-        { label: 'Donations', href: '/admin/donations', icon: <DollarSign className="h-5 w-5" />, roles: ['admin'] },
-        { label: 'Welfare Aid', href: '/admin/welfare-aid', icon: <FileText className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Categories', href: '/admin/categories', icon: <ClipboardList className="h-5 w-5" />, roles: ['admin'] },
-        { label: 'Members', href: '/admin/delivery-persons', icon: <Truck className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Settings', href: '/admin/settings', icon: <Settings className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Audit Logs', href: '/admin/audit', icon: <Activity className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Deletion Logs', href: '/admin/deletions', icon: <Trash2 className="h-5 w-5" />, roles: ['admin'] },
@@ -183,12 +227,57 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
               <h1 className="text-lg font-semibold text-gray-900">{title}</h1>
             </div>
 
-            <div className="flex items-center gap-4">
-              <NotificationBell />
+            <div className="flex items-center gap-3">
+              {/* Notifications bell */}
+              <div className="relative">
+                <button
+                  type="button"
+                  className="relative p-2 rounded-lg text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+                  onClick={() => { setNotifOpen(!notifOpen); setUserMenuOpen(false); loadNotifications(); }}
+                  aria-label="Notifications"
+                >
+                  <Bell className="h-5 w-5" />
+                  {unreadCount > 0 && (
+                    <span className="absolute top-1 right-1 h-4 min-w-4 px-1 rounded-full bg-red-600 text-white text-[10px] font-semibold flex items-center justify-center">
+                      {unreadCount > 9 ? '9+' : unreadCount}
+                    </span>
+                  )}
+                </button>
+
+                {notifOpen && (
+                  <>
+                    <div className="fixed inset-0 z-40" onClick={() => setNotifOpen(false)} aria-hidden="true" />
+                    <div className="absolute right-0 mt-2 w-80 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50">
+                      <div className="flex items-center justify-between px-4 pb-2 border-b border-gray-100">
+                        <span className="text-sm font-semibold text-gray-900">Notifications</span>
+                        {unreadCount > 0 && (
+                          <button type="button" onClick={markAllRead} className="text-xs text-primary-600 hover:underline">
+                            Mark all read
+                          </button>
+                        )}
+                      </div>
+                      <div className="max-h-72 overflow-y-auto divide-y divide-gray-100">
+                        {notifications.length === 0 ? (
+                          <p className="px-4 py-6 text-xs text-gray-500 text-center">No notifications yet.</p>
+                        ) : (
+                          notifications.map(n => (
+                            <div key={n.id} className={cn('px-4 py-2.5 text-xs', !n.is_read && 'bg-primary-50/40')}>
+                              <p className="font-medium text-gray-900">{n.title || 'Update'}</p>
+                              {n.message && <p className="text-gray-600 mt-0.5">{n.message}</p>}
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              {/* User menu */}
               <div className="relative">
                 <button
                   className="flex items-center gap-2 p-2 rounded-lg hover:bg-gray-100"
-                  onClick={() => setUserMenuOpen(!userMenuOpen)}
+                  onClick={() => { setUserMenuOpen(!userMenuOpen); setNotifOpen(false); }}
                   aria-expanded={userMenuOpen}
                   aria-haspopup="true"
                 >
@@ -238,10 +327,10 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
   );
 }
 
-export function RoleOutlet({ allowedRoles, title }: { allowedRoles: ('admin'|'finance'|'president')[]; title: string }) {
+export function RoleOutlet({ allowedRoles, title, children }: { allowedRoles: ('admin'|'finance'|'president')[]; title: string; children?: React.ReactNode }) {
   return (
     <RoleLayout allowedRoles={allowedRoles} title={title}>
-      <Outlet />
+      {children ?? <Outlet />}
     </RoleLayout>
   );
 }

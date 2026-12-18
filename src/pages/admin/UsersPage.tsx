@@ -1,303 +1,233 @@
-﻿import { Select } from "../../components/ui/Select";
-import { cn } from "../../lib/utils/helpers";;
-import React, { useState, useEffect } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { getAllProfiles, createProfile, updateProfile } from '../../lib/supabase/queries';
+import type { Profile, UserRole, AccountStatus } from '../../types';
+import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
-import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
-import { Badge } from '../../components/ui/Badge';
-import { formatDate, formatNumber } from "../../lib/utils/helpers";;
-import { Plus, Edit, User, Shield, XCircle, CheckCircle } from 'lucide-react';
-import { Profile } from '../../types';
+import { RoleBadge } from '../../components/ui/Badge';
+import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
+import { isValidMobile } from '../../lib/utils/helpers';
+import { UserPlus, ShieldCheck, Ban, CheckCircle2 } from 'lucide-react';
 
 export function AdminUsersPage() {
-  const getLastActivity = (u: { last_seen_at?: string | null; last_login_at?: string | null; updated_at?: string | null; created_at?: string | null }) => u.last_seen_at || u.last_login_at || u.updated_at || u.created_at || null;
-  const [users, setUsers] = useState<Profile[]>([]);
+  const [profiles, setProfiles] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showCreateModal, setShowCreateModal] = useState(false);
-  const [editingUser, setEditingUser] = useState<Profile | null>(null);
-  const [formData, setFormData] = useState({
-    email: '',
-    full_name: '',
-    mobile: '',
-    role: 'finance' as 'admin' | 'finance' | 'president',
-    position: '',
-    status: 'active' as 'active' | 'disabled',
-  });
-  const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
 
-  useEffect(() => {
-    const fetchUsers = async () => {
-      setLoading(true);
-      try {
-        const data = await getAllProfiles();
-        setUsers(data);
-      } catch (err) {
-        console.error('Failed to fetch users:', err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchUsers();
-  }, []);
+  const [authUserId, setAuthUserId] = useState('');
+  const [email, setEmail] = useState('');
+  const [fullName, setFullName] = useState('');
+  const [position, setPosition] = useState('');
+  const [mobile, setMobile] = useState('');
+  const [role, setRole] = useState<UserRole>('finance');
+  const [status, setStatus] = useState<AccountStatus>('active');
 
-  const validateForm = (): boolean => {
-    const newErrors: Record<string, string> = {};
-
-    if (!formData.email.trim()) newErrors.email = 'Email is required';
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) newErrors.email = 'Please enter a valid email address';
-
-    if (!formData.full_name.trim()) newErrors.full_name = 'Full name is required';
-
-    if (!formData.mobile.trim()) newErrors.mobile = 'Mobile number is required';
-    else if (!/^03\d{2}-\d{7}$/.test(formData.mobile)) newErrors.mobile = 'Format: 03XX-XXXXXXX (e.g., 0300-1234567)';
-
-
-    if (!['admin', 'finance', 'president'].includes(formData.role)) newErrors.role = 'Role must be admin, finance, or president';
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+  const loadUsers = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const data = await getAllProfiles();
+      setProfiles(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load users.');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleSave = async () => {
-    if (!validateForm()) return;
+  useEffect(() => {
+    loadUsers();
+  }, []);
+
+  const handleCreateProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setSuccess('');
+
+    if (!authUserId.trim()) {
+      setError('Supabase Auth User UID is required.');
+      return;
+    }
+    if (!email.trim() || !fullName.trim()) {
+      setError('Email and full name are required.');
+      return;
+    }
+    if (!isValidMobile(mobile.trim())) {
+      setError('Mobile must match format 0300-0000000.');
+      return;
+    }
 
     setSubmitting(true);
     try {
-      const profile: Omit<Profile, 'created_at' | 'updated_at' | 'last_login_at'> = {
-        id: editingUser?.id || crypto.randomUUID(),
-        email: formData.email,
-        full_name: formData.full_name,
-        mobile: formData.mobile,
-        role: formData.role,
-        position: formData.position || null,
-        avatar_url: editingUser?.avatar_url || null,
-        status: formData.status,
-      };
-
-      if (editingUser) {
-        await updateProfile(editingUser.id, profile);
-      } else {
-        // Note: In production, would create user in Supabase Auth first
-        await createProfile(profile);
-        alert('User created in database. Remember to create the auth user in Supabase Dashboard.');
-      }
-
-      setShowCreateModal(false);
-      setEditingUser(null);
-      setFormData({
-        email: '',
-        full_name: '',
-        mobile: '',
-        role: 'finance',
-        position: '',
-        status: 'active',
+      await createProfile({
+        id: authUserId.trim(),
+        email: email.trim().toLowerCase(),
+        full_name: fullName.trim(),
+        position: position.trim() || null,
+        avatar_url: null,
+        mobile: mobile.trim(),
+        role,
+        status,
       });
-      // Refresh users
-      const data = await getAllProfiles();
-      setUsers(data);
+      setAuthUserId('');
+      setEmail('');
+      setFullName('');
+      setPosition('');
+      setMobile('');
+      setRole('finance');
+      setStatus('active');
+      setSuccess('User profile created and linked to Auth UID.');
+      await loadUsers();
     } catch (err) {
-      console.error('Failed to save user:', err);
-      alert('Failed to save user. Please try again.');
+      setError(err instanceof Error ? err.message : 'Failed to create user profile.');
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleEdit = (user: Profile) => {
-    setEditingUser(user);
-    setFormData({
-      email: user.email,
-      full_name: user.full_name,
-      mobile: user.mobile,
-      role: user.role,
-      position: user.position || '',
-      status: user.status,
-    });
-    setShowCreateModal(true);
-  };
-
-  const handleNew = () => {
-    setEditingUser(null);
-    setFormData({
-      email: '',
-      full_name: '',
-      mobile: '',
-      role: 'finance',
-      position: '',
-      status: 'active',
-    });
-    setShowCreateModal(true);
-  };
-
-  const handleDeactivate = async (user: Profile) => {
-    if (!confirm(`Are you sure you want to ${user.status === 'active' ? 'deactivate' : 'activate'} ${user.full_name}?`)) return;
+  const handleToggleStatus = async (user: Profile) => {
+    setError('');
+    setSuccess('');
+    const nextStatus: AccountStatus = user.status === 'active' ? 'disabled' : 'active';
     try {
-      await updateProfile(user?.id || '', { status: user.status === 'active' ? 'disabled' : 'active' });
-      const data = await getAllProfiles();
-      setUsers(data);
+      await updateProfile(user.id, { status: nextStatus });
+      setSuccess(`Updated ${user.email} status to ${nextStatus}.`);
+      await loadUsers();
     } catch (err) {
-      console.error('Failed to update user status:', err);
-      alert('Failed to update user status.');
+      setError(err instanceof Error ? err.message : 'Failed to update status.');
+    }
+  };
+
+  const handleRoleChange = async (user: Profile, nextRole: UserRole) => {
+    setError('');
+    setSuccess('');
+    try {
+      await updateProfile(user.id, { role: nextRole });
+      setSuccess(`Updated ${user.email} role to ${nextRole}.`);
+      await loadUsers();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update role.');
     }
   };
 
   if (loading) {
-    return <div className="py-12 text-center">Loading users...</div>;
+    return <LoadingSpinner message="Loading user profiles..." />;
   }
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">User Management</h1>
-          <p className="text-gray-600">Create and manage Finance & President accounts</p>
+          <p className="text-sm text-gray-500">Assign roles, and manage account status.</p>
         </div>
-        <Button onClick={handleNew}>
-          <Plus className="h-4 w-4 mr-2" /> Create New User
-        </Button>
+        <span className="px-2.5 py-1 rounded bg-primary-50 text-primary-700 text-xs font-medium">{profiles.length} Users</span>
       </div>
+
+      {error && <div className="p-3 rounded-lg bg-red-50 text-red-700 text-sm border border-red-200">{error}</div>}
+      {success && <div className="p-3 rounded-lg bg-green-50 text-green-700 text-sm border border-green-200">{success}</div>}
 
       <Card>
         <CardHeader>
-          <CardTitle>Registered Users ({formatNumber(users.length)})</CardTitle>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <UserPlus className="h-4 w-4" />
+            Map Auth User to Profile
+          </CardTitle>
         </CardHeader>
         <CardContent>
-          {users.length === 0 ? (
-            <p className="text-gray-500">No users found.</p>
-          ) : (
-            <div className="table-container">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Name</th>
-                    <th>Email</th>
-                    <th>Role</th>
-                    <th>Account Status</th>
-                    <th>Created Date</th>
-                    <th>Last Activity</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {users.map((user) => (
-                    <tr key={user?.id || ''}>
-                      <td className="font-medium text-gray-900">{user.full_name}</td>
-                      <td className="text-sm text-gray-500 truncate">{user.email}</td>
-                      <td>
-                        <span className={cn('px-2 py-1 rounded text-xs font-medium', cn(
-                          user.role === 'admin' && 'bg-purple-100 text-purple-800',
-                          user.role === 'finance' && 'bg-blue-100 text-blue-800',
-                          user.role === 'president' && 'bg-green-100 text-green-800'
-                        ))}>
-                          {user.role === 'admin' ? 'Administrator' :
-                           user.role === 'finance' ? 'Finance Secretary' :
-                           'President'}
-                        </span>
-                      </td>
-                      <td>
-                        <span className={cn('px-2 py-1 rounded text-xs', user.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800')}>
-                          {user.status === 'active' ? 'Active' : 'Disabled'}
-                        </span>
-                      </td>
-                      <td className="text-sm text-gray-500">{user.created_at ? formatDate(user.created_at) : '-'}</td>
-                      <td className="text-sm text-gray-500">{getLastActivity(user) ? formatDate(getLastActivity(user) as string) : 'Never'}</td>
-                      <td>
-                        <div className="flex items-center gap-1">
-                          <Button variant="outline" size="sm" onClick={() => handleEdit(user)}>
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant={user.status === 'active'  ? 'outline' : 'primary'}
-                            size="sm"
-                            className={user.status === 'active' ? 'text-red-600 hover:bg-red-50' : 'text-green-600 hover:bg-green-50'}
-                            onClick={() => handleDeactivate(user)}
-                          >
-                            {user.status === 'active' ? <XCircle className="h-4 w-4" /> : <CheckCircle className="h-4 w-4" />}
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          <form onSubmit={handleCreateProfile} className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <Input label="Supabase Auth User UID" placeholder="UUID from Auth Users" value={authUserId} onChange={(e) => setAuthUserId(e.target.value)} />
+            <Input label="Email" type="email" placeholder="officer@dasteumeed.org" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <Input label="Full Name" placeholder="Full Name" value={fullName} onChange={(e) => setFullName(e.target.value)} />
+            <Input label="Designation (Optional)" placeholder="Finance Secretary" value={position} onChange={(e) => setPosition(e.target.value)} />
+            <Input label="Mobile (0300-0000000)" placeholder="0300-0000000" value={mobile} onChange={(e) => setMobile(e.target.value)} />
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Role</label>
+              <select value={role} onChange={(e) => setRole(e.target.value as UserRole)} className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm">
+                <option value="finance">Finance</option>
+                <option value="president">President</option>
+                <option value="admin">Admin</option>
+              </select>
             </div>
-          )}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
+              <select value={status} onChange={(e) => setStatus(e.target.value as AccountStatus)} className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm">
+                <option value="active">Active</option>
+                <option value="disabled">Disabled</option>
+              </select>
+            </div>
+            <div className="flex items-end">
+              <Button type="submit" disabled={submitting} className="w-full">
+                {submitting ? 'Saving...' : 'Save Profile'}
+              </Button>
+            </div>
+          </form>
         </CardContent>
       </Card>
 
-      {/* Create/Edit Modal */}
-      {(showCreateModal || editingUser) && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center">
-          <div className="bg-white p-6 rounded-xl max-w-lg w-full mx-4 border border-gray-200 max-h-[90vh] overflow-y-auto">
-            <h3 className="text-xl font-bold text-gray-900 mb-6">
-              {editingUser ? 'Edit User' : 'Create New User'}
-            </h3>
-            <form onSubmit={(e: React.FormEvent) => { e.preventDefault(); handleSave(); }} className="space-y-4">
-              <Input
-                label="Email Address"
-                type="email"
-                required
-                value={formData.email}
-                onChange={e => setFormData({ ...formData, email: e.target.value })}
-                error={errors.email}
-                disabled={!!editingUser} // Can't change email after creation
-              />
-              <Input
-                label="Full Name"
-                required
-                value={formData.full_name}
-                onChange={e => setFormData({ ...formData, full_name: e.target.value })}
-                error={errors.full_name}
-              />
-              <Input
-                label="Mobile Number"
-                type="tel"
-                required
-                value={formData.mobile}
-                onChange={e => setFormData({ ...formData, mobile: e.target.value })}
-                error={errors.mobile}
-                placeholder="03XX-XXXXXXX"
-              />
-              <Select
-                label="Role"
-                required
-                options={[
-                  { value: 'admin', label: 'Administrator' },
-                  { value: 'finance', label: 'Finance Secretary' },
-                  { value: 'president', label: 'President' },
-                ]}
-                value={formData.role}
-                onChange={e => setFormData({ ...formData, role: e.target.value as 'admin' | 'finance' | 'president' })}
-              />
-              <Input
-                label="Position / Title"
-                value={formData.position}
-                onChange={e => setFormData({ ...formData, position: e.target.value })}
-                placeholder="e.g., Finance Officer, President"
-              />
-              <Select
-                label="Status"
-                options={[
-                  { value: 'active', label: 'Active' },
-                  { value: 'disabled', label: 'Disabled' },
-                ]}
-                value={formData.status}
-                onChange={e => setFormData({ ...formData, status: e.target.value as 'active' | 'disabled' })}
-              />
-              <div className="flex justify-end gap-2 pt-4">
-                <Button type="button" variant="outline" onClick={() => { setShowCreateModal(false); setEditingUser(null); }}>Cancel</Button>
-                <Button type="submit" loading={submitting} disabled={submitting}>
-                  {editingUser ? 'Save Changes' : 'Create Account'}
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <ShieldCheck className="h-4 w-4" />
+            Registered Profiles
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-gray-200 text-sm">
+            <thead>
+              <tr className="text-left text-gray-500">
+                <th className="py-2 pr-4">Name / Email</th>
+                <th className="py-2 pr-4">Mobile</th>
+                <th className="py-2 pr-4">Role</th>
+                <th className="py-2 pr-4">Status</th>
+                <th className="py-2 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {profiles.map((p) => (
+                <tr key={p.id}>
+                  <td className="py-3 pr-4">
+                    <div className="font-medium text-gray-900">{p.full_name}</div>
+                    <div className="text-xs text-gray-500">{p.email}</div>
+                  </td>
+                  <td className="py-3 pr-4">
+                    <div className="text-xs text-gray-500">{p.mobile}</div>
+                  </td>
+                  <td className="py-3 pr-4">
+                    <select
+                      aria-label={`Role for ${p.email}`}
+                      value={p.role}
+                      onChange={(e) => handleRoleChange(p, e.target.value as UserRole)}
+                      className="rounded border border-gray-300 px-2 py-1 text-xs"
+                    >
+                      <option value="finance">finance</option>
+                      <option value="president">president</option>
+                      <option value="admin">admin</option>
+                    </select>
+                    <div className="mt-1"><RoleBadge role={p.role} /></div>
+                  </td>
+                  <td className="py-3 pr-4">
+                    <span className={`px-2 py-0.5 rounded text-xs font-medium ${p.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                      {p.status}
+                    </span>
+                  </td>
+                  <td className="py-3 text-right">
+                    <Button variant="outline" size="sm" onClick={() => handleToggleStatus(p)}>
+                      {p.status === 'active' ? (
+                        <span className="inline-flex items-center gap-1 text-red-600"><Ban className="h-3.5 w-3.5" /> Disable</span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-green-700"><CheckCircle2 className="h-3.5 w-3.5" /> Enable</span>
+                      )}
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </CardContent>
+      </Card>
     </div>
   );
 }
-

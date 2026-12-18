@@ -1,233 +1,233 @@
-﻿import { Select } from "../../components/ui/Select";
-import { updateProfile } from "../../lib/supabase/queries";
-import React, { useState, useEffect } from 'react';
-import { getAllProfiles, getFinancialSummary } from '../../lib/supabase/queries';
+﻿import { useEffect, useState } from 'react';
+import { getAllProfiles, createProfile, updateProfile } from '../../lib/supabase/queries';
+import type { Profile, UserRole, AccountStatus } from '../../types';
+import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
-import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
-import { Badge } from '../../components/ui/Badge';
-import { formatCurrency, formatNumber, getCurrentMonthYear, isStaff, getRoleBadgeClass, cn } from "../../lib/utils/helpers";
-import { ROLE_LABELS } from "../../types";;
-import { User } from 'lucide-react';
-import { Profile } from '../../types';
+import { RoleBadge } from '../../components/ui/Badge';
+import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
+import { isValidMobile } from '../../lib/utils/helpers';
+import { UserPlus, ShieldCheck, Ban, CheckCircle2 } from 'lucide-react';
 
 export function AdminUsersPage() {
-  const getLastActivity = (u: { last_seen_at?: string | null; last_login_at?: string | null; updated_at?: string | null; created_at?: string | null }) => u.last_seen_at || u.last_login_at || u.updated_at || u.created_at || null;
-  const [users, setUsers] = useState<Profile[]>([]);
+  const [profiles, setProfiles] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
-  const [newUser, setNewUser] = useState({
-    email: '',
-    full_name: '',
-    mobile: '',
-    role: 'finance' as 'admin' | 'finance' | 'president',
-    position: '',
-    status: 'active' as 'active' | 'disabled',
-  });
-  const [editing, setEditing] = useState<Profile | null>(null);
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState<{ userId: string } | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
 
-  useEffect(() => {
-    const fetchUsers = async () => {
-      setLoading(true);
-      try {
-        const data = await getAllProfiles();
-        setUsers(data);
-      } catch (err) {
-        console.error('Failed to fetch users:', err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchUsers();
-  }, []);
+  const [authUserId, setAuthUserId] = useState('');
+  const [email, setEmail] = useState('');
+  const [fullName, setFullName] = useState('');
+  const [position, setPosition] = useState('');
+  const [mobile, setMobile] = useState('');
+  const [role, setRole] = useState<UserRole>('finance');
+  const [status, setStatus] = useState<AccountStatus>('active');
 
-  const validateForm = (): boolean => {
-    const newErrors: Record<string, string> = {};
-    if (!newUser.email.trim()) newErrors.email = 'Email is required';
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newUser.email)) newErrors.email = 'Please enter a valid email';
-    if (!newUser.full_name.trim()) newErrors.full_name = 'Full name is required';
-    if (!newUser.mobile.trim()) newErrors.mobile = 'Mobile number is required';
-    else if (!/^03\d{2}-\d{7}$/.test(newUser.mobile)) newErrors.mobile = 'Format: 03XX-XXXXXXX';
-    if (!['admin', 'finance', 'president'].includes(newUser.role)) newErrors.role = 'Role must be admin, finance, or president';
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const handleSave = async () => {
-    if (!validateForm() || !isStaff(editing?.role)) return;
-    setErrors({ submit: '' });
+  const loadUsers = async () => {
+    setLoading(true);
+    setError('');
     try {
-      const profile: Omit<Profile, 'created_at' | 'updated_at' | 'last_login_at'> = {
-        id: editing?.id || crypto.randomUUID(),
-        email: newUser.email,
-        full_name: newUser.full_name,
-        mobile: newUser.mobile,
-        role: newUser.role,
-        position: newUser.position || null,
-        avatar_url: editing?.avatar_url || null,
-        status: newUser.status,
-      };
-      if (editing) {
-        await updateProfile(editing.id, profile);
-      } else {
-        // Note: createProfile would need a new function - simplified for now
-        alert('User creation via this form limited. Use Supabase Dashboard for new users.');
-      }
-      setNewUser({
-        email: '',
-        full_name: '',
-        mobile: '',
-        role: 'finance',
-        position: '',
-        status: 'active',
-      });
+      const data = await getAllProfiles();
+      setProfiles(data);
     } catch (err) {
-      console.error('Failed to save user:', err);
-      alert('Failed to save user. Please try again.');
+      setError(err instanceof Error ? err.message : 'Failed to load users.');
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleDelete = async (userId: string) => {
-    if (!confirm('Are you sure you want to delete this user? This action cannot be undone.')) return;
-    setShowDeleteConfirm(null);
-    // Note: deletion is tracked in deletion_logs table
-    alert('User soft-deactivated. Full deletion tracked in audit logs.');
+  useEffect(() => {
+    loadUsers();
+  }, []);
+
+  const handleCreateProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setSuccess('');
+
+    if (!authUserId.trim()) {
+      setError('Supabase Auth User UID is required.');
+      return;
+    }
+    if (!email.trim() || !fullName.trim()) {
+      setError('Email and full name are required.');
+      return;
+    }
+    if (!isValidMobile(mobile.trim())) {
+      setError('Mobile must match format 0300-0000000.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await createProfile({
+        id: authUserId.trim(),
+        email: email.trim().toLowerCase(),
+        full_name: fullName.trim(),
+        position: position.trim() || null,
+        avatar_url: null,
+        mobile: mobile.trim(),
+        role,
+        status,
+      });
+      setAuthUserId('');
+      setEmail('');
+      setFullName('');
+      setPosition('');
+      setMobile('');
+      setRole('finance');
+      setStatus('active');
+      setSuccess('User profile created and linked to Auth UID.');
+      await loadUsers();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to create user profile.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleToggleStatus = async (user: Profile) => {
+    setError('');
+    setSuccess('');
+    const nextStatus: AccountStatus = user.status === 'active' ? 'disabled' : 'active';
+    try {
+      await updateProfile(user.id, { status: nextStatus });
+      setSuccess(`Updated ${user.email} status to ${nextStatus}.`);
+      await loadUsers();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update status.');
+    }
+  };
+
+  const handleRoleChange = async (user: Profile, nextRole: UserRole) => {
+    setError('');
+    setSuccess('');
+    try {
+      await updateProfile(user.id, { role: nextRole });
+      setSuccess(`Updated ${user.email} role to ${nextRole}.`);
+      await loadUsers();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update role.');
+    }
   };
 
   if (loading) {
-    return <div className="py-12 text-center">Loading users...</div>;
+    return <LoadingSpinner message="Loading user profiles..." />;
   }
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900">User Management</h1>
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">User Management</h1>
+          <p className="text-sm text-gray-500">Assign roles, and manage account status.</p>
+        </div>
+        <span className="px-2.5 py-1 rounded bg-primary-50 text-primary-700 text-xs font-medium">{profiles.length} Users</span>
+      </div>
 
-      {/* Add New User */}
-      <Card className="mb-6">
+      {error && <div className="p-3 rounded-lg bg-red-50 text-red-700 text-sm border border-red-200">{error}</div>}
+      {success && <div className="p-3 rounded-lg bg-green-50 text-green-700 text-sm border border-green-200">{success}</div>}
+
+      <Card>
         <CardHeader>
-          <CardTitle>Create New Account</CardTitle>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <UserPlus className="h-4 w-4" />
+            Map Auth User to Profile
+          </CardTitle>
         </CardHeader>
         <CardContent>
-          <form onSubmit={(e: React.FormEvent) => { e.preventDefault(); handleSave(); }} className="space-y-4">
-            <Input
-              label="Email Address"
-              type="email"
-              required
-              value={newUser.email}
-              onChange={e => setNewUser({ ...newUser, email: e.target.value })}
-              error={errors.email}
-            />
-            <Input
-              label="Full Name"
-              required
-              value={newUser.full_name}
-              onChange={e => setNewUser({ ...newUser, full_name: e.target.value })}
-              error={errors.full_name}
-            />
-            <Input
-              label="Mobile Number"
-              type="tel"
-              required
-              value={newUser.mobile}
-              onChange={e => setNewUser({ ...newUser, mobile: e.target.value })}
-              error={errors.mobile}
-              placeholder="03XX-XXXXXXX"
-            />
-            <Select
-              label="Role"
-              required
-              options={[
-                { value: 'admin', label: 'Administrator' },
-                { value: 'finance', label: 'Finance Officer' },
-                { value: 'president', label: 'President' },
-              ]}
-              value={newUser.role}
-              onChange={e => setNewUser({ ...newUser, role: e.target.value as 'admin' | 'finance' | 'president' })}
-            />
-            <Input
-              label="Position / Title"
-              value={newUser.position}
-              onChange={e => setNewUser({ ...newUser, position: e.target.value })}
-            />
-            <Select
-              label="Status"
-              options={[
-                { value: 'active', label: 'Active' },
-                { value: 'disabled', label: 'Disabled' },
-              ]}
-              value={newUser.status}
-              onChange={e => setNewUser({ ...newUser, status: e.target.value as 'active' | 'disabled' })}
-            />
-            <div className="flex justify-end gap-2 pt-4">
-              <Button type="submit" loading={true}>Save Account</Button>
+          <form onSubmit={handleCreateProfile} className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <Input label="Supabase Auth User UID" placeholder="UUID from Auth Users" value={authUserId} onChange={(e) => setAuthUserId(e.target.value)} />
+            <Input label="Email" type="email" placeholder="officer@dasteumeed.org" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <Input label="Full Name" placeholder="Full Name" value={fullName} onChange={(e) => setFullName(e.target.value)} />
+            <Input label="Designation (Optional)" placeholder="Finance Secretary" value={position} onChange={(e) => setPosition(e.target.value)} />
+            <Input label="Mobile (0300-0000000)" placeholder="0300-0000000" value={mobile} onChange={(e) => setMobile(e.target.value)} />
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Role</label>
+              <select value={role} onChange={(e) => setRole(e.target.value as UserRole)} className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm">
+                <option value="finance">Finance</option>
+                <option value="president">President</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
+              <select value={status} onChange={(e) => setStatus(e.target.value as AccountStatus)} className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm">
+                <option value="active">Active</option>
+                <option value="disabled">Disabled</option>
+              </select>
+            </div>
+            <div className="flex items-end">
+              <Button type="submit" disabled={submitting} className="w-full">
+                {submitting ? 'Saving...' : 'Save Profile'}
+              </Button>
             </div>
           </form>
         </CardContent>
       </Card>
 
-      {/* Users Table */}
       <Card>
         <CardHeader>
-          <CardTitle>Registered Users</CardTitle>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <ShieldCheck className="h-4 w-4" />
+            Registered Profiles
+          </CardTitle>
         </CardHeader>
-        <CardContent>
-          {users.length === 0 ? (
-            <p className="text-gray-500">No users found.</p>
-          ) : (
-            <div className="table-container">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Name</th>
-                    <th>Email</th>
-                    <th>Role</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {users.map((user) => (
-                    <tr key={user?.id || ''}>
-                      <td className="font-medium text-gray-900">{user.full_name}</td>
-                      <td className="text-sm text-gray-500 truncate">{user.email}</td>
-                      <td>
-                        <span className={cn('px-2 py-1 rounded text-xs font-medium', cn(getRoleBadgeClass(user.role)))}>
-                          {ROLE_LABELS[user.role]}
-                        </span>
-                      </td>
-                      <td>
-                        <span className={cn('px-2 py-1 rounded text-xs', user.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800')}>
-                          {user.status === 'active' ? 'Active' : 'Disabled'}
-                        </span>
-                      </td>
-                      <td>
-                        <Button variant="outline" size="sm">Edit</Button>
-                        <Button variant="danger" size="sm" onClick={() => setShowDeleteConfirm({ userId: user?.id || '' })}>Delete</Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+        <CardContent className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-gray-200 text-sm">
+            <thead>
+              <tr className="text-left text-gray-500">
+                <th className="py-2 pr-4">Name / Email</th>
+                <th className="py-2 pr-4">Mobile</th>
+                <th className="py-2 pr-4">Role</th>
+                <th className="py-2 pr-4">Status</th>
+                <th className="py-2 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {profiles.map((p) => (
+                <tr key={p.id}>
+                  <td className="py-3 pr-4">
+                    <div className="font-medium text-gray-900">{p.full_name}</div>
+                    <div className="text-xs text-gray-500">{p.email}</div>
+                  </td>
+                  <td className="py-3 pr-4">
+                    <div className="text-xs text-gray-500">{p.mobile}</div>
+                  </td>
+                  <td className="py-3 pr-4">
+                    <select
+                      aria-label={`Role for ${p.email}`}
+                      value={p.role}
+                      onChange={(e) => handleRoleChange(p, e.target.value as UserRole)}
+                      className="rounded border border-gray-300 px-2 py-1 text-xs"
+                    >
+                      <option value="finance">finance</option>
+                      <option value="president">president</option>
+                      <option value="admin">admin</option>
+                    </select>
+                    <div className="mt-1"><RoleBadge role={p.role} /></div>
+                  </td>
+                  <td className="py-3 pr-4">
+                    <span className={`px-2 py-0.5 rounded text-xs font-medium ${p.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                      {p.status}
+                    </span>
+                  </td>
+                  <td className="py-3 text-right">
+                    <Button variant="outline" size="sm" onClick={() => handleToggleStatus(p)}>
+                      {p.status === 'active' ? (
+                        <span className="inline-flex items-center gap-1 text-red-600"><Ban className="h-3.5 w-3.5" /> Disable</span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-green-700"><CheckCircle2 className="h-3.5 w-3.5" /> Enable</span>
+                      )}
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </CardContent>
       </Card>
-
-      {/* Delete Confirmation */}
-      {showDeleteConfirm && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center">
-          <div className="bg-white p-8 rounded-xl max-w-sm w-full border border-gray-200">
-            <h3 className="text-xl font-bold text-gray-900 mb-4">Confirm Deletion</h3>
-            <p className="text-gray-600 mb-6">Are you sure you want to deactivate user {showDeleteConfirm.userId}?</p>
-            <div className="flex gap-3 pt-4">
-              <Button variant="outline" onClick={() => setShowDeleteConfirm(null)}>Cancel</Button>
-              <Button variant="danger" onClick={() => { setShowDeleteConfirm(null); alert('User deactivated and logged in deletion logs.'); }}>Confirm</Button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
-
