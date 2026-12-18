@@ -199,16 +199,20 @@ async function resolveByIdOrRef(sb: any, table: string, idOrRef: string, refCols
   const val = String(idOrRef || "").trim();
   if (!val || /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(val)) return val;
   for (const col of refCols) {
-    const exact = await sb.from(table).select("id").eq(col, val).maybeSingle();
-    if (exact?.data?.id) return String(exact.data.id);
-    const ci = await sb.from(table).select("id").ilike(col, val).maybeSingle();
-    if (ci?.data?.id) return String(ci.data.id);
+    try {
+      const exact = await sb.from(table).select("id").eq(col, val).maybeSingle();
+      if (!exact?.error && exact?.data?.id) return String(exact.data.id);
+      const ci = await sb.from(table).select("id").ilike(col, val).maybeSingle();
+      if (!ci?.error && ci?.data?.id) return String(ci.data.id);
+    } catch {
+      // ignore missing column or RLS mismatch on candidate column
+    }
   }
   return val;
 }
 
 export async function getDonation(id: string): Promise<Donation | null> {
-  id = await resolveByIdOrRef(supabase, "donations", id, ["reference_code", "receipt_number", "code"]);
+  id = await resolveByIdOrRef(supabase, "donations", id, ["reference_code", "donation_number", "receipt_number", "code"]);
 
   const { data, error } = await supabase
     .from('donations')
@@ -330,7 +334,7 @@ export async function getWelfareAid(
 }
 
 export async function getWelfareAidById(id: string): Promise<WelfareAid | null> {
-  id = await resolveByIdOrRef(supabase, "welfare_aid", id, ["reference_code", "aid_code", "code"]);
+  id = await resolveByIdOrRef(supabase, "welfare_aid", id, ["reference_code", "aid_number", "aid_code", "code"]);
 
   const { data, error } = await supabase
     .from('welfare_aid')
