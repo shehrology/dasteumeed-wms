@@ -45,7 +45,13 @@ export function PresidentDonationsPage() {
   }, [page]);
 
   const columns: Column<Donation>[] = [
-    { header: '#', cell: (_d, index) => (page - 1) * pageSize + (index ?? 0) + 1 },
+    {
+      header: '#',
+      cell: (d) => {
+        const idx = data.findIndex((row) => row.id === d.id);
+        return (page - 1) * pageSize + (idx >= 0 ? idx : 0) + 1;
+      },
+    },
     { header: 'ID', cell: (d) => d?.donation_number ?? '-' },
     { header: 'Date', cell: (d) => (d?.received_date ? formatDate(d.received_date) : '-') },
     { header: 'Amount', cell: (d) => formatCurrency(Number(d?.amount ?? 0)) },
