@@ -1,5 +1,6 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { getAllProfiles, createProfile, updateProfile } from '../../lib/supabase/queries';
+import { supabase } from '../../lib/supabase/client';
 import type { Profile, UserRole, AccountStatus } from '../../types';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -100,6 +101,20 @@ export function AdminUsersPage() {
     }
   };
 
+  const handleSendResetLink = async (user: Profile) => {
+    setError('');
+    setSuccess('');
+    try {
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(user.email, {
+        redirectTo: `${window.location.origin}/login`,
+      });
+      if (resetError) throw resetError;
+      setSuccess(`Password reset link sent to ${user.email}.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to send password reset link.');
+    }
+  };
+
   const handleRoleChange = async (user: Profile, nextRole: UserRole) => {
     setError('');
     setSuccess('');
@@ -182,6 +197,7 @@ export function AdminUsersPage() {
                 <th className="py-2 pr-4">Mobile</th>
                 <th className="py-2 pr-4">Role</th>
                 <th className="py-2 pr-4">Status</th>
+                <th className="py-2 pr-4">Last Activity</th>
                 <th className="py-2 text-right">Actions</th>
               </tr>
             </thead>
@@ -202,9 +218,9 @@ export function AdminUsersPage() {
                       onChange={(e) => handleRoleChange(p, e.target.value as UserRole)}
                       className="rounded border border-gray-300 px-2 py-1 text-xs"
                     >
-                      <option value="finance">finance</option>
-                      <option value="president">president</option>
-                      <option value="admin">admin</option>
+                      <option value="finance">Finance</option>
+                      <option value="president">President</option>
+                      <option value="admin">Admin</option>
                     </select>
                     <div className="mt-1"><RoleBadge role={p.role} /></div>
                   </td>
@@ -213,7 +229,16 @@ export function AdminUsersPage() {
                       {p.status}
                     </span>
                   </td>
+                  <td className="py-3 pr-4 text-xs text-gray-600">
+                    {((p as any).last_seen_at || p.last_login_at)
+                      ? new Date((p as any).last_seen_at || p.last_login_at).toLocaleString()
+                      : 'Never'}
+                  </td>
                   <td className="py-3 text-right">
+                    <div className="inline-flex items-center gap-2">
+                    <Button variant="outline" size="sm" onClick={() => { void handleSendResetLink(p); }}>
+                      Reset Link
+                    </Button>
                     <Button variant="outline" size="sm" onClick={() => handleToggleStatus(p)}>
                       {p.status === 'active' ? (
                         <span className="inline-flex items-center gap-1 text-red-600"><Ban className="h-3.5 w-3.5" /> Disable</span>
@@ -221,6 +246,7 @@ export function AdminUsersPage() {
                         <span className="inline-flex items-center gap-1 text-green-700"><CheckCircle2 className="h-3.5 w-3.5" /> Enable</span>
                       )}
                     </Button>
+                    </div>
                   </td>
                 </tr>
               ))}

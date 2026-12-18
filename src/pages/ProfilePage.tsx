@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase/client';
 import { updateProfile } from '../lib/supabase/queries';
@@ -17,6 +17,7 @@ export function ProfilePage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
+  const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [pwSaving, setPwSaving] = useState(false);
@@ -68,6 +69,15 @@ export function ProfilePage() {
     setPwError('');
     setPwSuccess('');
 
+    const email = profile?.email || user?.email;
+    if (!currentPassword) {
+      setPwError('Current password is required.');
+      return;
+    }
+    if (!email) {
+      setPwError('User email not found.');
+      return;
+    }
     if (newPassword.length < 8) {
       setPwError('Password must be at least 8 characters.');
       return;
@@ -79,8 +89,14 @@ export function ProfilePage() {
 
     setPwSaving(true);
     try {
+      const { error: verifyError } = await supabase.auth.signInWithPassword({ email, password: currentPassword });
+      if (verifyError) {
+        setPwError('Current password is incorrect.');
+        return;
+      }
       const { error: authError } = await supabase.auth.updateUser({ password: newPassword });
       if (authError) throw authError;
+      setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
       setPwSuccess('Password updated successfully.');

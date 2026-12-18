@@ -118,6 +118,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(data.session);
     setUser(nextUser);
     if (nextUser) {
+      try {
+        await supabase.rpc('touch_user_activity', { p_is_login: true });
+      } catch {
+        // Non-blocking activity timestamp update
+      }
       await fetchProfile(nextUser.id);
     }
     return { error: null };
@@ -160,6 +165,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isStaff: profile?.role === 'finance' || profile?.role === 'president',
     isManagement: profile?.role === 'admin' || profile?.role === 'president',
   };
+
+  useEffect(() => {
+    if (!user?.id) return;
+    let lastPing = Date.now();
+    const pingActivity = () => {
+      const now = Date.now();
+      if (now - lastPing < 5 * 60 * 1000) return;
+      lastPing = now;
+      void supabase.rpc('touch_user_activity', { p_is_login: false });
+    };
+    const events = ['click', 'keydown', 'scroll'];
+    events.forEach((evt) => window.addEventListener(evt, pingActivity, { passive: true }));
+    return () => {
+      events.forEach((evt) => window.removeEventListener(evt, pingActivity));
+    };
+  }, [user?.id]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
