@@ -1,4 +1,4 @@
-﻿import { formatPaymentMethod } from '../../lib/utils/helpers';
+import { formatPaymentMethod } from '../../lib/utils/helpers';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { getWelfareAid } from '../../lib/supabase/queries';
@@ -18,7 +18,7 @@ export function PresidentAidPage() {
   const [totalCount, setTotalCount] = useState(0);
   const [pageSize, setPageSize] = useState(50);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string>('');
+  const statusFilter = 'approved' as const;
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>({ key: 'created_at', direction: 'desc' });
 
   const fetchData = async () => {
@@ -147,13 +147,6 @@ export function PresidentAidPage() {
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Welfare Aid</h1>
           <p className="text-gray-600">Welfare Aid Review Queue</p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant={statusFilter === '' ? 'primary' : 'outline'} size="sm" onClick={() => { setStatusFilter(''); setPage(1); }}>All</Button>
-          <Button variant={statusFilter === 'pending' ? 'primary' : 'outline'} size="sm" onClick={() => { setStatusFilter('pending'); setPage(1); }}>Pending</Button>
-          <Button variant={statusFilter === 'approved' ? 'primary' : 'outline'} size="sm" onClick={() => { setStatusFilter('approved'); setPage(1); }}>Approved</Button>
-          <Button variant={statusFilter === 'rejected' ? 'primary' : 'outline'} size="sm" onClick={() => { setStatusFilter('rejected'); setPage(1); }}>Rejected</Button>
-          <Button variant={statusFilter === 'correction_requested' ? 'primary' : 'outline'} size="sm" onClick={() => { setStatusFilter('correction_requested'); setPage(1); }}>Correction</Button>
         </div>
       </div>
 

@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { getDonations } from '../../lib/supabase/queries';
 import { DataTable, type Column } from '../../components/ui/DataTable';
@@ -14,7 +14,7 @@ export function PresidentDonationsPage() {
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [statusFilter, setStatusFilter] = useState<string>('');
+  const statusFilter = 'approved' as const;
 
   const fetchData = async () => {
     setLoading(true);
@@ -64,29 +64,6 @@ export function PresidentDonationsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-gray-900">Donation Approvals</h1>
-        <div className="flex gap-2">
-          <Button
-            variant={statusFilter === '' ? 'primary' : 'outline'}
-            size="sm"
-            onClick={() => { setPage(1); setStatusFilter(''); }}
-          >
-            All
-          </Button>
-          <Button
-            variant={statusFilter === 'pending' ? 'primary' : 'outline'}
-            size="sm"
-            onClick={() => { setPage(1); setStatusFilter('pending'); }}
-          >
-            Pending
-          </Button>
-          <Button
-            variant={statusFilter === 'approved' ? 'primary' : 'outline'}
-            size="sm"
-            onClick={() => { setPage(1); setStatusFilter('approved'); }}
-          >
-            Approved
-          </Button>
-        </div>
       </div>
 
       {error && (

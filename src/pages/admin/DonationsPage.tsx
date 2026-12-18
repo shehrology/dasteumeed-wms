@@ -1,4 +1,4 @@
-﻿import { Select } from '../../components/ui/Select';
+import { Select } from '../../components/ui/Select';
 import { formatPaymentMethod } from '../../lib/utils/helpers';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
@@ -21,7 +21,7 @@ export function AdminDonationsPage() {
   const [totalCount, setTotalCount] = useState(0);
   const [pageSize, setPageSize] = useState(50);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string>('');
+  const statusFilter = 'approved' as const;
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>({ key: 'created_at', direction: 'desc' });
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<{ id: string; number: string } | null>(null);
 
@@ -202,7 +202,7 @@ export function AdminDonationsPage() {
             { value: 'correction_requested', label: 'Correction Requested' },
           ]}
           value={statusFilter}
-          onChange={e => { setStatusFilter(e.target.value); setPage(1); }}
+          onChange={() => setPage(1)}
         />
       </div>
 
