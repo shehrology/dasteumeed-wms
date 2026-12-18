@@ -62,3 +62,30 @@ export async function getUserIdsByRoles(roles: Array<'president' | 'admin' | 'fi
   const { data } = await supabase.from('profiles').select('id, role').in('role', roles);
   return Array.isArray(data) ? data.map((r: { id: string }) => r.id) : [];
 }
+
+
+export async function notifyBatched(params: {
+  recipientId: string;
+  actorId: string | null;
+  eventType: string;
+  entityType: string;
+  batchKey: string;
+  title: string;
+  message: string;
+  link?: string | null;
+  windowMinutes?: number;
+}) {
+  const { data, error } = await supabase.rpc('upsert_batched_notification', {
+    p_recipient_id: params.recipientId,
+    p_actor_id: params.actorId,
+    p_event_type: params.eventType,
+    p_entity_type: params.entityType,
+    p_batch_key: params.batchKey,
+    p_title: params.title,
+    p_message: params.message,
+    p_link: params.link ?? null,
+    p_window_minutes: params.windowMinutes ?? 10,
+  });
+  if (error) throw error;
+  return data;
+}
