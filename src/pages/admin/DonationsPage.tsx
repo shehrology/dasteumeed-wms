@@ -28,7 +28,7 @@ export function AdminDonationsPage() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const response: any = await getDonations;
+      const response = await getDonations({ status: statusFilter, page, page_size: pageSize });
       setData(Array.isArray(response?.data) ? response.data : []);
       setTotalPages(Math.max(1, Number(response?.total_pages) || 1));
       setTotalCount(Number(response?.count) || 0);
