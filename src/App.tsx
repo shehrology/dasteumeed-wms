@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './contexts/AuthContext';
 import { LoginPage } from './pages/login/LoginPage';
@@ -153,12 +153,15 @@ function FinanceRoutes() {
           <Route path="dashboard" element={<FinanceDashboard />} />
           <Route path="donations" element={<FinanceDonationsPage />} />
           <Route path="donations/new" element={<FinanceDonationFormPage />} />
+          <Route path="donations/:id/edit" element={<FinanceDonationFormPage />} />
           <Route path="aid" element={<FinanceAidPage />} />
           <Route path="aid/new" element={<FinanceAidFormPage />} />
+          <Route path="aid/:id/edit" element={<FinanceAidFormPage />} />
           <Route path="aid/:id" element={<FinanceAidDetailPage />} />
           <Route path="dashboard/aid/:id" element={<FinanceAidDetailPage />} />
           <Route path="statements" element={<FinanceStatementsPage />} />
           <Route path="statements/new" element={<FinanceStatementFormPage />} />
+          <Route path="statements/:id/edit" element={<FinanceStatementFormPage />} />
           <Route path="summary" element={<FinanceSummaryPage />} />
           <Route path="pending" element={<FinancePendingPage />} />
           <Route path="profile" element={<ProfilePage />} />
