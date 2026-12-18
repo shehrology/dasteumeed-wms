@@ -29,7 +29,7 @@ export const RoleBadge = ({ role, className }: RoleBadgeProps) => {
   const labels: Record<string, string> = {
     admin: 'Administrator',
     finance: 'Finance Officer',
-    president: 'President (president)',
+    president: 'President',
   };
   const classes: Record<string, string> = {
     admin: 'bg-purple-100 text-purple-800',

@@ -65,7 +65,7 @@ export function getRoleLabel(role: UserRole): string {
   const labels: Record<UserRole, string> = {
     admin: 'Administrator',
     finance: 'Finance Officer',
-    president: 'President (president)',
+    president: 'President',
   };
   return labels[role];
 }

@@ -94,7 +94,7 @@ export function getRoleLabel(role: string): string {
     case 'finance':
       return 'Finance Officer';
     case 'president':
-      return 'President (president)';
+      return 'President';
     default:
       return role;
   }

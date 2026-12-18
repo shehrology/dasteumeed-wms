@@ -238,7 +238,7 @@ export const STATUS_BADGE_VARIANTS: Record<ApprovalStatus, StatusBadgeVariant> =
 export const ROLE_LABELS: Record<UserRole, string> = {
   admin: 'Administrator',
   finance: 'Finance Officer',
-  president: 'President (president)',
+  president: 'President',
 };
 
 export const STATUS_LABELS: Record<ApprovalStatus, string> = {
