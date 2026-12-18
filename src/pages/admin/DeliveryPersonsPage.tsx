@@ -112,7 +112,7 @@ export function AdminDeliveryPersonsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Delivery Persons</h1>
+        <h1 className="text-2xl font-bold text-gray-900">Members</h1>
         <p className="text-gray-600">Register and manage authorized ration delivery personnel</p>
       </div>
 
@@ -188,7 +188,7 @@ export function AdminDeliveryPersonsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Registered Delivery Persons</CardTitle>
+          <CardTitle className="text-lg">Registered Members</CardTitle>
         </CardHeader>
         <CardContent>
           {loading ? (

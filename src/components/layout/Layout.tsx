@@ -1,3 +1,4 @@
+import { NotificationBell } from '../ui/NotificationBell';
 ﻿import React, { ReactNode } from 'react';
 import { Link, useLocation, Outlet } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
@@ -45,7 +46,8 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
           <p className="mt-2 text-gray-600">
             You don't have permission to access this area. Please contact your administrator.
           </p>
-          <Button variant="outline" onClick={signOut} className="mt-6">
+          <NotificationBell />
+        <Button variant="outline" onClick={signOut} className="mt-6">
             Sign Out
           </Button>
         </div>
@@ -61,7 +63,7 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
         { label: 'Dashboard', href: '/admin/dashboard', icon: <LayoutDashboard className="h-5 w-5" />, roles: ['admin'] },
         { label: 'User Management', href: '/admin/users', icon: <Users className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Categories', href: '/admin/categories', icon: <ClipboardList className="h-5 w-5" />, roles: ['admin'] },
-        { label: 'Delivery Persons', href: '/admin/delivery-persons', icon: <Truck className="h-5 w-5" />, roles: ['admin'] },
+        { label: 'Members', href: '/admin/delivery-persons', icon: <Truck className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Settings', href: '/admin/settings', icon: <Settings className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Audit Logs', href: '/admin/audit', icon: <Activity className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Deletion Logs', href: '/admin/deletions', icon: <Trash2 className="h-5 w-5" />, roles: ['admin'] },
