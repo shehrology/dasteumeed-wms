@@ -76,8 +76,6 @@ export function FinanceDonationFormPage() {
           note: formData.note || null,
           status: 'pending',
           rejection_reason: null,
-          approved_by: null,
-          approved_at: null,
         });
         navigate('/finance/pending');
       } else {
