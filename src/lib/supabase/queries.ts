@@ -1,3 +1,4 @@
+import { dispatchBatchedNotification, getUserIdsByRoles } from './notifications';
 ﻿export { uploadFile } from "./client";
 import { supabase } from './client';
 import type {
@@ -1033,4 +1034,14 @@ export async function getBeneficiaryApprovedAidTotal(beneficiaryCodeOrName: stri
 
   const totalApprovedAmount = matching.reduce((sum, item) => sum + Number(item.amount || 0), 0);
   return { totalApprovedAmount, approvedRecords: matching };
+}
+
+export async function generateNextMemberCode(): Promise<string> {
+  const { data } = await supabase.from('delivery_persons').select('member_code');
+  let maxNum = 0;
+  for (const row of (data || []) as Array<{ member_code?: string | null }>) {
+    const m = /^M-(\d+)$/i.exec(row.member_code || '');
+    if (m) maxNum = Math.max(maxNum, Number(m[1]));
+  }
+  return `M-${String(maxNum + 1).padStart(4, '0')}`;
 }
