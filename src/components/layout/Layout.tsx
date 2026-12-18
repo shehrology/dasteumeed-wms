@@ -112,7 +112,9 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
     const raw = `${n?.title || ''} ${n?.message || ''} ${n?.entity_type || ''}`.toLowerCase();
     const status = String(n?.status || n?.meta?.status || '').toLowerCase();
     const refMatch = String(n?.message || n?.title || '').match(/(DON|AID|STM)-[A-Z0-9-]+/i);
-    const refId = String(n?.entity_id || refMatch?.[0] || '');
+    const metaId = n?.metadata?.entity_id || n?.metadata?.id || n?.meta?.entity_id || '';
+    const linkMatch = String(n?.link || '').match(/\/(?:donations|welfare-aid|aid|statements)\/([^/?#]+)/i);
+    const refId = String(refMatch?.[0] || n?.entity_id || metaId || (linkMatch ? decodeURIComponent(linkMatch[1]) : '') || '');
     const isCorrection = raw.includes('correction') || status.includes('correction');
     const isApproved = status === 'approved' || (raw.includes('approved') && !raw.includes('awaiting'));
     const kind = raw.includes('aid') || refId.toUpperCase().startsWith('AID') ? 'aid' : raw.includes('statement') || refId.toUpperCase().startsWith('STM') ? 'statements' : 'donations';
