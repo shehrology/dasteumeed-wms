@@ -18,7 +18,7 @@ export function PresidentStatementsPage() {
   const [totalCount, setTotalCount] = useState(0);
   const [pageSize, setPageSize] = useState(50);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string>('');
+  const statusFilter = 'approved';
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>({ key: 'created_at', direction: 'desc' });
 
   const fetchData = async () => {
@@ -85,13 +85,6 @@ export function PresidentStatementsPage() {
       sortKey: 'statement_type'
     },
     {
-      header: 'Status',
-      accessorKey: 'status',
-      cell: (s: Statement) => <Badge status={s.status} />,
-      sortable: true,
-      sortKey: 'status'
-    },
-    {
       header: 'Actions',
       cell: (s: Statement) => (
         <Link to={`/president/statements/${s.id}`} className="inline-flex items-center justify-center rounded-md text-sm font-medium border border-gray-300 bg-white px-3 py-1.5 text-gray-700 hover:bg-gray-50">
@@ -138,15 +131,8 @@ export function PresidentStatementsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Statement Approvals</h1>
-          <p className="text-gray-600">Statements Review Queue</p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant={statusFilter === '' ? 'primary' : 'outline'} size="sm" onClick={() => { setStatusFilter(''); setPage(1); }}>All</Button>
-          <Button variant={statusFilter === 'pending' ? 'primary' : 'outline'} size="sm" onClick={() => { setStatusFilter('pending'); setPage(1); }}>Pending</Button>
-          <Button variant={statusFilter === 'approved' ? 'primary' : 'outline'} size="sm" onClick={() => { setStatusFilter('approved'); setPage(1); }}>Approved</Button>
-          <Button variant={statusFilter === 'rejected' ? 'primary' : 'outline'} size="sm" onClick={() => { setStatusFilter('rejected'); setPage(1); }}>Rejected</Button>
-          <Button variant={statusFilter === 'correction_requested' ? 'primary' : 'outline'} size="sm" onClick={() => { setStatusFilter('correction_requested'); setPage(1); }}>Correction</Button>
+          <h1 className="text-2xl font-bold text-gray-900">Statements</h1>
+          <p className="text-gray-600">Statements</p>
         </div>
       </div>
 
@@ -165,7 +151,7 @@ export function PresidentStatementsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Statements Review Queue ({formatNumber(totalCount)})</CardTitle>
+          <CardTitle className="text-lg">Statements ({formatNumber(totalCount)})</CardTitle>
         </CardHeader>
         <CardContent>
           <DataTable

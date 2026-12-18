@@ -27,6 +27,8 @@ export function PresidentPendingPage() {
   const [aidPage, setAidPage] = useState(1);
   const [statementPage, setStatementPage] = useState(1);
   const [confirmTarget, setConfirmTarget] = useState<PendingTarget | null>(null);
+  const [decisionMode, setDecisionMode] = useState<'approve' | 'reject' | 'correction_requested'>('approve');
+  const [decisionNote, setDecisionNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const loadAllPending = async () => {
