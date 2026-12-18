@@ -36,6 +36,8 @@ interface NotificationItem {
   id: string;
   title?: string;
   message?: string;
+  description?: string;
+  link?: string;
   created_at?: string;
   is_read?: boolean;
 }
@@ -53,8 +55,8 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
     try {
       const { data, error } = await supabase
         .from('notifications')
-        .select('id,title,message,created_at,is_read')
-        .or(`recipient_id.eq.${user.id},user_id.eq.${user.id}`)
+        .select('id,title,description,link,metadata,created_at,is_read')
+        .or(`recipient_id.eq.${user.id},user_id.eq.${user.id}`).order('created_at', { ascending: false }).limit(20)
         .order('created_at', { ascending: false })
         .limit(10);
       if (!error && Array.isArray(data)) {
