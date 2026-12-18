@@ -1,6 +1,7 @@
 ﻿import React, { ReactNode } from 'react';
 import { Link, useLocation, Outlet } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { isSessionExpiredByActivity, pingUserActivity } from '../../lib/auth/sessionGuard';
 import { supabase } from '../../lib/supabase/client';
 import { Button } from '../ui/Button';
 import { cn, getInitials } from '../../lib/utils/helpers';
@@ -138,6 +139,20 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
 
     return items.filter(item => item.roles.includes(profile?.role as 'admin'|'finance'|'president'));
   }, [isAdmin, isFinance, isPresident, profile?.role]);
+  React.useEffect(() => {
+    if (!user?.id) return;
+    let active = true;
+    const checkAndPing = async () => {
+      if (isSessionExpiredByActivity(profile?.last_seen_at)) {
+        if (active) await signOut();
+        return;
+      }
+      await pingUserActivity(user.id);
+    };
+    void checkAndPing();
+    const timer = window.setInterval(() => { void checkAndPing(); }, 5 * 60 * 1000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [user?.id, profile?.last_seen_at, signOut]);
 
   const currentRole = profile?.role || '';
   const roleBasePath = `/${currentRole}`;
