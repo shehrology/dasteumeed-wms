@@ -1,4 +1,4 @@
-ï»¿import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { getDonations, getWelfareAid, getStatements } from '../../lib/supabase/queries';
 import { Button } from '../../components/ui/Button';
 import { Select } from '../../components/ui/Select';
@@ -12,11 +12,26 @@ const MONTH_NAMES = ['January','February','March','April','May','June','July','A
 function downloadCsv(filename: string, headers: string[], rows: Array<Array<string | number>>) {
   const esc = (v: string | number) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const csv = [headers.map(esc).join(','), ...rows.map(r => r.map(esc).join(','))].join('\n');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url; a.download = filename; a.click();
   URL.revokeObjectURL(url);
+}
+
+function openPrintReport(title: string, periodLabel: string, headers: string[], rows: Array<Array<string | number>>, footerSummary: string) {
+  const win = window.open('', '_blank', 'width=900,height=700');
+  if (!win) {
+    window.print();
+    return;
+  }
+  const esc = (v: string | number) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const thHtml = headers.map(h => `<th>${esc(h)}</th>`).join('');
+  const trHtml = rows.length
+    ? rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')
+    : `<tr><td colspan="${headers.length}" style="text-align:center;color:#666;">No approved records for this period.</td></tr>`;
+  win.document.write(`<!doctype html><html><head><title>${esc(title)}</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#111}h1{font-size:18px;margin:0 0 4px}p.meta{font-size:12px;color:#555;margin:0 0 16px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #ddd;padding:8px;text-align:left}th{background:#f5f5f5}.summary{margin-top:14px;font-weight:bold;font-size:13px}</style></head><body><h1>${esc(title)}</h1><p class="meta">Period: ${esc(periodLabel)}</p><table><thead><tr>${thHtml}</tr></thead><tbody>${trHtml}</tbody></table><p class="summary">${esc(footerSummary)}</p><script>window.onload=function(){window.print();};</script></body></html>`);
+  win.document.close();
 }
 
 export function PresidentSummaryPage() {
@@ -89,6 +104,16 @@ export function PresidentSummaryPage() {
     else downloadCsv(`president-statements-${slug}.csv`, ['#','ID','Title','Period'], filteredStatements.map((s, i) => [i+1, s.statement_number || s.id, s.title || '', s.period_start ? new Date(s.period_start).toLocaleDateString() : '']));
   };
 
+  const exportPdf = (kind: 'donations' | 'aid' | 'statements') => {
+    if (kind === 'donations') {
+      openPrintReport('Approved Donations Summary', periodLabel, ['#','ID','Date','Amount','Method','Reference'], filteredDonations.map((d, i) => [i+1, d.donation_number, formatDate(d.received_date), formatCurrency(d.amount), formatPaymentMethod(d.payment_method), d.reference_number || '-']), `Total: ${formatCurrency(donationTotal)} (${filteredDonations.length} Transactions)`);
+    } else if (kind === 'aid') {
+      openPrintReport('Approved Welfare Aid Summary', periodLabel, ['#','ID','Date','Description','Amount','Method'], filteredAid.map((a, i) => [i+1, a.aid_number, formatDate(a.date), a.description, formatCurrency(a.amount), formatPaymentMethod(a.payment_method)]), `Total: ${formatCurrency(aidTotal)} (${filteredAid.length} Transactions)`);
+    } else {
+      openPrintReport('Approved Statements Summary', periodLabel, ['#','Statement ID','Title','Period'], filteredStatements.map((s, i) => [i+1, s.statement_number || s.id, s.title || '-', s.period_start ? new Date(s.period_start).toLocaleDateString() : '-']), `Total Statements: ${filteredStatements.length}`);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <Card><CardContent className="py-4"><div className="flex flex-wrap items-end gap-4">
@@ -100,15 +125,15 @@ export function PresidentSummaryPage() {
         <Card className="p-6"><p className="text-sm text-gray-500">Total Welfare Aid {periodLabel}</p><p className="text-2xl font-bold text-red-600">{formatCurrency(aidTotal)}</p><p className="text-xs text-gray-500 mt-1">{formatNumber(filteredAid.length)} Transactions</p></Card>
       </div>
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between"><CardTitle>Donations ({periodLabel}) â€” {formatCurrency(donationTotal)}</CardTitle><div className="flex gap-2"><Button variant="outline" size="sm" onClick={() => window.print()}><FileText className="h-4 w-4 mr-1" />PDF</Button><Button variant="outline" size="sm" onClick={() => exportCsv('donations')}><FileSpreadsheet className="h-4 w-4 mr-1" />Excel</Button></div></CardHeader>
+        <CardHeader className="flex flex-row items-center justify-between"><CardTitle>Donations ({periodLabel}) — {formatCurrency(donationTotal)}</CardTitle><div className="flex gap-2"><Button variant="outline" size="sm" onClick={() => exportPdf('donations')}><FileText className="h-4 w-4 mr-1" />PDF</Button><Button variant="outline" size="sm" onClick={() => exportCsv('donations')}><FileSpreadsheet className="h-4 w-4 mr-1" />Excel</Button></div></CardHeader>
         <CardContent><div className="table-container"><table className="table"><thead><tr><th>#</th><th>ID</th><th>Date</th><th>Amount</th><th>Method</th></tr></thead><tbody>{loading ? <tr><td colSpan={5} className="text-center py-6 text-gray-500">Loading...</td></tr> : filteredDonations.length === 0 ? <tr><td colSpan={5} className="text-center py-6 text-gray-500">No approved donations for this period.</td></tr> : filteredDonations.map((d, i) => <tr key={d.id}><td>{i+1}</td><td>{d.donation_number}</td><td>{formatDate(d.received_date)}</td><td>{formatCurrency(d.amount)}</td><td>{formatPaymentMethod(d.payment_method)}</td></tr>)}</tbody></table></div></CardContent>
       </Card>
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between"><CardTitle>Welfare Aid ({periodLabel}) â€” {formatCurrency(aidTotal)}</CardTitle><div className="flex gap-2"><Button variant="outline" size="sm" onClick={() => window.print()}><FileText className="h-4 w-4 mr-1" />PDF</Button><Button variant="outline" size="sm" onClick={() => exportCsv('aid')}><FileSpreadsheet className="h-4 w-4 mr-1" />Excel</Button></div></CardHeader>
+        <CardHeader className="flex flex-row items-center justify-between"><CardTitle>Welfare Aid ({periodLabel}) — {formatCurrency(aidTotal)}</CardTitle><div className="flex gap-2"><Button variant="outline" size="sm" onClick={() => exportPdf('aid')}><FileText className="h-4 w-4 mr-1" />PDF</Button><Button variant="outline" size="sm" onClick={() => exportCsv('aid')}><FileSpreadsheet className="h-4 w-4 mr-1" />Excel</Button></div></CardHeader>
         <CardContent><div className="table-container"><table className="table"><thead><tr><th>#</th><th>ID</th><th>Date</th><th>Description</th><th>Amount</th><th>Method</th></tr></thead><tbody>{loading ? <tr><td colSpan={6} className="text-center py-6 text-gray-500">Loading...</td></tr> : filteredAid.length === 0 ? <tr><td colSpan={6} className="text-center py-6 text-gray-500">No approved welfare aid for this period.</td></tr> : filteredAid.map((a, i) => <tr key={a.id}><td>{i+1}</td><td>{a.aid_number}</td><td>{formatDate(a.date)}</td><td>{a.description}</td><td>{formatCurrency(a.amount)}</td><td>{formatPaymentMethod(a.payment_method)}</td></tr>)}</tbody></table></div></CardContent>
       </Card>
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between"><CardTitle>Statements ({periodLabel}) â€” {formatNumber(filteredStatements.length)}</CardTitle><div className="flex gap-2"><Button variant="outline" size="sm" onClick={() => window.print()}><FileText className="h-4 w-4 mr-1" />PDF</Button><Button variant="outline" size="sm" onClick={() => exportCsv('statements')}><FileSpreadsheet className="h-4 w-4 mr-1" />Excel</Button></div></CardHeader>
+        <CardHeader className="flex flex-row items-center justify-between"><CardTitle>Statements ({periodLabel}) — {formatNumber(filteredStatements.length)}</CardTitle><div className="flex gap-2"><Button variant="outline" size="sm" onClick={() => exportPdf('statements')}><FileText className="h-4 w-4 mr-1" />PDF</Button><Button variant="outline" size="sm" onClick={() => exportCsv('statements')}><FileSpreadsheet className="h-4 w-4 mr-1" />Excel</Button></div></CardHeader>
         <CardContent><div className="table-container"><table className="table"><thead><tr><th>#</th><th>Statement ID</th><th>Period</th></tr></thead><tbody>{loading ? <tr><td colSpan={3} className="text-center py-6 text-gray-500">Loading...</td></tr> : filteredStatements.length === 0 ? <tr><td colSpan={3} className="text-center py-6 text-gray-500">No approved statements for this period.</td></tr> : filteredStatements.map((s, i) => <tr key={s.id}><td>{i+1}</td><td>{s.statement_number || s.id}</td><td>{s.period_start ? new Date(s.period_start).toLocaleDateString() : (s.title || '-')}</td></tr>)}</tbody></table></div></CardContent>
       </Card>
     </div>
