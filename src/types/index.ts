@@ -14,8 +14,9 @@ export interface Profile {
   avatar_url: string | null;
   status: AccountStatus;
   created_at: string;
-  last_login_at: string | null;
-  updated_at: string;
+  last_login_at?: string | null;
+  last_seen_at?: string | null;
+  updated_at?: string | null;
 }
 
 export interface ConfigSetting {
@@ -31,7 +32,6 @@ export interface ConfigSetting {
   is_active: boolean;
   sort_order: number;
   created_at: string;
-  updated_at: string;
 }
 
 export interface ExpenseCategory {
@@ -42,7 +42,6 @@ export interface ExpenseCategory {
   is_active: boolean;
   created_by: string | null;
   created_at: string;
-  updated_at: string;
 }
 
 export interface Donation {
@@ -61,7 +60,6 @@ export interface Donation {
   approved_at: string | null;
   rejection_reason: string | null;
   created_at: string;
-  updated_at: string;
   // Joined fields
   created_by_profile?: Profile;
   approved_by_profile?: Profile;
@@ -89,7 +87,6 @@ export interface WelfareAid {
   approved_at: string | null;
   rejection_reason: string | null;
   created_at: string;
-  updated_at: string;
   // Joined fields
   category?: ExpenseCategory;
   created_by_profile?: Profile;
@@ -116,7 +113,6 @@ export interface Statement {
   approved_at: string | null;
   rejection_reason: string | null;
   created_at: string;
-  updated_at: string;
   // Joined fields
   uploaded_by_profile?: Profile;
   approved_by_profile?: Profile;

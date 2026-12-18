@@ -12,6 +12,7 @@ import { User } from 'lucide-react';
 import { Profile } from '../../types';
 
 export function AdminUsersPage() {
+  const getLastActivity = (u: { last_seen_at?: string | null; last_login_at?: string | null; updated_at?: string | null; created_at?: string | null }) => u.last_seen_at || u.last_login_at || u.updated_at || u.created_at || null;
   const [users, setUsers] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
   const [newUser, setNewUser] = useState({

@@ -11,6 +11,7 @@ import { Plus, Edit, User, Shield, XCircle, CheckCircle } from 'lucide-react';
 import { Profile } from '../../types';
 
 export function AdminUsersPage() {
+  const getLastActivity = (u: { last_seen_at?: string | null; last_login_at?: string | null; updated_at?: string | null; created_at?: string | null }) => u.last_seen_at || u.last_login_at || u.updated_at || u.created_at || null;
   const [users, setUsers] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -202,7 +203,7 @@ export function AdminUsersPage() {
                         </span>
                       </td>
                       <td className="text-sm text-gray-500">{user.created_at ? formatDate(user.created_at) : '-'}</td>
-                      <td className="text-sm text-gray-500">{user.last_login_at ? formatDate(user.last_login_at) : 'Never'}</td>
+                      <td className="text-sm text-gray-500">{getLastActivity(user) ? formatDate(getLastActivity(user) as string) : 'Never'}</td>
                       <td>
                         <div className="flex items-center gap-1">
                           <Button variant="outline" size="sm" onClick={() => handleEdit(user)}>
