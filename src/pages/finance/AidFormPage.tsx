@@ -231,15 +231,20 @@ export function FinanceAidFormPage() {
 
     try {
       const timestamp = Date.now();
-      const receiptPath = `${user.id}/${timestamp}_receipt.${files.receipt!.name.split('.').pop() || 'jpg'}`;
-      const photoPath = `${user.id}/${timestamp}_photo.${files.photo!.name.split('.').pop() || 'jpg'}`;
-      const additionalProofPath = files.additional_proof
-        ? `${user.id}/${timestamp}_additional.${files.additional_proof.name.split('.').pop() || 'jpg'}`
-        : null;
+      let receiptPath: string | null = existingAid?.receipt_url || null;
+      let photoPath: string | null = (existingAid as any)?.distribution_photo_url || null;
+      let additionalProofPath: string | null = (existingAid as any)?.additional_proof_url || null;
 
-      await uploadFile(STORAGE_BUCKETS.AID_RECEIPTS, receiptPath, files.receipt!);
-      await uploadFile(STORAGE_BUCKETS.AID_PHOTOS, photoPath, files.photo!);
-      if (additionalProofPath && files.additional_proof) {
+      if (files.receipt) {
+        receiptPath = `${user.id}/${timestamp}_receipt.${files.receipt.name.split('.').pop() || 'jpg'}`;
+        await uploadFile(STORAGE_BUCKETS.AID_RECEIPTS, receiptPath, files.receipt);
+      }
+      if (files.photo) {
+        photoPath = `${user.id}/${timestamp}_photo.${files.photo.name.split('.').pop() || 'jpg'}`;
+        await uploadFile(STORAGE_BUCKETS.AID_PHOTOS, photoPath, files.photo);
+      }
+      if (files.additional_proof) {
+        additionalProofPath = `${user.id}/${timestamp}_additional.${files.additional_proof.name.split('.').pop() || 'jpg'}`;
         await uploadFile(STORAGE_BUCKETS.AID_PHOTOS, additionalProofPath, files.additional_proof);
       }
 
