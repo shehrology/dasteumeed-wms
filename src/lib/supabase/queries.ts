@@ -545,18 +545,29 @@ export async function getStatementStats(): Promise<{ total: number; monthly: num
     .eq('status', 'approved');
   if (totalError) throw totalError;
 
+  const now = new Date();
+  const yr = now.getFullYear();
+  const mo = now.getMonth() + 1;
+  const monthStart = `${yr}-${String(mo).padStart(2, '0')}-01`;
+  const nextMonthYr = mo === 12 ? yr + 1 : yr;
+  const nextMonth = mo === 12 ? 1 : mo + 1;
+  const monthEnd = `${nextMonthYr}-${String(nextMonth).padStart(2, '0')}-01`;
+  const yearStart = `${yr}-01-01`;
+  const yearEnd = `${yr + 1}-01-01`;
+
   const { data: monthlyData } = await supabase
     .from('statements')
-    .select('*')
+    .select('id, period_start')
     .eq('status', 'approved')
-    .eq('month', new Date().getMonth() + 1)
-    .eq('year', new Date().getFullYear());
+    .gte('period_start', monthStart)
+    .lt('period_start', monthEnd);
 
   const { data: yearlyData } = await supabase
     .from('statements')
-    .select('*')
+    .select('id, period_start')
     .eq('status', 'approved')
-    .eq('year', new Date().getFullYear());
+    .gte('period_start', yearStart)
+    .lt('period_start', yearEnd);
 
   const { data: pendingData, error: pendingError } = await supabase
     .from('statements')
@@ -957,11 +968,18 @@ export async function generateNextStatementNumber(month: number, year: number): 
   const yyyy = String(Number(year) || new Date().getFullYear()).padStart(4, '0');
   const prefix = `STM-${mmm}-${yyyy}-`;
 
+  const yrNum = Number(year);
+  const moNum = Number(month);
+  const mStart = `${yrNum}-${String(moNum).padStart(2, '0')}-01`;
+  const nYr = moNum === 12 ? yrNum + 1 : yrNum;
+  const nMo = moNum === 12 ? 1 : moNum + 1;
+  const mEnd = `${nYr}-${String(nMo).padStart(2, '0')}-01`;
+
   const { data: rows, error } = await supabase
     .from('statements')
-    .select('statement_number, month, year')
-    .eq('month', Number(month))
-    .eq('year', Number(year));
+    .select('statement_number, period_start')
+    .gte('period_start', mStart)
+    .lt('period_start', mEnd);
 
   let maxSeq = 0;
   if (!error && Array.isArray(rows)) {
