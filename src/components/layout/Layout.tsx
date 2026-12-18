@@ -54,7 +54,7 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
       const { data, error } = await supabase
         .from('notifications')
         .select('id,title,message,created_at,is_read')
-        .or("recipient_id.eq.${user.id},user_id.eq.${user.id}")
+        .or(`recipient_id.eq.${user.id},user_id.eq.${user.id}`)
         .order('created_at', { ascending: false })
         .limit(10);
       if (!error && Array.isArray(data)) {
@@ -77,7 +77,7 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
       await supabase
         .from('notifications')
         .update({ is_read: true })
-        .or("recipient_id.eq.${user.id},user_id.eq.${user.id}")
+        .or(`recipient_id.eq.${user.id},user_id.eq.${user.id}`)
         .eq('is_read', false);
       setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
     } catch {
