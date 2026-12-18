@@ -117,6 +117,7 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
         { label: 'Donations', href: '/admin/donations', icon: <Wallet className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Welfare Aid', href: '/admin/welfare-aid', icon: <Heart className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Statements', href: '/admin/statements', icon: <FileText className="h-5 w-5" />, roles: ['admin'] },
+        { label: 'Summary', href: '/admin/summary', icon: <BarChart2 className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Members', href: '/admin/members', icon: <Users className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Categories', href: '/admin/categories', icon: <ClipboardList className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Settings', href: '/admin/settings', icon: <Settings className="h-5 w-5" />, roles: ['admin'] },
