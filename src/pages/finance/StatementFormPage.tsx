@@ -106,14 +106,14 @@ export function FinanceStatementFormPage() {
         const [donRes, aidRes, stmtRes] = await Promise.all([
           supabase.from('donations').select('year, month').eq('status', 'approved').is('deleted_at', null),
           supabase.from('welfare_aid').select('year, month').eq('status', 'approved').is('deleted_at', null),
-          supabase.from('statements').select('year, month, statement_type, status').eq('status', 'approved').is('deleted_at', null),
+          supabase.from('statements').select('period_start, period_end, statement_type, status').eq('status', 'approved').is('deleted_at', null),
         ]);
         if (!active) return;
 
         const approvedStmtKeys = new Set(
           (stmtRes.data || [])
-            .filter((r: any) => r.statement_type === formData.statement_type)
-            .map((r: any) => `${r.year}-${String(r.month).padStart(2, '0')}`)
+            .filter((r: any) => r.statement_type === formData.statement_type && r.period_start)
+            .map((r: any) => String(r.period_start).slice(0, 7))
         );
 
         const monthMap = new Map<string, { key: string; label: string; year: number; month: number; start: string; end: string }>();
@@ -200,8 +200,7 @@ export function FinanceStatementFormPage() {
           title: statementNumber,
           period_start: formData.period_start,
           period_end: formData.period_end,
-          month,
-          year,
+
           file_url: resolvedFilePath,
           file_size: resolvedSize,
           file_mime_type: resolvedMime,
@@ -218,8 +217,7 @@ export function FinanceStatementFormPage() {
         title: statementNumber,
         period_start: formData.period_start,
         period_end: formData.period_end,
-        month,
-        year,
+
         file_url: resolvedFilePath,
         file_size: resolvedSize,
         file_mime_type: resolvedMime,
@@ -267,22 +265,32 @@ export function FinanceStatementFormPage() {
               onChange={e => setFormData({ ...formData, statement_type: e.target.value as StatementType })}
             />
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Input
-                label="Period Start (Reporting Month)"
-                type="date"
-                required
-                value={formData.period_start}
-                onChange={e => setFormData({ ...formData, period_start: e.target.value })}
-              />
-              <Input
-                label="Period End"
-                type="date"
-                required
-                value={formData.period_end}
-                onChange={e => setFormData({ ...formData, period_end: e.target.value })}
-              />
-            </div>
+            <div>
+                <label className="label">Period Start (Reporting Month) <span className="text-red-500">*</span></label>
+                <select
+                  className="input mt-1"
+                  value={formData.period_start ? formData.period_start.slice(0, 7) : ''}
+                  onChange={e => {
+                    const selected = eligibleMonths.find(item => item.key === e.target.value);
+                    if (selected) {
+                      setFormData(prev => ({
+                        ...prev,
+                        period_start: selected.start,
+                        period_end: selected.end,
+                      }));
+                    }
+                  }}
+                  required
+                >
+                  <option value="">Select month with approved entries</option>
+                  {eligibleMonths.map(item => (
+                    <option key={item.key} value={item.key}>{item.label}</option>
+                  ))}
+                  {isEdit && formData.period_start && !eligibleMonths.some(item => item.key === formData.period_start.slice(0, 7)) && (
+                    <option value={formData.period_start.slice(0, 7)}>{formData.period_start.slice(0, 7)}</option>
+                  )}
+                </select>
+              </div>
 
             <div>
               <label className="label">Statement PDF <span className="text-red-500">*</span></label>
