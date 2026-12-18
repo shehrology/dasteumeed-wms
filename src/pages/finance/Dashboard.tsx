@@ -1,6 +1,6 @@
-﻿import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getFinancialSummary, getDonationStats, getWelfareAidStats } from '../../lib/supabase/queries';
+import { getFinancialSummary, getDonationStats, getWelfareAidStats, getDonations, getWelfareAid, getStatements } from '../../lib/supabase/queries';
 import { Button } from '../../components/ui/Button';
 import { RoleBadge } from '../../components/ui/Badge';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
@@ -61,14 +61,23 @@ export function FinanceDashboard() {
   const [aidStats, setAidStats] = useState<Awaited<ReturnType<typeof getWelfareAidStats>> | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [correctionCount, setCorrectionCount] = useState(0);
 
   const fetchStats = async () => {
     try {
-      const [fin, donations, aid] = await Promise.all([
+      const [fin, donations, aid, donCorr, aidCorr, stmtCorr] = await Promise.all([
         getFinancialSummary(),
         getDonationStats(),
         getWelfareAidStats(),
+        getDonations({ page: 1, page_size: 1, start_date: null, end_date: null, month: null, year: null, status: 'correction_requested', created_by: undefined }),
+        getWelfareAid({ page: 1, page_size: 1, start_date: null, end_date: null, month: null, year: null, status: 'correction_requested', created_by: undefined, category_id: undefined }),
+        getStatements({ page: 1, page_size: 1, start_date: null, end_date: null, month: null, year: null, status: 'correction_requested' }),
       ]);
+      const corrTotal =
+        Number((donCorr as any)?.total ?? (donCorr as any)?.pagination?.total ?? (donCorr as any)?.data?.length ?? 0) +
+        Number((aidCorr as any)?.total ?? (aidCorr as any)?.pagination?.total ?? (aidCorr as any)?.data?.length ?? 0) +
+        Number((stmtCorr as any)?.total ?? (stmtCorr as any)?.pagination?.total ?? (stmtCorr as any)?.data?.length ?? 0);
+      setCorrectionCount(corrTotal);
       setFinancial(fin);
       setDonationStats(donations);
       setAidStats(aid);
@@ -92,7 +101,13 @@ export function FinanceDashboard() {
   if (loading) {
     return (
       <div className="space-y-6">
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        
+      {correctionCount > 0 && (
+        <div className="flex items-center justify-between rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <span><strong>Corrections Requested:</strong> {formatNumber(correctionCount)} entry/entries need editing and resubmission.</span>
+          <Button size="sm" variant="outline" onClick={() => navigate('/finance/pending')}>Review in Pending</Button>
+        </div>
+      )}<div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {[1, 2, 3, 4].map(i => (
             <Card key={i} className="animate-pulse">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -128,7 +143,13 @@ export function FinanceDashboard() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      
+      {correctionCount > 0 && (
+        <div className="flex items-center justify-between rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <span><strong>Corrections Requested:</strong> {formatNumber(correctionCount)} entry/entries need editing and resubmission.</span>
+          <Button size="sm" variant="outline" onClick={() => navigate('/finance/pending')}>Review in Pending</Button>
+        </div>
+      )}<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Welcome, Finance</h1>
           <p className="text-gray-600">Finance Dashboard - Manage donations and welfare aid entries</p>

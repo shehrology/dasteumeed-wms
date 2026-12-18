@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { createDonation } from '../../lib/supabase/queries';
+import { createDonation, getDonation, updateDonation } from '../../lib/supabase/queries';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Select } from '../../components/ui/Select';
@@ -11,8 +11,12 @@ import { getCurrentMonthYear } from '../../lib/auth/auth';
 
 export function FinanceDonationFormPage() {
   const navigate = useNavigate();
+  const { id } = useParams<{ id?: string }>();
+  const isEdit = Boolean(id);
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
+  const [initialLoading, setInitialLoading] = useState(isEdit);
+  const [rejectionReason, setRejectionReason] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     received_date: new Date().toISOString().split('T')[0],
     amount: '',
@@ -21,30 +25,79 @@ export function FinanceDonationFormPage() {
     note: '',
   });
 
+  useEffect(() => {
+    if (!id) return;
+    let active = true;
+    async function loadExisting() {
+      setInitialLoading(true);
+      try {
+        const existing = await getDonation(id!);
+        if (!active || !existing) return;
+        setRejectionReason(existing.rejection_reason ?? null);
+        setFormData({
+          received_date: existing.received_date ? existing.received_date.split('T')[0] : new Date().toISOString().split('T')[0],
+          amount: String(existing.amount ?? ''),
+          payment_method: existing.payment_method || 'jazzcash',
+          reference_number: existing.reference_number || '',
+          note: existing.note || '',
+        });
+      } catch (err) {
+        console.error('Failed to load donation for edit:', err);
+        alert('Could not load donation record for editing.');
+      } finally {
+        if (active) setInitialLoading(false);
+      }
+    }
+    void loadExisting();
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
     setLoading(true);
 
-    const { month, year } = getCurrentMonthYear();
+    const parsedDate = new Date(formData.received_date);
+    const fallbackMY = getCurrentMonthYear();
+    const month = Number.isNaN(parsedDate.getTime()) ? fallbackMY.month : parsedDate.getUTCMonth() + 1;
+    const year = Number.isNaN(parsedDate.getTime()) ? fallbackMY.year : parsedDate.getUTCFullYear();
 
     try {
-      await createDonation({
-        received_date: formData.received_date,
-        month,
-        year,
-        amount: parseFloat(formData.amount),
-        payment_method: formData.payment_method,
-        reference_number: formData.reference_number || null,
-        note: formData.note || null,
-        status: 'pending',
-        created_by: user?.id || '',
-        approved_by: null,
-        rejection_reason: null,
-      });
-      navigate('/finance/donations');
+      if (isEdit && id) {
+        await updateDonation(id, {
+          received_date: formData.received_date,
+          month,
+          year,
+          amount: parseFloat(formData.amount),
+          payment_method: formData.payment_method,
+          reference_number: formData.reference_number || null,
+          note: formData.note || null,
+          status: 'pending',
+          rejection_reason: null,
+          approved_by: null,
+          approved_at: null,
+        });
+        navigate('/finance/pending');
+      } else {
+        await createDonation({
+          received_date: formData.received_date,
+          month,
+          year,
+          amount: parseFloat(formData.amount),
+          payment_method: formData.payment_method,
+          reference_number: formData.reference_number || null,
+          note: formData.note || null,
+          status: 'pending',
+          created_by: user?.id || '',
+          approved_by: null,
+          rejection_reason: null,
+        });
+        navigate('/finance/donations');
+      }
     } catch (err) {
-      console.error('Failed to create donation:', err);
+      console.error('Failed to save donation:', err);
       alert('Failed to save donation. Please try again.');
     } finally {
       setLoading(false);
@@ -55,47 +108,56 @@ export function FinanceDonationFormPage() {
     <div className="max-w-2xl mx-auto">
       <Card>
         <CardHeader>
-          <CardTitle>Add New Donation</CardTitle>
+          <CardTitle>{isEdit ? 'Edit & Resubmit Donation' : 'Add New Donation'}</CardTitle>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <Input
-              label="Received Date"
-              type="date"
-              required
-              value={formData.received_date}
-              onChange={e => setFormData({ ...formData, received_date: e.target.value })}
-            />
-            <Input
-              label="Amount (PKR)"
-              type="number"
-              required
-              min="1"
-              value={formData.amount}
-              onChange={e => setFormData({ ...formData, amount: e.target.value })}
-            />
-            <Select
-              label="Payment Method"
-              required
-              options={[{ value: 'jazzcash', label: 'JazzCash' }]} // Add more as Admin configures them
-              value={formData.payment_method}
-              onChange={e => setFormData({ ...formData, payment_method: e.target.value })}
-            />
-            <Input
-              label="Reference Number (Transaction ID)"
-              value={formData.reference_number}
-              onChange={e => setFormData({ ...formData, reference_number: e.target.value })}
-            />
-            <Textarea
-              label="Note"
-              value={formData.note}
-              onChange={e => setFormData({ ...formData, note: e.target.value })}
-            />
-            <div className="flex justify-end gap-2 pt-4">
-              <Button type="button" variant="outline" onClick={() => navigate('/finance/donations')}>Cancel</Button>
-              <Button type="submit" loading={loading}>Save Donation</Button>
-            </div>
-          </form>
+          {initialLoading ? (
+            <p className="text-sm text-gray-500">Loading donation details...</p>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-4">
+              {isEdit && rejectionReason && (
+                <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+                  <strong>Correction Note:</strong> {rejectionReason}
+                </div>
+              )}
+              <Input
+                label="Received Date"
+                type="date"
+                required
+                value={formData.received_date}
+                onChange={e => setFormData({ ...formData, received_date: e.target.value })}
+              />
+              <Input
+                label="Amount (PKR)"
+                type="number"
+                required
+                min="1"
+                value={formData.amount}
+                onChange={e => setFormData({ ...formData, amount: e.target.value })}
+              />
+              <Select
+                label="Payment Method"
+                required
+                options={[{ value: 'jazzcash', label: 'JazzCash' }]}
+                value={formData.payment_method}
+                onChange={e => setFormData({ ...formData, payment_method: e.target.value })}
+              />
+              <Input
+                label="Reference Number (Transaction ID)"
+                value={formData.reference_number}
+                onChange={e => setFormData({ ...formData, reference_number: e.target.value })}
+              />
+              <Textarea
+                label="Note"
+                value={formData.note}
+                onChange={e => setFormData({ ...formData, note: e.target.value })}
+              />
+              <div className="flex justify-end gap-2 pt-4">
+                <Button type="button" variant="outline" onClick={() => navigate(isEdit ? '/finance/pending' : '/finance/donations')}>Cancel</Button>
+                <Button type="submit" loading={loading}>{isEdit ? 'Resubmit for Approval' : 'Save Donation'}</Button>
+              </div>
+            </form>
+          )}
         </CardContent>
       </Card>
     </div>
