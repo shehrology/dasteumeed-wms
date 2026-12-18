@@ -260,11 +260,6 @@ export function AdminUsersPage() {
                 error={errors.mobile}
                 placeholder="03XX-XXXXXXX"
               />
-              <Input
-                label="CNIC Number"
-                required
-                placeholder="XXXXX-XXXXXXX-X"
-              />
               <Select
                 label="Role"
                 required
