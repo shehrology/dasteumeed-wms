@@ -137,115 +137,138 @@ export function AdminSettingsPage() {
       )}
 
       {activeSection === 'org' && (
-        <div className="space-y-6">
-          <div className="relative overflow-hidden rounded-2xl border border-emerald-200/80 bg-gradient-to-r from-emerald-900 via-emerald-800 to-slate-900 text-white shadow-sm">
-            <div className="p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-5">
-              <div className="flex items-start sm:items-center gap-4">
-                <div className="h-16 w-16 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center overflow-hidden shrink-0">
-                  {(() => {
-                    const logoSetting = siteTexts.find(s => /logo|emblem|avatar/i.test(s.key) && s.value?.label);
-                    return logoSetting?.value?.label ? (
-                      <img src={logoSetting.value.label} alt="Organization Logo" className="h-full w-full object-cover" />
-                    ) : (
-                      <span className="text-xl font-bold tracking-tight text-emerald-200">DUW</span>
-                    );
-                  })()}
-                </div>
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-xl font-semibold tracking-tight">Dast E Umeed Welfare</h2>
-                    <span className="px-2.5 py-0.5 text-xs font-medium rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-300/30">
-                      Swabi Operations
-                    </span>
-                    <span className="px-2.5 py-0.5 text-xs font-medium rounded-full bg-white/10 text-slate-200">
-                      {siteTexts.length} Profile Keys
-                    </span>
-                  </div>
-                  <p className="text-sm text-emerald-100/85 mt-1">
-                    Ration, food assistance, transparency records, and Social Welfare registration profile.
-                  </p>
-                </div>
+        <div className="space-y-5">
+          <div className="rounded-2xl border border-emerald-900/15 bg-gradient-to-r from-emerald-950 via-emerald-900 to-slate-900 px-6 py-5 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className="h-14 w-14 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center text-lg font-bold tracking-wide text-emerald-200 shrink-0">
+                DUW
               </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const summary = siteTexts.map(s => `${s.key}: ${s.value?.label || '-'}`).join('\n');
-                    void navigator.clipboard?.writeText(summary);
-                    setShowMessage('success');
-                    setMessageText('Organization profile summary copied.');
-                  }}
-                  className="px-3.5 py-2 rounded-xl text-xs font-medium bg-white/10 hover:bg-white/20 border border-white/20 transition"
-                >
-                  Copy Profile
-                </button>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-lg font-semibold">Dast E Umeed Welfare</h2>
+                  <span className="rounded-full bg-emerald-400/15 border border-emerald-300/25 px-2.5 py-0.5 text-[11px] font-medium text-emerald-200">
+                    Swabi · Welfare &amp; Ration
+                  </span>
+                </div>
+                <p className="text-xs text-emerald-100/80 mt-0.5">
+                  Manage public identity, contact channels, and social links ({siteTexts.filter(s => (s.value?.label || '').trim()).length}/{siteTexts.length} filled).
+                </p>
               </div>
             </div>
+            <button
+              type="button"
+              onClick={() => {
+                const text = siteTexts.map(s => `${s.key.replace(/_/g, ' ')}: ${(s.value?.label || '').trim() || 'Not set'}`).join('\n');
+                void navigator.clipboard?.writeText(text);
+                setShowMessage('success');
+                setMessageText('Organization profile copied.');
+              }}
+              className="self-start sm:self-center rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 px-3.5 py-2 text-xs font-medium transition"
+            >
+              Copy Summary
+            </button>
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-3">
-            <Card className="lg:col-span-2">
-              <CardHeader>
-                <CardTitle>Organization Profile &amp; Configuration</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {siteTexts.length === 0 ? (
-                  <p className="text-sm text-gray-500 py-6 text-center">No organization profile keys found.</p>
-                ) : (
+          <div className="grid gap-5 lg:grid-cols-12 items-start">
+            <div className="lg:col-span-8 space-y-5">
+              <Card className="border-gray-200/80 shadow-sm">
+                <CardHeader className="border-b border-gray-100 pb-4">
+                  <CardTitle className="text-base">Identity &amp; Contact</CardTitle>
+                </CardHeader>
+                <CardContent className="pt-5 space-y-4">
                   <div className="grid gap-4 sm:grid-cols-2">
-                    {siteTexts.map((setting) => {
-                      const isLong = /address|description|mission|about|note|tagline/i.test(setting.key);
-                      return (
-                        <div key={setting.key} className={isLong ? 'sm:col-span-2 space-y-1.5 rounded-xl border border-gray-100 bg-gray-50/50 p-3.5' : 'space-y-1.5 rounded-xl border border-gray-100 bg-gray-50/50 p-3.5'}>
-                          <div className="flex items-center justify-between gap-2">
-                            <label className="text-xs font-semibold uppercase tracking-wide text-gray-700">
-                              {setting.key.replace(/_/g, ' ')}
-                            </label>
-                            <span className="text-[10px] font-mono text-gray-400">{setting.key}</span>
-                          </div>
-                          {isLong ? (
-                            <textarea
-                              rows={2}
-                              value={setting.value?.label || ''}
-                              onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => handleUpdate(setting.key, e.target.value)}
-                              placeholder="Enter value"
-                              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
-                            />
-                          ) : (
-                            <Input
-                              value={setting.value?.label || ''}
-                              onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => handleUpdate(setting.key, e.target.value)}
-                              placeholder="Enter value"
-                            />
-                          )}
-                        </div>
-                      );
-                    })}
+                    {siteTexts.filter(s => !s.key.startsWith('social_') && s.key !== 'org_tagline' && s.key !== 'contact_address').map((setting) => (
+                      <div key={setting.key} className="space-y-1.5">
+                        <label className="block text-xs font-medium text-gray-700 capitalize">
+                          {setting.key.replace(/_/g, ' ')}
+                        </label>
+                        <Input
+                          value={setting.value?.label || ''}
+                          onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => handleUpdate(setting.key, e.target.value)}
+                          placeholder={setting.key === 'contact_email' ? 'info@dasteumeedwelfare.org' : setting.key === 'contact_phone' ? '+92 300 0000000' : 'Dast E Umeed Welfare'}
+                        />
+                      </div>
+                    ))}
                   </div>
-                )}
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Live Profile Snapshot</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="rounded-xl bg-emerald-50/70 border border-emerald-100 p-3.5">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-800">Active Scope</p>
-                  <p className="text-sm font-medium text-gray-900 mt-1">Community Ration &amp; Welfare Aid</p>
-                  <p className="text-xs text-gray-600 mt-0.5">Synced with WMS config keys ({config.length} total settings).</p>
-                </div>
-                <div className="divide-y divide-gray-100 rounded-xl border border-gray-100 bg-white">
-                  {siteTexts.slice(0, 6).map((setting) => (
-                    <div key={setting.key} className="px-3.5 py-2.5 flex items-center justify-between gap-3">
-                      <span className="text-xs text-gray-500 capitalize truncate">{setting.key.replace(/_/g, ' ')}</span>
-                      <span className="text-xs font-medium text-gray-900 truncate max-w-[55%]">{setting.value?.label || '—'}</span>
+                  {siteTexts.filter(s => s.key === 'org_tagline' || s.key === 'contact_address').map((setting) => (
+                    <div key={setting.key} className="space-y-1.5">
+                      <label className="block text-xs font-medium text-gray-700 capitalize">
+                        {setting.key.replace(/_/g, ' ')}
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={setting.value?.label || ''}
+                        onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => handleUpdate(setting.key, e.target.value)}
+                        placeholder={setting.key === 'contact_address' ? 'Main Bazar, Swabi, Khyber Pakhtunkhwa' : 'Serving deserving families with dignity and transparency'}
+                        className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/15"
+                      />
                     </div>
                   ))}
-                </div>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+
+              <Card className="border-gray-200/80 shadow-sm">
+                <CardHeader className="border-b border-gray-100 pb-4">
+                  <CardTitle className="text-base">Social Channels</CardTitle>
+                </CardHeader>
+                <CardContent className="pt-5">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    {siteTexts.filter(s => s.key.startsWith('social_')).map((setting) => (
+                      <div key={setting.key} className="space-y-1.5">
+                        <label className="block text-xs font-medium text-gray-700 capitalize">
+                          {setting.key.replace(/^social_/, '').replace(/_/g, ' ')}
+                        </label>
+                        <Input
+                          value={setting.value?.label || ''}
+                          onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => handleUpdate(setting.key, e.target.value)}
+                          placeholder="https://"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            <div className="lg:col-span-4 space-y-5">
+              <Card className="border-gray-200/80 shadow-sm">
+                <CardHeader className="border-b border-gray-100 pb-4">
+                  <CardTitle className="text-base">Profile Preview</CardTitle>
+                </CardHeader>
+                <CardContent className="pt-5 space-y-4">
+                  {(() => {
+                    const filled = siteTexts.filter(s => (s.value?.label || '').trim()).length;
+                    const pct = siteTexts.length ? Math.round((filled / siteTexts.length) * 100) : 0;
+                    return (
+                      <div>
+                        <div className="flex items-center justify-between text-xs mb-1.5">
+                          <span className="text-gray-500">Profile completeness</span>
+                          <span className="font-semibold text-emerald-700">{pct}%</span>
+                        </div>
+                        <div className="h-2 w-full rounded-full bg-gray-100 overflow-hidden">
+                          <div className="h-full rounded-full bg-emerald-600 transition-all" style={{ width: `${pct}%` }} />
+                        </div>
+                      </div>
+                    );
+                  })()}
+                  <dl className="space-y-2.5 text-xs">
+                    {siteTexts.filter(s => (s.value?.label || '').trim()).slice(0, 6).map((setting) => (
+                      <div key={setting.key} className="flex items-start justify-between gap-3 border-b border-gray-100 pb-2 last:border-0 last:pb-0">
+                        <dt className="text-gray-500 capitalize shrink-0">{setting.key.replace(/^social_/, '').replace(/_/g, ' ')}</dt>
+                        <dd className="font-medium text-gray-900 text-right break-all">{setting.value?.label}</dd>
+                      </div>
+                    ))}
+                    {siteTexts.every(s => !(s.value?.label || '').trim()) && (
+                      <p className="text-gray-400">Fill fields on the left to preview live profile details.</p>
+                    )}
+                  </dl>
+                  <div className="rounded-xl bg-gray-50 px-3.5 py-2.5 text-[11px] text-gray-500 flex items-center justify-between">
+                    <span>Total config keys</span>
+                    <span className="font-semibold text-gray-800">{config.length}</span>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
           </div>
         </div>
       )}
