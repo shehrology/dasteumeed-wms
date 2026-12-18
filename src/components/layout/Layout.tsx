@@ -61,6 +61,8 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
       items.push(
         { label: 'Dashboard', href: '/admin/dashboard', icon: <LayoutDashboard className="h-5 w-5" />, roles: ['admin'] },
         { label: 'User Management', href: '/admin/users', icon: <Users className="h-5 w-5" />, roles: ['admin'] },
+        { label: 'Donations', href: '/admin/donations', icon: <DollarSign className="h-5 w-5" />, roles: ['admin'] },
+        { label: 'Welfare Aid', href: '/admin/welfare-aid', icon: <FileText className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Categories', href: '/admin/categories', icon: <ClipboardList className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Members', href: '/admin/delivery-persons', icon: <Truck className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Settings', href: '/admin/settings', icon: <Settings className="h-5 w-5" />, roles: ['admin'] },

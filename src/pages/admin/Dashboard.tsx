@@ -161,7 +161,7 @@ export function AdminDashboard() {
         <StatCard
           title="Total Donations"
           value={formatCurrency(totalDonations)}
-          subValue={`Monthly: ${formatCurrency(monthlyDonations)}`}
+          subValue={`Monthly: ${formatNumber(Number((donationStats as any)?.monthlyCount ?? (donationStats as any)?.monthly_count ?? 0))} Transactions`}
           icon={<DollarSign className="h-5 w-5" />}
           iconColor="bg-green-100 text-green-600"
           clickable
@@ -170,7 +170,7 @@ export function AdminDashboard() {
         <StatCard
           title="Total Aid Distributed"
           value={formatCurrency(totalAid)}
-          subValue={`Monthly: ${formatCurrency(monthlyAid)}`}
+          subValue={`Monthly: ${formatNumber(Number((aidStats as any)?.monthlyCount ?? (aidStats as any)?.monthly_count ?? 0))} Distributions`}
           icon={<FileText className="h-5 w-5" />}
           iconColor="bg-blue-100 text-blue-600"
           clickable
