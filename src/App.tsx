@@ -125,7 +125,8 @@ function AdminRoutes() {
           <Route path="dashboard" element={<AdminDashboard />} />
           <Route path="users" element={<AdminUsersPage />} />
           <Route path="categories" element={<AdminCategoriesPage />} />
-          <Route path="delivery-persons" element={<AdminDeliveryPersonsPage />} />
+          <Route path="members" element={<AdminDeliveryPersonsPage />} />
+          <Route path="delivery-persons" element={<Navigate to="/admin/members" replace />} />
           <Route path="settings" element={<AdminSettingsPage />} />
           <Route path="audit" element={<AdminAuditPage />} />
           <Route path="deletions" element={<AdminDeletionsPage />} />

@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { getDeliveryPersons, createDeliveryPerson, updateDeliveryPerson, DeliveryPersonRecord } from '../../lib/supabase/queries';
+import { getDeliveryPersons, createDeliveryPerson, updateDeliveryPerson, deleteDeliveryPerson, DeliveryPersonRecord } from '../../lib/supabase/queries';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Textarea } from '../../components/ui/Textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
-import { Plus, Edit2, Check, X } from 'lucide-react';
+import { Plus, Edit2, Trash2, Check, X } from 'lucide-react';
 
 export function AdminDeliveryPersonsPage() {
   const [persons, setPersons] = useState<DeliveryPersonRecord[]>([]);
@@ -203,6 +203,7 @@ export function AdminDeliveryPersonsPage() {
                     <th>ID</th>
                     <th>Name</th>
                     <th>Father's Name</th>
+                    <th>Mobile Number</th>
                     <th>Role/Designation</th>
                     <th>Actions</th>
                   </tr>
@@ -213,10 +214,11 @@ export function AdminDeliveryPersonsPage() {
                       <td>{dp.delivery_code}</td>
                       <td>{dp.name}</td>
                       <td>{dp.father_name}</td>
+                      <td>{dp.mobile_number || 'N/A'}</td>
                       <td>{dp.role_designation || 'N/A'}</td>
                       <td>
                         <Button variant="outline" size="sm" onClick={() => startEdit(dp)}>
-                          <Edit2 className="h-4 w-4 mr-1" /> Edit
+                          <Edit2, Trash2 className="h-4 w-4 mr-1" /> Edit
                         </Button>
                       </td>
                     </tr>

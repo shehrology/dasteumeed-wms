@@ -894,6 +894,14 @@ export async function updateDeliveryPerson(id: string, updates: Partial<Delivery
   return data as DeliveryPersonRecord;
 }
 
+export async function deleteDeliveryPerson(id: string): Promise<void> {
+  const { error } = await supabase
+    .from('delivery_persons')
+    .delete()
+    .eq('id', id);
+  if (error) throw error;
+}
+
 export async function getWelfareAidLinkedDeliveryPersons(welfareAidId: string): Promise<DeliveryPersonRecord[]> {
   const { data: links, error: linkErr } = await supabase
     .from('welfare_aid_delivery_persons')
