@@ -1,5 +1,5 @@
 import React, { ReactNode } from 'react';
-import { Link, useLocation, Outlet } from 'react-router-dom';
+import { Link, useLocation, Outlet , useNavigate} from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { isSessionExpiredByActivity, pingUserActivity } from '../../lib/auth/sessionGuard';
 import { supabase } from '../../lib/supabase/client';
@@ -45,6 +45,7 @@ interface NotificationItem {
 export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
   const { profile, user, signOut, isAdmin, isFinance, isPresident } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
   const [userMenuOpen, setUserMenuOpen] = React.useState(false);
   const [notifOpen, setNotifOpen] = React.useState(false);
@@ -105,6 +106,64 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
       </div>
     );
   }
+
+  
+  const resolveNotifTarget = (n: any) => {
+    const raw = `${n?.title || ''} ${n?.message || ''} ${n?.entity_type || ''}`.toLowerCase();
+    const status = String(n?.status || n?.meta?.status || '').toLowerCase();
+    const refMatch = String(n?.message || n?.title || '').match(/(DON|AID|STM)-[A-Z0-9-]+/i);
+    const refId = String(n?.entity_id || refMatch?.[0] || '');
+    const isCorrection = raw.includes('correction') || status.includes('correction');
+    const isApproved = status === 'approved' || (raw.includes('approved') && !raw.includes('awaiting'));
+    const kind = raw.includes('aid') || refId.toUpperCase().startsWith('AID') ? 'aid' : raw.includes('statement') || refId.toUpperCase().startsWith('STM') ? 'statements' : 'donations';
+    if (isFinance) {
+      if (isApproved) return { href: null as string | null, isCorrection, isApproved };
+      if (isCorrection) return { href: refId ? `/finance/${kind}/${encodeURIComponent(refId)}/edit` : `/finance/${kind}`, isCorrection, isApproved };
+      return { href: `/finance/${kind}`, isCorrection, isApproved };
+    }
+    if (isPresident) {
+      if (kind === 'aid') return { href: refId ? `/president/aid/${encodeURIComponent(refId)}` : '/president/aid', isCorrection, isApproved };
+      if (kind === 'statements') return { href: refId ? `/president/statements/${encodeURIComponent(refId)}` : '/president/statements', isCorrection, isApproved };
+      return { href: refId ? `/president/donations/${encodeURIComponent(refId)}` : '/president/donations', isCorrection, isApproved };
+    }
+    const adminKind = kind === 'aid' ? 'welfare-aid' : kind;
+    return { href: refId ? `/admin/${adminKind}/${encodeURIComponent(refId)}` : `/admin/${adminKind}`, isCorrection, isApproved };
+  };
+
+  
+  const handleMarkRead = async (id?: string) => {
+    if (!id) return;
+    try {
+      const sb = (typeof supabase !== "undefined" ? supabase : null);
+      if (sb) {
+        await sb.from("notifications").update({ is_read: true }).eq("id", id);
+      }
+      if (typeof setNotifications === "function") {
+        setNotifications((prev: any[]) => prev.map((item: any) => item?.id === id ? { ...item, is_read: true } : item));
+      }
+      if (typeof loadNotifications === "function") {
+        void loadNotifications();
+      }
+    } catch {
+      // ignore read-state sync error
+    }
+  };
+  const handleMarkAllRead = async () => {
+    try {
+      const sb = (typeof supabase !== "undefined" ? supabase : null);
+      if (sb) {
+        await sb.from("notifications").update({ is_read: true }).eq("is_read", false);
+      }
+      if (typeof setNotifications === "function") {
+        setNotifications((prev: any[]) => prev.map((item: any) => ({ ...item, is_read: true })));
+      }
+      if (typeof loadNotifications === "function") {
+        void loadNotifications();
+      }
+    } catch {
+      // ignore mark-all error
+    }
+  };
 
   const navItems = React.useMemo(() => {
     const items: { label: string; href: string; icon: React.ReactNode; roles: ('admin'|'finance'|'president')[] }[] = [];
@@ -223,7 +282,7 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
                   </Link>
                 </li>
               ))}
-            </ul>
+          </ul>
           </nav>
 
           <div className="p-4 border-t border-gray-200">
@@ -275,26 +334,50 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
                 {notifOpen && (
                   <>
                     <div className="fixed inset-0 z-40" onClick={() => setNotifOpen(false)} aria-hidden="true" />
-                    <div className="absolute right-0 mt-2 w-80 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50">
-                      <div className="flex items-center justify-between px-4 pb-2 border-b border-gray-100">
-                        <span className="text-sm font-semibold text-gray-900">Notifications</span>
-                        {unreadCount > 0 && (
-                          <button type="button" onClick={markAllRead} className="text-xs text-primary-600 hover:underline">
-                            Mark all read
-                          </button>
-                        )}
+                    <div className="absolute right-0 mt-2 z-50 w-96 max-w-[calc(100vw-2rem)] rounded-2xl border border-gray-200 bg-white shadow-xl overflow-hidden">
+                      <div className="flex items-center justify-between border-b border-gray-100 bg-gray-50/80 px-4 py-3">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-semibold text-gray-900">Notifications</span>
+                          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-800">{notifications.length}</span>
+                        </div>
+                        <button type="button" onClick={() => { void handleMarkAllRead?.(); }} className="text-xs font-medium text-emerald-700 hover:text-emerald-800">Mark all read</button>
                       </div>
-                      <div className="max-h-72 overflow-y-auto divide-y divide-gray-100">
+                      <div className="max-h-[420px] divide-y divide-gray-100 overflow-y-auto">
                         {notifications.length === 0 ? (
-                          <p className="px-4 py-6 text-xs text-gray-500 text-center">No notifications yet.</p>
-                        ) : (
-                          notifications.map(n => (
-                            <div key={n.id} className={cn('px-4 py-2.5 text-xs', !n.is_read && 'bg-primary-50/40')}>
-                              <p className="font-medium text-gray-900">{n.title || 'Update'}</p>
-                              {n.message && <p className="text-gray-600 mt-0.5">{n.message}</p>}
+                          <p className="px-4 py-8 text-xs text-gray-500 text-center">No notifications yet.</p>
+                        ) : notifications.map((n: any, idx: number) => {
+                          const t = resolveNotifTarget(n);
+                          const financeBlocked = Boolean(isFinance && t.isApproved);
+                          return (
+                            <div
+                              key={n.id || idx}
+                              onClick={() => {
+                                if (!n.is_read) { void (typeof handleMarkRead === 'function' ? handleMarkRead(n.id) : Promise.resolve()); }
+                                if (financeBlocked || !t.href) return;
+                                setNotifOpen(false);
+                                navigate(t.href);
+                              }}
+                              className={cn('px-4 py-3.5 transition flex flex-col gap-2', financeBlocked ? 'cursor-default bg-gray-50/70 opacity-75' : 'cursor-pointer hover:bg-emerald-50/40')}
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                  <p className="text-xs font-semibold text-gray-900 truncate">{n.title || 'Notification'}</p>
+                                  <p className="mt-0.5 text-xs text-gray-600 leading-relaxed">{n.message}</p>
+                                </div>
+                                <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium', t.isCorrection ? 'bg-amber-100 text-amber-800' : t.isApproved ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800')}>
+                                  {t.isCorrection ? 'Correction' : t.isApproved ? 'Approved' : 'Review'}
+                                </span>
+                              </div>
+                              {isPresident && !t.isApproved && t.href && (
+                                <div className="flex items-center gap-1.5 pt-0.5" onClick={(e) => e.stopPropagation()}>
+                                  <button type="button" onClick={() => { setNotifOpen(false); navigate(`${t.href}?action=approve`); }} className="rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-emerald-700">Approve</button>
+                                  <button type="button" onClick={() => { setNotifOpen(false); navigate(`${t.href}?action=correction`); }} className="rounded-md bg-amber-100 px-2.5 py-1 text-[11px] font-medium text-amber-900 hover:bg-amber-200">Correction</button>
+                                  <button type="button" onClick={() => { setNotifOpen(false); navigate(`${t.href}?action=reject`); }} className="rounded-md bg-rose-100 px-2.5 py-1 text-[11px] font-medium text-rose-800 hover:bg-rose-200">Reject</button>
+                                </div>
+                              )}
                             </div>
-                          ))
-                        )}
+                          );
+                        })}
                       </div>
                     </div>
                   </>
