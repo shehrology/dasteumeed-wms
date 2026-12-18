@@ -311,9 +311,10 @@ export function FinanceAidFormPage() {
       }
 
       navigate('/finance/aid');
-    } catch (err) {
-      console.error('Failed to create aid:', err);
-      alert('Failed to save aid entry. Please try again.');
+    } catch (err: any) {
+      console.error('Failed to save aid entry. Please try again.:', err);
+      const detail = err?.message || err?.details || err?.hint || '';
+      alert(detail ? `Failed to save aid entry. Please try again. (${detail})` : 'Failed to save aid entry. Please try again.');
     } finally {
       setLoading(false);
     }

@@ -41,9 +41,10 @@ export function FinanceDonationFormPage() {
           reference_number: existing.reference_number || '',
           note: existing.note || '',
         });
-      } catch (err) {
-        console.error('Failed to load donation for edit:', err);
-        alert('Could not load donation record for editing.');
+      } catch (err: any) {
+      console.error('Could not load donation record for editing.:', err);
+      const detail = err?.message || err?.details || err?.hint || '';
+      alert(detail ? `Could not load donation record for editing. (${detail})` : 'Could not load donation record for editing.');
       } finally {
         if (active) setInitialLoading(false);
       }
@@ -71,7 +72,7 @@ export function FinanceDonationFormPage() {
           month,
           year,
           amount: parseFloat(formData.amount),
-          payment_method: formData.payment_method,
+          payment_method: String(formData.payment_method || '').toLowerCase(),
           reference_number: formData.reference_number || null,
           note: formData.note || null,
           status: 'pending',
@@ -94,9 +95,10 @@ export function FinanceDonationFormPage() {
         });
         navigate('/finance/donations');
       }
-    } catch (err) {
-      console.error('Failed to save donation:', err);
-      alert('Failed to save donation. Please try again.');
+    } catch (err: any) {
+      console.error('Failed to save donation. Please try again.:', err);
+      const detail = err?.message || err?.details || err?.hint || '';
+      alert(detail ? `Failed to save donation. Please try again. (${detail})` : 'Failed to save donation. Please try again.');
     } finally {
       setLoading(false);
     }
