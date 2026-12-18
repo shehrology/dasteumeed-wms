@@ -282,8 +282,6 @@ export function FinanceAidFormPage() {
           additional_proof_url: additionalProofPath,
           status: 'pending',
           rejection_reason: null,
-          approved_by: null,
-          approved_at: null,
         } as never);
         navigate('/finance/pending');
         return;
@@ -425,7 +423,7 @@ export function FinanceAidFormPage() {
                       { value: '', label: 'Select Beneficiary...' },
                       ...filteredBeneficiaries.map(b => ({
                         value: b.id,
-                        label: `${b.beneficiary_code} — ${b.name} (${b.village_area})`,
+                        label: `${b.beneficiary_code} ï¿½ ${b.name} (${b.village_area})`,
                       })),
                     ]}
                     value={selectedBeneficiaryId}
@@ -434,7 +432,7 @@ export function FinanceAidFormPage() {
                   {activeBeneficiary && (
                     <div className="p-3 rounded-lg bg-gray-50 border border-gray-200 text-xs space-y-1">
                       <p className="font-semibold text-gray-800">
-                        {activeBeneficiary.beneficiary_code} — {activeBeneficiary.name} ({activeBeneficiary.village_area})
+                        {activeBeneficiary.beneficiary_code} ï¿½ {activeBeneficiary.name} ({activeBeneficiary.village_area})
                       </p>
                       <p className="text-gray-600">
                         Total Aid Received (Approved): <span className="font-semibold text-gray-900">{formatCurrency(beneficiaryHistory.totalApproved)}</span>
@@ -497,7 +495,7 @@ export function FinanceAidFormPage() {
                       key={dp.id}
                       className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-primary-50 text-primary-800 border border-primary-200"
                     >
-                      {dp.member_code} — {dp.name}
+                      {dp.member_code} ï¿½ {dp.name}
                       <button
                         type="button"
                         onClick={() => toggleMember(dp.id)}
@@ -533,8 +531,8 @@ export function FinanceAidFormPage() {
                             <span className="font-medium text-gray-900">{dp.name}</span>
                             <span className="text-xs text-gray-500 ml-2">({dp.member_code})</span>
                             <div className="text-xs text-gray-500">
-                              S/O {dp.father_name} • {dp.mobile_number}
-                              {dp.role_designation ? ` • ${dp.role_designation}` : ''}
+                              S/O {dp.father_name} ï¿½ {dp.mobile_number}
+                              {dp.role_designation ? ` ï¿½ ${dp.role_designation}` : ''}
                             </div>
                           </div>
                         </div>

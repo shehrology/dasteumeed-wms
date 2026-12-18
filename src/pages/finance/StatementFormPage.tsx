@@ -159,8 +159,6 @@ export function FinanceStatementFormPage() {
           file_mime_type: resolvedMime,
           status: 'pending',
           rejection_reason: null,
-          approved_by: null,
-          approved_at: null,
         } as never);
         navigate('/finance/pending');
         return;
@@ -179,7 +177,6 @@ export function FinanceStatementFormPage() {
         file_mime_type: resolvedMime,
         status: 'pending',
         uploaded_by: user.id,
-        approved_by: null,
         rejection_reason: null,
       } as never);
 
