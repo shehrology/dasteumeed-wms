@@ -198,6 +198,11 @@ export function FinanceStatementFormPage() {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
+              {isEdit && existingStatement?.rejection_reason && (
+                <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+                  <span className="font-semibold">Correction Requested:</span> {existingStatement.rejection_reason}
+                </div>
+              )}
             <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 text-sm">
               <span className="text-gray-500">Statement ID (auto-generated): </span>
               <strong className="text-gray-900">{previewId}</strong>
@@ -233,10 +238,7 @@ export function FinanceStatementFormPage() {
 
             <div>
               <label className="label">Statement PDF <span className="text-red-500">*</span></label>
-              <input
-                type="file"
-                accept="application/pdf"
-                required
+              <input type="file" accept="application/pdf" required={!isEdit}
                 onChange={e => handleFileChange(e.target.files?.[0] || null)}
                 className={`input mt-1 ${fileError ? 'input-error' : ''}`}
               />
