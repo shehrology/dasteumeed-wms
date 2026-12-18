@@ -6,11 +6,14 @@ import { useAuth } from '../../contexts/AuthContext';
 import { formatDate } from '../../lib/utils/helpers';
 
 interface NotificationRow {
-  id: string;
+  id: string | number;
   title: string;
-  message: string;
+  message?: string | null;
+  description?: string | null;
   link?: string | null;
-  is_read: boolean;
+  metadata?: { link?: string } | null;
+  is_read?: boolean | null;
+  read?: boolean | null;
   created_at: string;
 }
 
@@ -18,18 +21,26 @@ export function NotificationBell() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const [items, setItems] = useState<NotificationRow[]>([]);
+  const [items, setItems] = useState<Array<NotificationRow & { resolvedMessage: string; resolvedRead: boolean; resolvedLink?: string | null }>>([]);
   const panelRef = useRef<HTMLDivElement | null>(null);
+
+  const normalize = (rows: NotificationRow[]) =>
+    rows.map(n => ({
+      ...n,
+      resolvedMessage: n.message ?? n.description ?? '',
+      resolvedRead: Boolean(n.is_read ?? n.read ?? false),
+      resolvedLink: n.link ?? n.metadata?.link ?? null,
+    }));
 
   const loadNotifications = async () => {
     if (!user?.id) return;
     const { data, error } = await supabase
       .from('notifications')
-      .select('id, title, message, link, is_read, created_at')
-      .eq('recipient_id', user.id)
+      .select('id, title, message, description, link, metadata, is_read, read, created_at')
+      .or(`recipient_id.eq.${user.id},user_id.eq.${user.id}`)
       .order('created_at', { ascending: false })
       .limit(30);
-    if (!error && Array.isArray(data)) setItems(data as NotificationRow[]);
+    if (!error && Array.isArray(data)) setItems(normalize(data as NotificationRow[]));
   };
 
   useEffect(() => {
@@ -38,7 +49,7 @@ export function NotificationBell() {
     const timer = window.setInterval(() => { void loadNotifications(); }, 30000);
     const channel = supabase
       .channel(`notif-${user.id}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `recipient_id=eq.${user.id}` }, () => {
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications' }, () => {
         void loadNotifications();
       })
       .subscribe();
@@ -56,21 +67,24 @@ export function NotificationBell() {
     return () => document.removeEventListener('mousedown', onDocClick);
   }, []);
 
-  const unreadCount = items.filter(n => !n.is_read).length;
+  const unreadCount = items.filter(n => !n.resolvedRead).length;
 
-  const handleOpenItem = async (n: NotificationRow) => {
-    if (!n.is_read) {
-      await supabase.from('notifications').update({ is_read: true }).eq('id', n.id);
-      setItems(prev => prev.map(x => (x.id === n.id ? { ...x, is_read: true } : x)));
+  const handleOpenItem = async (n: (typeof items)[number]) => {
+    if (!n.resolvedRead) {
+      await supabase.from('notifications').update({ is_read: true, read: true, read_at: new Date().toISOString() }).eq('id', n.id);
+      setItems(prev => prev.map(x => (x.id === n.id ? { ...x, resolvedRead: true } : x)));
     }
     setOpen(false);
-    if (n.link) navigate(n.link);
+    if (n.resolvedLink) navigate(n.resolvedLink);
   };
 
   const handleMarkAllRead = async () => {
     if (!user?.id || unreadCount === 0) return;
-    await supabase.from('notifications').update({ is_read: true }).eq('recipient_id', user.id).eq('is_read', false);
-    setItems(prev => prev.map(x => ({ ...x, is_read: true })));
+    await supabase
+      .from('notifications')
+      .update({ is_read: true, read: true, read_at: new Date().toISOString() })
+      .or(`recipient_id.eq.${user.id},user_id.eq.${user.id}`);
+    setItems(prev => prev.map(x => ({ ...x, resolvedRead: true })));
   };
 
   return (
@@ -102,16 +116,16 @@ export function NotificationBell() {
             ) : (
               items.map(n => (
                 <button
-                  key={n.id}
+                  key={String(n.id)}
                   type="button"
                   onClick={() => void handleOpenItem(n)}
-                  className={`w-full text-left px-4 py-3 hover:bg-gray-50 transition ${!n.is_read ? 'bg-blue-50/50' : ''}`}
+                  className={`w-full text-left px-4 py-3 hover:bg-gray-50 transition ${!n.resolvedRead ? 'bg-blue-50/50' : ''}`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <p className="text-sm font-medium text-gray-900">{n.title}</p>
-                    {!n.is_read && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-blue-600" />}
+                    {!n.resolvedRead && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-blue-600" />}
                   </div>
-                  <p className="text-xs text-gray-600 mt-0.5">{n.message}</p>
+                  <p className="text-xs text-gray-600 mt-0.5">{n.resolvedMessage}</p>
                   <p className="text-[11px] text-gray-400 mt-1">{formatDate(n.created_at)}</p>
                 </button>
               ))

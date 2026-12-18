@@ -20,8 +20,8 @@ export async function dispatchBatchedNotification(params: {
   for (const recipientId of recipients) {
     const { data: existing } = await supabase
       .from('notifications')
-      .select('id, message')
-      .eq('recipient_id', recipientId)
+      .select('id, message, description')
+      .or(`recipient_id.eq.${recipientId},user_id.eq.${recipientId}`)
       .eq('batch_key', batchKey)
       .eq('is_read', false)
       .gte('created_at', sinceIso)
@@ -31,18 +31,27 @@ export async function dispatchBatchedNotification(params: {
     if (existing && existing.length > 0) {
       await supabase
         .from('notifications')
-        .update({ title: params.title, message: params.message, link: params.link })
+        .update({
+          title: params.title,
+          message: params.message,
+          description: params.message,
+          link: params.link,
+        })
         .eq('id', existing[0].id);
     } else {
       await supabase.from('notifications').insert({
+        user_id: recipientId,
         recipient_id: recipientId,
         actor_id: params.actorId ?? null,
+        type: params.eventType,
         event_type: params.eventType,
         entity_type: params.entityType,
         batch_key: batchKey,
         title: params.title,
         message: params.message,
+        description: params.message,
         link: params.link,
+        read: false,
         is_read: false,
       });
     }
