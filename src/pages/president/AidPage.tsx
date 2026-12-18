@@ -99,13 +99,6 @@ export function PresidentAidPage() {
       ),
       sortable: false
     },
-    {
-      header: 'Status',
-      accessorKey: 'status',
-      cell: (a: WelfareAid) => <Badge status={a.status} />,
-      sortable: true,
-      sortKey: 'status'
-    },
   ], []);
 
   const filteredData = useMemo(() => {
@@ -116,7 +109,7 @@ export function PresidentAidPage() {
         a.aid_number?.toLowerCase().includes(searchLower) ||
         a.description?.toLowerCase().includes(searchLower) ||
         a.payment_method?.toLowerCase().includes(searchLower) ||
-        a.status?.toLowerCase().includes(searchLower) ||
+        
         formatCurrency(a.amount).includes(search)
       );
     }
@@ -146,7 +139,7 @@ export function PresidentAidPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Welfare Aid</h1>
-          <p className="text-gray-600">Welfare Aid Review Queue</p>
+          <p className="text-gray-600">Approved welfare aid records</p>
         </div>
       </div>
 
@@ -155,7 +148,7 @@ export function PresidentAidPage() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
           <input
             type="text"
-            placeholder="Search by ID, Description, Payment Method, Status..."
+            placeholder="Search by ID, Description, Payment Method..."
             value={search}
             onChange={e => { setSearch(e.target.value); setPage(1); }}
             className="input pl-10"
@@ -165,7 +158,7 @@ export function PresidentAidPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Welfare Aid Review Queue ({formatNumber(totalCount)})</CardTitle>
+          <CardTitle className="text-lg">Welfare Aid ({formatNumber(totalCount)})</CardTitle>
         </CardHeader>
         <CardContent>
           <DataTable

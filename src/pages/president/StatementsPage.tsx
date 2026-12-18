@@ -1,4 +1,4 @@
-﻿import { formatMonth, formatStatementType } from '../../lib/utils/helpers';
+import { formatMonth, formatStatementType } from '../../lib/utils/helpers';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { getStatements } from '../../lib/supabase/queries';
@@ -102,7 +102,7 @@ export function PresidentStatementsPage() {
       result = result.filter(s =>
         s.statement_number?.toLowerCase().includes(searchLower) ||
         s.statement_type?.toLowerCase().includes(searchLower) ||
-        s.status?.toLowerCase().includes(searchLower) ||
+        
         formatMonth(s.period_start).toLowerCase().includes(searchLower)
       );
     }
@@ -141,7 +141,7 @@ export function PresidentStatementsPage() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
           <input
             type="text"
-            placeholder="Search by ID, Type, Month, Status..."
+            placeholder="Search by ID, Type, Month..."
             value={search}
             onChange={e => { setSearch(e.target.value); setPage(1); }}
             className="input pl-10"
