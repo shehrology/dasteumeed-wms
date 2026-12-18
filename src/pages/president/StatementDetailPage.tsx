@@ -57,16 +57,21 @@ export function PresidentStatementDetailPage() {
 
     setActionLoading(true);
     try {
-      await updateStatement(id, {
+            const targetId = statement.id || id;
+      const payload: Record<string, unknown> = {
         status,
-        approved_by: status === 'approved' ? user?.id || '' : null,
-        approved_at: status === 'approved' ? new Date().toISOString() : null,
-        rejection_reason: status !== 'approved' ? rejectionReason : null,
-      });
+        rejection_reason: status === 'approved' ? null : rejectionReason.trim(),
+      };
+      if (status === 'approved') {
+        payload.approved_by = user.id;
+        payload.approved_at = new Date().toISOString();
+      }
+      await updateStatement(targetId, payload as never);
       navigate('/president/statements');
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to update statement status:', err);
-      alert('Failed to update status. Please try again.');
+      const detail = err?.message || err?.details || err?.hint || '';
+      alert(detail ? `Failed to update status (${detail})` : 'Failed to update status. Please try again.');
     } finally {
       setActionLoading(false);
     }
