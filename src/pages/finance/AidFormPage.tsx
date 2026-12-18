@@ -89,6 +89,34 @@ export function FinanceAidFormPage() {
         setAllAidRecords(aidRes.data || []);
         const nextCode = await getNextBeneficiaryCode(new Date());
         setGeneratedBeneficiaryCode(nextCode);
+
+        if (id) {
+          const aidRecord = await getWelfareAidById(id);
+          if (aidRecord) {
+            setExistingAid(aidRecord);
+            const rec = aidRecord as any;
+            setFormData(prev => ({
+              ...prev,
+              date: aidRecord.date ? String(aidRecord.date).split('T')[0] : prev.date,
+              category_id: aidRecord.category_id || prev.category_id,
+              description: aidRecord.description || '',
+              amount: aidRecord.amount !== undefined && aidRecord.amount !== null ? String(aidRecord.amount) : '',
+              payment_method: aidRecord.payment_method || prev.payment_method,
+              reference_number: aidRecord.reference_number || '',
+              note: aidRecord.note || '',
+              beneficiary_name: rec.beneficiary_name || prev.beneficiary_name,
+              beneficiary_village: rec.beneficiary_village || prev.beneficiary_village,
+              beneficiary_contact: rec.beneficiary_contact || prev.beneficiary_contact,
+            }));
+            if (rec.beneficiary_id) {
+              setSelectedBeneficiaryId(rec.beneficiary_id);
+              setBeneficiaryMode('existing');
+            }
+            if (Array.isArray(rec.delivery_person_ids) && rec.delivery_person_ids.length > 0) {
+              setSelectedDeliveryIds(rec.delivery_person_ids);
+            }
+          }
+        }
       } catch (err) {
         console.error('Failed to load aid form data:', err);
       } finally {
@@ -96,7 +124,7 @@ export function FinanceAidFormPage() {
       }
     };
     void initFormData();
-  }, []);
+  }, [id]);
 
   const filteredBeneficiaries = useMemo(() => {
     const q = beneficiarySearch.trim().toLowerCase();
