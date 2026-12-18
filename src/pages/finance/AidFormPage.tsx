@@ -127,10 +127,15 @@ export function FinanceAidFormPage() {
     return { approvedAid, totalApproved };
   }, [activeBeneficiary, allAidRecords]);
 
+  const activeMembers = useMemo(
+    () => members.filter((m: any) => (m.status ?? 'active').toString().toLowerCase() === 'active'),
+    [members]
+  );
+
   const filteredMembers = useMemo(() => {
     const q = deliverySearch.trim().toLowerCase();
-    if (!q) return members;
-    return members.filter(
+    if (!q) return activeMembers;
+    return activeMembers.filter(
       dp =>
         dp.member_code.toLowerCase().includes(q) ||
         dp.name.toLowerCase().includes(q) ||
@@ -138,7 +143,7 @@ export function FinanceAidFormPage() {
         dp.mobile_number.toLowerCase().includes(q) ||
         (dp.role_designation || '').toLowerCase().includes(q)
     );
-  }, [members, deliverySearch]);
+  }, [activeMembers, deliverySearch]);
 
   const selectedMembers = useMemo(
     () => members.filter(dp => selectedDeliveryIds.includes(dp.id)),
