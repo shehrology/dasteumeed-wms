@@ -46,7 +46,6 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
           <p className="mt-2 text-gray-600">
             You don't have permission to access this area. Please contact your administrator.
           </p>
-          <NotificationBell />
         <Button variant="outline" onClick={signOut} className="mt-6">
             Sign Out
           </Button>
@@ -183,6 +182,7 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
             </div>
 
             <div className="flex items-center gap-4">
+              <NotificationBell />
               <div className="relative">
                 <button
                   className="flex items-center gap-2 p-2 rounded-lg hover:bg-gray-100"
