@@ -69,24 +69,25 @@ export function PresidentPendingPage() {
     setFeedback(null);
     try {
       const nowIso = new Date().toISOString();
+      const nextStatus = decisionMode === 'approve' ? 'approved' : decisionMode === 'reject' ? 'rejected' : 'correction_requested';
       if (confirmTarget.type === 'donation') {
         const { data: cur, error: rErr } = await supabase.from('donations').select('status, amount').eq('id', confirmTarget.item.id).single();
         if (rErr) throw rErr;
         if (cur.status !== 'pending' || Number(cur.amount) !== Number(confirmTarget.item.amount)) throw new Error('Record changed since you opened it. Refresh and review again.');
-        await updateDonation(confirmTarget.item.id, { status: 'approved', approved_by: user?.id ?? undefined, approved_at: nowIso } as Partial<Donation>);
+        await updateDonation(confirmTarget.item.id, { status: nextStatus, ...(nextStatus === 'approved' ? { approved_by: user?.id ?? undefined, approved_at: nowIso } : {}), ...(nextStatus !== 'approved' && decisionNote.trim() ? { rejection_reason: decisionNote.trim() } : {}) } as Partial<Donation>);
       } else if (confirmTarget.type === 'aid') {
         const { data: cur, error: rErr } = await supabase.from('welfare_aid').select('status, amount').eq('id', confirmTarget.item.id).single();
         if (rErr) throw rErr;
         if (cur.status !== 'pending' || Number(cur.amount) !== Number(confirmTarget.item.amount)) throw new Error('Record changed since you opened it. Refresh and review again.');
-        await updateWelfareAid(confirmTarget.item.id, { status: 'approved', approved_by: user?.id ?? undefined, approved_at: nowIso } as Partial<WelfareAid>);
+        await updateWelfareAid(confirmTarget.item.id, { status: nextStatus, ...(nextStatus === 'approved' ? { approved_by: user?.id ?? undefined, approved_at: nowIso } : {}), ...(nextStatus !== 'approved' && decisionNote.trim() ? { rejection_reason: decisionNote.trim() } : {}) } as Partial<WelfareAid>);
       } else {
         const { data: cur, error: rErr } = await supabase.from('statements').select('status').eq('id', confirmTarget.item.id).single();
         if (rErr) throw rErr;
         if (cur.status !== 'pending') throw new Error('Statement changed since you opened it. Refresh and review again.');
-        await updateStatement(confirmTarget.item.id, { status: 'approved', approved_by: user?.id ?? undefined, approved_at: nowIso } as Partial<Statement>);
+        await updateStatement(confirmTarget.item.id, { status: nextStatus, ...(nextStatus === 'approved' ? { approved_by: user?.id ?? undefined, approved_at: nowIso } : {}), ...(nextStatus !== 'approved' && decisionNote.trim() ? { rejection_reason: decisionNote.trim() } : {}) } as Partial<Statement>);
       }
       setConfirmTarget(null);
-      setFeedback({ kind: 'success', message: 'Record approved successfully.' });
+      setFeedback({ kind: 'success', message: nextStatus === 'approved' ? 'Record approved successfully.' : nextStatus === 'rejected' ? 'Record rejected.' : 'Correction requested.' });
       await loadAllPending();
     } catch (err: unknown) {
       setFeedback({ kind: 'error', message: err instanceof Error ? err.message : 'Approval failed.' });
@@ -127,7 +128,9 @@ export function PresidentPendingPage() {
                     <td><Badge status={d.status} /></td>
                     <td className="flex items-center gap-2">
                       <Link to={`/president/donations/${d.id}`} className="inline-flex items-center rounded-md border border-gray-300 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50">View</Link>
-                      <Button size="sm" onClick={() => setConfirmTarget({ type: 'donation', item: d })}>Approve</Button>
+                      <Button size="sm" onClick={() => { setDecisionMode('approve'); setDecisionNote(''); setConfirmTarget({ type: 'donation', item: d }); }}>Approve</Button>
+                      <Button size="sm" variant="outline" onClick={() => { setDecisionMode('reject'); setDecisionNote(''); setConfirmTarget({ type: 'donation', item: d }); }}>Reject</Button>
+                      <Button size="sm" variant="outline" onClick={() => { setDecisionMode('correction_requested'); setDecisionNote(''); setConfirmTarget({ type: 'donation', item: d }); }}>Correction</Button>
                     </td>
                   </tr>
                 ))}
@@ -161,7 +164,9 @@ export function PresidentPendingPage() {
                     <td><Badge status={a.status} /></td>
                     <td className="flex items-center gap-2">
                       <Link to={`/president/aid/${a.id}`} className="inline-flex items-center rounded-md border border-gray-300 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50">View</Link>
-                      <Button size="sm" onClick={() => setConfirmTarget({ type: 'aid', item: a })}>Approve</Button>
+                      <Button size="sm" onClick={() => { setDecisionMode('approve'); setDecisionNote(''); setConfirmTarget({ type: 'aid', item: a }); }}>Approve</Button>
+                      <Button size="sm" variant="outline" onClick={() => { setDecisionMode('reject'); setDecisionNote(''); setConfirmTarget({ type: 'aid', item: a }); }}>Reject</Button>
+                      <Button size="sm" variant="outline" onClick={() => { setDecisionMode('correction_requested'); setDecisionNote(''); setConfirmTarget({ type: 'aid', item: a }); }}>Correction</Button>
                     </td>
                   </tr>
                 ))}
@@ -192,7 +197,9 @@ export function PresidentPendingPage() {
                     <td><Badge status={s.status} /></td>
                     <td className="flex items-center gap-2">
                       <Link to={`/president/statements/${s.id}`} className="inline-flex items-center rounded-md border border-gray-300 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50">View</Link>
-                      <Button size="sm" onClick={() => setConfirmTarget({ type: 'statement', item: s })}>Approve</Button>
+                      <Button size="sm" onClick={() => { setDecisionMode('approve'); setDecisionNote(''); setConfirmTarget({ type: 'statement', item: s }); }}>Approve</Button>
+                      <Button size="sm" variant="outline" onClick={() => { setDecisionMode('reject'); setDecisionNote(''); setConfirmTarget({ type: 'statement', item: s }); }}>Reject</Button>
+                      <Button size="sm" variant="outline" onClick={() => { setDecisionMode('correction_requested'); setDecisionNote(''); setConfirmTarget({ type: 'statement', item: s }); }}>Correction</Button>
                     </td>
                   </tr>
                 ))}
