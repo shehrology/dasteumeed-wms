@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { createStatement, getStatements, uploadFile } from '../../lib/supabase/queries';
@@ -7,6 +7,7 @@ import { Input } from '../../components/ui/Input';
 import { Select } from '../../components/ui/Select';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { STORAGE_BUCKETS } from '../../lib/supabase/client';
+import { buildStatementId } from '../../lib/utils/identifiers';
 import { StatementType } from '../../types';
 import { AlertCircle, CheckCircle } from 'lucide-react';
 
@@ -30,12 +31,15 @@ export function FinanceStatementFormPage() {
   const [fileError, setFileError] = useState<string>('');
   const [previewId, setPreviewId] = useState<string>('STM-DEC-2026-01');
 
-  const computeNextStatementNumber = async (periodStartStr: string): Promise<string> => {
+  const computeNextStatementNumber = async (
+    periodStartStr: string,
+    statementType: StatementType,
+  ): Promise<string> => {
     const parsed = new Date(`${periodStartStr}T00:00:00`);
     const year = parsed.getFullYear();
-    const monthIndex = parsed.getMonth();
-    const mmm = MONTH_ABBR[monthIndex] || 'JAN';
-    const prefix = `STM-${mmm}-${year}-`;
+    const month = parsed.getMonth() + 1;
+    const typeCode = statementType === 'official' ? 'OFF' : 'PUB';
+    const baseId = buildStatementId({ typeCode, year, month });
 
     const existing = await getStatements({
       page: 1,
@@ -46,34 +50,31 @@ export function FinanceStatementFormPage() {
       year: null,
     });
 
-    let maxSeq = 0;
-    for (const s of existing.data) {
-      if (s.statement_number && s.statement_number.startsWith(prefix)) {
-        const suffix = s.statement_number.slice(prefix.length);
-        const num = parseInt(suffix, 10);
-        if (!Number.isNaN(num) && num > maxSeq) {
-          maxSeq = num;
-        }
-      }
-    }
-    const nextSeq = String(maxSeq + 1).padStart(2, '0');
-    return `${prefix}${nextSeq}`;
+    const matchingCount = existing.data.filter(
+      (s) => s.statement_number === baseId || s.statement_number?.startsWith(`${baseId}-R`),
+    ).length;
+
+    return matchingCount === 0
+      ? baseId
+      : buildStatementId({ typeCode, year, month, resubmissionSeq: matchingCount });
   };
 
   useEffect(() => {
     let active = true;
     void (async () => {
+      const parsed = new Date(`${formData.period_start}T00:00:00`);
+      const year = parsed.getFullYear();
+      const month = parsed.getMonth() + 1;
+      const typeCode = formData.statement_type === 'official' ? 'OFF' : 'PUB';
       try {
-        const nextId = await computeNextStatementNumber(formData.period_start);
+        const nextId = await computeNextStatementNumber(formData.period_start, formData.statement_type);
         if (active) setPreviewId(nextId);
       } catch {
-        const parsed = new Date(`${formData.period_start}T00:00:00`);
-        const mmm = MONTH_ABBR[parsed.getMonth()] || 'JAN';
-        if (active) setPreviewId(`STM-${mmm}-${parsed.getFullYear()}-01`);
+        if (active) setPreviewId(buildStatementId({ typeCode, year, month }));
       }
     })();
     return () => { active = false; };
-  }, [formData.period_start]);
+  }, [formData.period_start, formData.statement_type]);
 
   const handleFileChange = (selected: File | null) => {
     setFile(selected);
@@ -106,7 +107,7 @@ export function FinanceStatementFormPage() {
 
     setLoading(true);
     try {
-      const statementNumber = await computeNextStatementNumber(formData.period_start);
+      const statementNumber = await computeNextStatementNumber(formData.period_start, formData.statement_type);
       const parsedStart = new Date(`${formData.period_start}T00:00:00`);
       const month = parsedStart.getMonth() + 1;
       const year = parsedStart.getFullYear();
