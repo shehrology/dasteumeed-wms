@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Ca
 import { Badge } from '../../components/ui/Badge';
 import { WelfareAid } from '../../types';
 import { formatCurrency, formatDate } from '../../lib/utils/helpers';
-import { CheckCircle, XCircle, AlertCircle, ArrowLeft, ExternalLink } from 'lucide-react';
+import { CheckCircle, XCircle, AlertCircle, ArrowLeft, ExternalLink, Download } from 'lucide-react';
 
 function formatPaymentMethod(method?: string | null): string {
   if (!method) return 'N/A';
@@ -106,11 +106,26 @@ export function PresidentAidDetailPage() {
 
   const categoryLabel = aid.category?.name_en || aid.category?.name || 'Ration';
 
+          const aidRecord = aid as unknown as Record<string, unknown>;
+          const rawNote = String(aid.note || aid.description || '');
+          const benMatch = rawNote.match(/Beneficiary\s*\[([^\]]+)\]\s*:\s*([^|]+)/i);
+          const delMatch = rawNote.match(/Delivery Person\s*:\s*([^|]+)/i);
+          const beneficiaryText = benMatch ? benMatch[2].trim() : String(aidRecord.beneficiary_name || 'N/A');
+          const beneficiaryId = benMatch ? benMatch[1].trim() : String(aidRecord.beneficiary_id || 'N/A');
+          const deliveryPersonText = delMatch ? delMatch[1].trim() : String(aidRecord.delivery_person_name || 'N/A');
+          const financeNoteText = rawNote.split('|').map((x) => x.trim()).filter(Boolean).join(' ? ') || 'N/A';
+
+
   return (
     <div className="max-w-3xl mx-auto space-y-6">
-      <Button variant="outline" onClick={() => navigate('/president/aid')}>
-        <ArrowLeft className="h-4 w-4 mr-2" /> Back to Welfare Aid
-      </Button>
+      <div className="flex items-center justify-between gap-3 print:hidden">
+        <Button variant="outline" onClick={() => navigate('/president/aid')}>
+          <ArrowLeft className="h-4 w-4 mr-2" /> Back to Welfare Aid
+        </Button>
+        <Button variant="outline" onClick={() => window.print()}>
+          <Download className="h-4 w-4 mr-2" /> Download PDF
+        </Button>
+      </div>
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
