@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { getAllProfiles, createProfile, updateProfile } from '../../lib/supabase/queries';
 import type { Profile, UserRole, AccountStatus } from '../../types';
 import { useAuth } from '../../contexts/AuthContext';
@@ -221,7 +221,7 @@ export function AdminUsersPage() {
                       className="rounded border border-gray-300 px-2 py-1 text-xs"
                     >
                       <option value="finance">finance</option>
-                      <option value="president">president</option>
+                      <option value="president">President</option>
                       <option value="admin">admin</option>
                     </select>
                     <div className="mt-1"><RoleBadge role={p.role} /></div>

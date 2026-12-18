@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { getDeliveryPersons, createDeliveryPerson, updateDeliveryPerson, DeliveryPersonRecord } from '../../lib/supabase/queries';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
@@ -12,7 +12,7 @@ export function AdminDeliveryPersonsPage() {
   const [submitting, setSubmitting] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState({
-    delivery_code: `DP-${Date.now().toString().slice(-5)}`,
+    delivery_code: `M-001`,
     name: '',
     father_name: '',
     mobile_number: '',
@@ -38,7 +38,7 @@ export function AdminDeliveryPersonsPage() {
 
   const nextCode = useMemo(() => {
     const seq = String(persons.length + 1).padStart(3, '0');
-    return `DP-${seq}`;
+    return `M-${String(seq).padStart(3, '0')}`;
   }, [persons.length]);
 
   const handleSave = async (e: React.FormEvent) => {
@@ -76,7 +76,7 @@ export function AdminDeliveryPersonsPage() {
 
       setEditingId(null);
       setForm({
-        delivery_code: `DP-${String(persons.length + 2).padStart(3, '0')}`,
+        delivery_code: `M-${String(persons.length + 1).padStart(3, '0')}`,
         name: '',
         father_name: '',
         mobile_number: '',
@@ -113,22 +113,22 @@ export function AdminDeliveryPersonsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-gray-900">Members</h1>
-        <p className="text-gray-600">Register and manage authorized ration delivery personnel</p>
+        <p className="text-gray-600">Manage Dast-e-Umeed Welfare members directory (legacy DP IDs preserved)</p>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">{editingId ? 'Edit Delivery Person' : 'Register New Delivery Person'}</CardTitle>
+          <CardTitle className="text-lg">{editingId ? 'Edit Member' : 'Register New Member'}</CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSave} className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Input
-              label="Delivery Person ID"
+              label="Member ID"
               value={editingId ? form.delivery_code : nextCode}
               disabled
             />
             <Input
-              label="Delivery Person Name"
+              label="Member Name"
               required
               value={form.name}
               onChange={e => setForm({ ...form, name: e.target.value })}
@@ -179,7 +179,7 @@ export function AdminDeliveryPersonsPage() {
               )}
               <Button type="submit" loading={submitting}>
                 {editingId ? <Check className="h-4 w-4 mr-1" /> : <Plus className="h-4 w-4 mr-1" />}
-                {editingId ? 'Update Delivery Person' : 'Register Delivery Person'}
+                {editingId ? 'Update Member' : 'Register Member'}
               </Button>
             </div>
           </form>
@@ -192,9 +192,9 @@ export function AdminDeliveryPersonsPage() {
         </CardHeader>
         <CardContent>
           {loading ? (
-            <div className="py-8 text-center text-gray-500">Loading delivery persons...</div>
+            <div className="py-8 text-center text-gray-500">Loading members...</div>
           ) : persons.length === 0 ? (
-            <div className="py-8 text-center text-gray-500">No delivery persons registered yet.</div>
+            <div className="py-8 text-center text-gray-500">No members registered yet.</div>
           ) : (
             <div className="table-container">
               <table className="table">
