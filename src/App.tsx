@@ -10,7 +10,7 @@ import { FinanceDashboard } from './pages/finance/Dashboard';
 import { PresidentDashboard } from './pages/president/Dashboard';
 import { PresidentPendingPage } from './pages/president/PendingPage';
 import { AdminUsersPage } from './pages/admin/UsersPage';
-import { AdminMembersPage } from './pages/admin/membersPage';
+import { AdminMembersPage } from './pages/admin/DeliveryPersonsPage';
 import { AdminCategoriesPage } from './pages/admin/CategoriesPage';
 import { AdminSettingsPage } from './pages/admin/SettingsPage';
 import { AdminAuditPage } from './pages/admin/AuditPage';
