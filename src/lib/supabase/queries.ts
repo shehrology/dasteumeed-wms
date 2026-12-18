@@ -1045,3 +1045,36 @@ export async function generateNextMemberCode(): Promise<string> {
   }
   return `M-${String(maxNum + 1).padStart(4, '0')}`;
 }
+
+export async function notifySubmissionBatch(entityType: 'donation' | 'welfare_aid', count: number, actorId?: string | null) {
+  const recipients = await getUserIdsByRoles(['president', 'admin']);
+  const label = entityType === 'donation' ? 'Donation' : 'Welfare Aid';
+  const link = entityType === 'donation' ? '/president/pending' : '/president/pending';
+  await dispatchBatchedNotification({
+    recipientIds: recipients,
+    actorId,
+    eventType: 'submitted_batch',
+    entityType,
+    title: count === 1 ? `New ${label} Record Awaiting Your Review` : `New ${label} Records Awaiting Your Review`,
+    message: count === 1 ? `Finance has submitted 1 ${label.toLowerCase()} record for your approval.` : `Finance has submitted ${count} ${label.toLowerCase()} records for your approval.`,
+    link,
+    windowMinutes: 10,
+  });
+}
+
+export async function notifyApprovalDecision(entityType: 'donation' | 'welfare_aid' | 'statement', decision: 'approved' | 'rejected' | 'correction_requested', creatorId?: string | null, actorId?: string | null) {
+  const staffIds = await getUserIdsByRoles(['finance', 'admin']);
+  const recipients = Array.from(new Set([...staffIds, ...(creatorId ? [creatorId] : [])]));
+  const label = entityType === 'donation' ? 'Donation' : entityType === 'welfare_aid' ? 'Welfare Aid' : 'Statement';
+  const word = decision === 'approved' ? 'Approved' : decision === 'rejected' ? 'Rejected' : 'Correction Requested';
+  await dispatchBatchedNotification({
+    recipientIds: recipients,
+    actorId,
+    eventType: `decision_${decision}`,
+    entityType,
+    title: `${label} ${word}`,
+    message: `The President has marked ${label.toLowerCase()} record(s) as ${word.toLowerCase()}.`,
+    link: entityType === 'statement' ? '/president/statements' : '/president/pending',
+    windowMinutes: 10,
+  });
+}
