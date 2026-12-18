@@ -193,7 +193,27 @@ export async function getDonations(
   };
 }
 
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+async function resolveByIdOrRef(sb: any, table: string, idOrRef: string, refCols: string[] = ["reference_code", "code"]) {
+  const val = String(idOrRef || "").trim();
+  if (!val) return null;
+  if (UUID_RE.test(val)) {
+    const byId = await sb.from(table).select("*").eq("id", val).maybeSingle();
+    if (byId?.data) return byId.data;
+  }
+  for (const col of refCols) {
+    const res = await sb.from(table).select("*").eq(col, val).maybeSingle();
+    if (res?.data) return res.data;
+    if (res?.error && !/column/i.test(String(res.error.message || ""))) break;
+  }
+  return null;
+}
+
 export async function getDonation(id: string): Promise<Donation | null> {
+  const found = await resolveByIdOrRef(supabase, "donations", id, ["reference_code", "receipt_number", "code"]);
+  if (found) return found;
+
   const { data, error } = await supabase
     .from('donations')
     .select(`
@@ -314,6 +334,9 @@ export async function getWelfareAid(
 }
 
 export async function getWelfareAidById(id: string): Promise<WelfareAid | null> {
+  const found = await resolveByIdOrRef(supabase, "welfare_aid", id, ["reference_code", "aid_code", "code"]);
+  if (found) return found;
+
   const { data, error } = await supabase
     .from('welfare_aid')
     .select(`
@@ -433,6 +456,9 @@ export async function getStatements(
 }
 
 export async function getStatement(id: string): Promise<Statement | null> {
+  const found = await resolveByIdOrRef(supabase, "statements", id, ["reference_code", "statement_number", "code"]);
+  if (found) return found;
+
   const { data, error } = await supabase
     .from('statements')
     .select(`
