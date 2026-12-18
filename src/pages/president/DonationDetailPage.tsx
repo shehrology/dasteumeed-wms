@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { getDonation, updateDonation } from '../../lib/supabase/queries';
@@ -72,7 +72,13 @@ export function PresidentDonationDetailPage() {
       navigate('/president/donations');
     } catch (err: unknown) {
       console.error('Failed to update donation status:', err);
-      const message = err instanceof Error ? err.message : 'Failed to update status. Please try again.';
+      const supaErr = err as { message?: string; code?: string; details?: string };
+      const message =
+        err instanceof Error
+          ? err.message
+          : supaErr?.message
+            ? `${supaErr.code ? `[${supaErr.code}] ` : ''}${supaErr.message}${supaErr.details ? ` (${supaErr.details})` : ''}`
+            : 'Failed to update status. Please try again.';
       alert(message);
     } finally {
       setActionLoading(false);
