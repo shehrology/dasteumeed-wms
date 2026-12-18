@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { createStatement, getStatements, uploadFile } from '../../lib/supabase/queries';
+import { createStatement, getStatement, getStatements, updateStatement, uploadFile } from '../../lib/supabase/queries';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Select } from '../../components/ui/Select';
@@ -16,6 +16,9 @@ const MONTH_ABBR = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP
 
 export function FinanceStatementFormPage() {
   const navigate = useNavigate();
+  const { id } = useParams<{ id?: string }>();
+  const isEdit = Boolean(id);
+  const [existingStatement, setExistingStatement] = useState<Awaited<ReturnType<typeof getStatement>> | null>(null);
   const { user } = useAuth();
   const now = new Date();
   const defaultStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
@@ -75,6 +78,25 @@ export function FinanceStatementFormPage() {
     })();
     return () => { active = false; };
   }, [formData.period_start, formData.statement_type]);
+  useEffect(() => {
+    if (!id) return;
+    let active = true;
+    void (async function loadExistingStatement() {
+      try {
+        const rec = await getStatement(id);
+        if (!active || !rec) return;
+        setExistingStatement(rec);
+        setFormData({
+          statement_type: rec.statement_type,
+          period_start: rec.period_start ? rec.period_start.split('T')[0] : '',
+          period_end: rec.period_end ? rec.period_end.split('T')[0] : '',
+        });
+      } catch (err) {
+        console.error('Failed to load statement for edit:', err);
+      }
+    })();
+    return () => { active = false; };
+  }, [id]);
 
   const handleFileChange = (selected: File | null) => {
     setFile(selected);
@@ -96,7 +118,7 @@ export function FinanceStatementFormPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
-    if (!file) {
+    if (!isEdit && !file) {
       alert('Please select a PDF statement file.');
       return;
     }
@@ -107,14 +129,42 @@ export function FinanceStatementFormPage() {
 
     setLoading(true);
     try {
-      const statementNumber = await computeNextStatementNumber(formData.period_start, formData.statement_type);
+      const statementNumber = isEdit && existingStatement?.statement_number ? existingStatement.statement_number : await computeNextStatementNumber(formData.period_start, formData.statement_type);
       const parsedStart = new Date(`${formData.period_start}T00:00:00`);
       const month = parsedStart.getMonth() + 1;
       const year = parsedStart.getFullYear();
 
       const timestamp = Date.now();
       const filePath = `${user.id}/${timestamp}_${statementNumber}.pdf`;
-      await uploadFile((formData.statement_type === 'official' ? STORAGE_BUCKETS.OFFICIAL_STATEMENTS : STORAGE_BUCKETS.PUBLIC_STATEMENTS), filePath, file);
+      let resolvedFilePath = existingStatement?.file_url || '';
+      let resolvedSize = existingStatement?.file_size ?? null;
+      let resolvedMime = existingStatement?.file_mime_type ?? null;
+      if (file) {
+        resolvedFilePath = `${user.id}/${timestamp}_${statementNumber}.pdf`;
+        await uploadFile((formData.statement_type === 'official' ? STORAGE_BUCKETS.OFFICIAL_STATEMENTS : STORAGE_BUCKETS.PUBLIC_STATEMENTS), resolvedFilePath, file);
+        resolvedSize = file.size;
+        resolvedMime = file.type;
+      }
+
+      if (isEdit && id) {
+        await updateStatement(id, {
+          statement_type: formData.statement_type,
+          title: statementNumber,
+          period_start: formData.period_start,
+          period_end: formData.period_end,
+          month,
+          year,
+          file_url: resolvedFilePath,
+          file_size: resolvedSize,
+          file_mime_type: resolvedMime,
+          status: 'pending',
+          rejection_reason: null,
+          approved_by: null,
+          approved_at: null,
+        } as never);
+        navigate('/finance/pending');
+        return;
+      }
 
       await createStatement({
         statement_number: statementNumber,
@@ -124,9 +174,9 @@ export function FinanceStatementFormPage() {
         period_end: formData.period_end,
         month,
         year,
-        file_url: filePath,
-        file_size: file.size,
-        file_mime_type: file.type,
+        file_url: resolvedFilePath,
+        file_size: resolvedSize,
+        file_mime_type: resolvedMime,
         status: 'pending',
         uploaded_by: user.id,
         approved_by: null,

@@ -1,8 +1,10 @@
-ï»¿import React, { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import {
   createWelfareAid,
+  getWelfareAidById,
+  updateWelfareAid,
   uploadFile,
   getActiveExpenseCategories,
   getBeneficiaries,
@@ -29,6 +31,9 @@ const ALLOWED_FILE_TYPES = ['image/jpeg', 'image/png', 'application/pdf'];
 
 export function FinanceAidFormPage() {
   const navigate = useNavigate();
+  const { id } = useParams<{ id?: string }>();
+  const isEdit = Boolean(id);
+  const [existingAid, setExistingAid] = useState<Awaited<ReturnType<typeof getWelfareAidById>> | null>(null);
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [categories, setCategories] = useState<ExpenseCategory[]>([]);
@@ -194,8 +199,8 @@ export function FinanceAidFormPage() {
     }
 
     const missingFiles: string[] = [];
-    if (!files.receipt) missingFiles.push('Original Receipt');
-    if (!files.photo) missingFiles.push('Distribution Photo');
+    if (!isEdit && !files.receipt) missingFiles.push('Original Receipt');
+    if (!isEdit && !files.photo) missingFiles.push('Distribution Photo');
     if (missingFiles.length > 0) {
       alert(`Please upload: ${missingFiles.join(', ')}`);
       return;
@@ -250,6 +255,28 @@ export function FinanceAidFormPage() {
       const combinedNote = [formData.note.trim(), beneficiarySummary, deliverySummary]
         .filter(Boolean)
         .join(' | ');
+
+      if (isEdit && id) {
+        await updateWelfareAid(id, {
+          date: formData.date,
+          month,
+          year,
+          category_id: formData.category_id,
+          description: formData.description,
+          amount: parseFloat(formData.amount),
+          payment_method: formData.payment_method,
+          reference_number: formData.reference_number.trim() || null,
+          note: combinedNote || null,
+          receipt_url: receiptPath || existingAid?.receipt_url || null,
+          photo_url: photoPath || (existingAid as any)?.photo_url || (existingAid as any)?.distribution_photo_url || null,
+          status: 'pending',
+          rejection_reason: null,
+          approved_by: null,
+          approved_at: null,
+        } as never);
+        navigate('/finance/pending');
+        return;
+      }
 
       const createdAid = await createWelfareAid({
         date: formData.date,
@@ -387,7 +414,7 @@ export function FinanceAidFormPage() {
                       { value: '', label: 'Select Beneficiary...' },
                       ...filteredBeneficiaries.map(b => ({
                         value: b.id,
-                        label: `${b.beneficiary_code} â€” ${b.name} (${b.village_area})`,
+                        label: `${b.beneficiary_code} — ${b.name} (${b.village_area})`,
                       })),
                     ]}
                     value={selectedBeneficiaryId}
@@ -396,7 +423,7 @@ export function FinanceAidFormPage() {
                   {activeBeneficiary && (
                     <div className="p-3 rounded-lg bg-gray-50 border border-gray-200 text-xs space-y-1">
                       <p className="font-semibold text-gray-800">
-                        {activeBeneficiary.beneficiary_code} â€” {activeBeneficiary.name} ({activeBeneficiary.village_area})
+                        {activeBeneficiary.beneficiary_code} — {activeBeneficiary.name} ({activeBeneficiary.village_area})
                       </p>
                       <p className="text-gray-600">
                         Total Aid Received (Approved): <span className="font-semibold text-gray-900">{formatCurrency(beneficiaryHistory.totalApproved)}</span>
@@ -459,7 +486,7 @@ export function FinanceAidFormPage() {
                       key={dp.id}
                       className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-primary-50 text-primary-800 border border-primary-200"
                     >
-                      {dp.delivery_code} â€” {dp.name}
+                      {dp.delivery_code} — {dp.name}
                       <button
                         type="button"
                         onClick={() => toggleDeliveryPerson(dp.id)}
@@ -495,8 +522,8 @@ export function FinanceAidFormPage() {
                             <span className="font-medium text-gray-900">{dp.name}</span>
                             <span className="text-xs text-gray-500 ml-2">({dp.delivery_code})</span>
                             <div className="text-xs text-gray-500">
-                              S/O {dp.father_name} â€¢ {dp.mobile_number}
-                              {dp.role_designation ? ` â€¢ ${dp.role_designation}` : ''}
+                              S/O {dp.father_name} • {dp.mobile_number}
+                              {dp.role_designation ? ` • ${dp.role_designation}` : ''}
                             </div>
                           </div>
                         </div>
