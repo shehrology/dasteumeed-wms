@@ -1,6 +1,8 @@
 ﻿import { useEffect, useState } from 'react';
 import { getAllProfiles, createProfile, updateProfile } from '../../lib/supabase/queries';
 import type { Profile, UserRole, AccountStatus } from '../../types';
+import { useAuth } from '../../contexts/AuthContext';
+import { canAssignRole, sendPasswordResetLinkOnly } from '../../lib/auth/sessionGuard';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
@@ -100,7 +102,23 @@ export function AdminUsersPage() {
     }
   };
 
+    const { user: actorUser, profile: actorProfile } = useAuth();
+    const handleResetPasswordLink = async (target: Profile) => {
+    setError(''); setSuccess('');
+    try {
+      await sendPasswordResetLinkOnly({
+        email: target.email,
+        targetUserId: target.id,
+        actorId: actorUser?.id ?? null,
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+      setSuccess(`Sent password reset link to ${target.email}.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to send reset link.');
+    }
+  };
   const handleRoleChange = async (user: Profile, nextRole: UserRole) => {
+    if (!canAssignRole(actorProfile?.role, user.role)) { setError('Role changes are restricted to administrators.'); return; }
     setError('');
     setSuccess('');
     try {
@@ -199,7 +217,7 @@ export function AdminUsersPage() {
                     <select
                       aria-label={`Role for ${p.email}`}
                       value={p.role}
-                      onChange={(e) => handleRoleChange(p, e.target.value as UserRole)}
+                      disabled={!canAssignRole(actorProfile?.role, p.role)} onChange={(e) => handleRoleChange(p, e.target.value as UserRole)}
                       className="rounded border border-gray-300 px-2 py-1 text-xs"
                     >
                       <option value="finance">finance</option>
@@ -221,6 +239,7 @@ export function AdminUsersPage() {
                         <span className="inline-flex items-center gap-1 text-green-700"><CheckCircle2 className="h-3.5 w-3.5" /> Enable</span>
                       )}
                     </Button>
+                      <button type="button" onClick={() => void handleResetPasswordLink(p)} className="ml-2 rounded border border-gray-300 px-2 py-1 text-xs text-gray-700 hover:bg-gray-50">Reset Link</button>
                   </td>
                 </tr>
               ))}
@@ -230,4 +249,5 @@ export function AdminUsersPage() {
       </Card>
     </div>
   );
+
 }
