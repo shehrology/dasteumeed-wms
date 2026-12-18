@@ -5,6 +5,7 @@ import { getDonationStats, getWelfareAidStats, getFinancialSummary, getStatement
 import { Button } from '../../components/ui/Button';
 import { Badge, RoleBadge } from '../../components/ui/Badge';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
+import { DashboardChart } from '../../components/ui/DashboardChart';
 import { cn, formatCurrency, formatNumber } from "../../lib/utils/helpers";;
 import {
   DollarSign,
@@ -51,24 +52,6 @@ function StatCard({ title, value, subValue, icon, iconColor, trend = 'up', click
 }
 
 // Simple chart component placeholder - will be replaced with Chart.js
-function ChartPlaceholder({ title, subtitle, icon }: { title: string; subtitle: string; icon: React.ReactNode }) {
-  return (
-    <Card className="h-64">
-      <CardHeader className="pb-2">
-        <CardTitle className="text-base font-medium text-gray-900">{title}</CardTitle>
-        <p className="text-xs text-gray-500">{subtitle}</p>
-      </CardHeader>
-      <CardContent className="flex items-center justify-center h-full">
-        <div className="text-center text-gray-400">
-          {icon}
-          <p className="text-sm mt-2">Chart.js Integration</p>
-          <p className="text-xs text-gray-500">Monthly data visualization</p>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
 export function PresidentDashboard() {
   const navigate = useNavigate();
   const { profile } = useAuth();
@@ -208,26 +191,10 @@ export function PresidentDashboard() {
 
       {/* Financial Statistics & Graphs */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <ChartPlaceholder
-          title="Monthly Donations"
-          subtitle="Monthly approved donation amounts across months"
-          icon={<DollarSign className="h-12 w-12 mx-auto mb-2 opacity-50" />}
-        />
-        <ChartPlaceholder
-          title="Monthly Welfare Aid Distribution"
-          subtitle="Monthly approved Welfare Aid amounts"
-          icon={<FileText className="h-12 w-12 mx-auto mb-2 opacity-50" />}
-        />
-        <ChartPlaceholder
-          title="Donations vs Welfare Aid"
-          subtitle="Comparison of donations received against aid distributed"
-          icon={<BarChart2 className="h-12 w-12 mx-auto mb-2 opacity-50" />}
-        />
-        <ChartPlaceholder
-          title="Financial Activity Overview"
-          subtitle="Total donations, aid distribution and remaining balance"
-          icon={<TrendingUp className="h-12 w-12 mx-auto mb-2 opacity-50" />}
-        />
+        <DashboardChart type="bar" labels={["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]} datasets={[{ label: 'Donations', data: ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].map((_, k) => Number((donationStats as any)?.monthlySeries?.[k] ?? (k === new Date().getMonth() ? (donationStats?.monthly || 0) : 0))), backgroundColor: '#16a34a' }]} />
+        <DashboardChart type="doughnut" labels={['Donations','Welfare Aid']} datasets={[{ label: 'PKR', data: [Number(donationStats?.total || 0), Number(aidStats?.total || 0)], backgroundColor: ['#16a34a','#dc2626'] }]} />
+        <DashboardChart type="line" labels={["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]} datasets={[{ label: 'Donations', data: ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].map((_, k) => Number((donationStats as any)?.monthlySeries?.[k] ?? (k === new Date().getMonth() ? (donationStats?.monthly || 0) : 0))), borderColor: '#16a34a', fill: false }, { label: 'Welfare Aid', data: ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].map((_, k) => Number((aidStats as any)?.monthlySeries?.[k] ?? (k === new Date().getMonth() ? (aidStats?.monthly || 0) : 0))), borderColor: '#dc2626', fill: false }]} />
+        <DashboardChart type="doughnut" labels={['Donations','Welfare Aid']} datasets={[{ label: 'PKR', data: [Number(donationStats?.total || 0), Number(aidStats?.total || 0)], backgroundColor: ['#16a34a','#dc2626'] }]} />
       </div>
 
       {/* Entry Status Overview - at bottom */}

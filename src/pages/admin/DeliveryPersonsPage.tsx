@@ -146,7 +146,7 @@ export function AdminDeliveryPersonsPage() {
               onChange={e => setForm({ ...form, mobile_number: e.target.value })}
             />
             <Input
-              label="Role/Designation (optional)"
+              label="Role/Designation"
               value={form.role_designation}
               onChange={e => setForm({ ...form, role_designation: e.target.value })}
             />

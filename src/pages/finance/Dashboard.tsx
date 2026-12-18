@@ -4,6 +4,7 @@ import { getFinancialSummary, getDonationStats, getWelfareAidStats } from '../..
 import { Button } from '../../components/ui/Button';
 import { RoleBadge } from '../../components/ui/Badge';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
+import { DashboardChart } from '../../components/ui/DashboardChart';
 import { cn, formatCurrency, formatNumber } from '../../lib/utils/helpers';
 import {
   DollarSign,
@@ -48,24 +49,6 @@ function StatCard({ title, value, subValue, icon, iconColor, trend = 'up', onCli
             {subValue}
           </p>
         )}
-      </CardContent>
-    </Card>
-  );
-}
-
-function ChartPlaceholder({ title, subtitle }: { title: string; subtitle: string }) {
-  return (
-    <Card className="h-64">
-      <CardHeader className="pb-2">
-        <CardTitle className="text-base font-medium text-gray-900">{title}</CardTitle>
-        <p className="text-xs text-gray-500">{subtitle}</p>
-      </CardHeader>
-      <CardContent className="flex items-center justify-center h-full">
-        <div className="text-center text-gray-400">
-          <BarChart2 className="h-12 w-12 mx-auto mb-2 opacity-50" />
-          <p className="text-sm">Chart.js Integration</p>
-          <p className="text-xs text-gray-500">Monthly data visualization</p>
-        </div>
       </CardContent>
     </Card>
   );
@@ -198,22 +181,10 @@ export function FinanceDashboard() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <ChartPlaceholder
-          title="Monthly Donations"
-          subtitle="Donation amounts received each month"
-        />
-        <ChartPlaceholder
-          title="Monthly Welfare Aid Distribution"
-          subtitle="Aid distributed each month"
-        />
-        <ChartPlaceholder
-          title="Donations vs Aid Comparison"
-          subtitle="Monthly donations received against monthly aid distributed"
-        />
-        <ChartPlaceholder
-          title="Financial Overview"
-          subtitle="Clear statistics about overall financial activity"
-        />
+        <DashboardChart type="bar" labels={["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]} datasets={[{ label: 'Donations', data: ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].map((_, k) => Number((donationStats as any)?.monthlySeries?.[k] ?? (k === new Date().getMonth() ? (donationStats?.monthly || 0) : 0))), backgroundColor: '#16a34a' }]} />
+        <DashboardChart type="doughnut" labels={['Donations','Welfare Aid']} datasets={[{ label: 'PKR', data: [Number(donationStats?.total || 0), Number(aidStats?.total || 0)], backgroundColor: ['#16a34a','#dc2626'] }]} />
+        <DashboardChart type="line" labels={["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]} datasets={[{ label: 'Donations', data: ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].map((_, k) => Number((donationStats as any)?.monthlySeries?.[k] ?? (k === new Date().getMonth() ? (donationStats?.monthly || 0) : 0))), borderColor: '#16a34a', fill: false }, { label: 'Welfare Aid', data: ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].map((_, k) => Number((aidStats as any)?.monthlySeries?.[k] ?? (k === new Date().getMonth() ? (aidStats?.monthly || 0) : 0))), borderColor: '#dc2626', fill: false }]} />
+        <DashboardChart type="doughnut" labels={['Donations','Welfare Aid']} datasets={[{ label: 'PKR', data: [Number(donationStats?.total || 0), Number(aidStats?.total || 0)], backgroundColor: ['#16a34a','#dc2626'] }]} />
       </div>
     </div>
   );

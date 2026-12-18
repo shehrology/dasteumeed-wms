@@ -193,7 +193,7 @@ export function AdminUsersPage() {
                         ))}>
                           {user.role === 'admin' ? 'Administrator' :
                            user.role === 'finance' ? 'Finance Secretary' :
-                           'President (president)'}
+                           'President'}
                         </span>
                       </td>
                       <td>
@@ -271,7 +271,7 @@ export function AdminUsersPage() {
                 options={[
                   { value: 'admin', label: 'Administrator' },
                   { value: 'finance', label: 'Finance Secretary' },
-                  { value: 'president', label: 'President (president)' },
+                  { value: 'president', label: 'President' },
                 ]}
                 value={formData.role}
                 onChange={e => setFormData({ ...formData, role: e.target.value as 'admin' | 'finance' | 'president' })}
