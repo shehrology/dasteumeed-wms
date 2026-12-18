@@ -120,8 +120,9 @@ export function AdminDeliveryPersonsPage() {
       await loadPersons();
     } catch (err) {
       console.error('Failed to delete member:', err);
-      const message = err instanceof Error ? err.message : 'Failed to delete member.';
-      alert(message);
+      const pgErr = err as { code?: string; message?: string; details?: string };
+      const detail = [pgErr?.code, pgErr?.message, pgErr?.details].filter(Boolean).join(' - ');
+      alert(detail || 'Failed to delete member.');
     }
   };
 
