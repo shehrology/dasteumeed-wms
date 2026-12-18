@@ -59,8 +59,8 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
         .or(`recipient_id.eq.${user.id},user_id.eq.${user.id}`).order('created_at', { ascending: false }).limit(20)
         .order('created_at', { ascending: false })
         .limit(10);
-      if (!error && Array.isArray(data)) {
-        setNotifications(data);
+      if (error) { console.error('Layout notifications fetch error:', error); } if (!error && Array.isArray(data)) {
+        setNotifications((data || []).map((n) => ({ ...n, message: String((n as { description?: string }).description || '') })));
       }
     } catch {
       setNotifications([]);
