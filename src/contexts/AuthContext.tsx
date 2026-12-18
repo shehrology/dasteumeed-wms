@@ -1,4 +1,4 @@
-﻿import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
 import { supabase } from '../lib/supabase/client';
 import type { Session, User } from '@supabase/supabase-js';
 import type { Profile, UserRole } from '../types';
@@ -124,8 +124,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signOut = async () => {
-    const { error } = await supabase.auth.signOut();
-    if (error) throw error;
+    try {
+      await supabase.auth.signOut({ scope: 'local' });
+    } catch {
+      // Ignore remote logout errors so local state still clears cleanly
+    }
     currentUserIdRef.current = null;
     setSession(null);
     setUser(null);

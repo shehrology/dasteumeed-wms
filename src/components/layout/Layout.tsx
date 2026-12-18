@@ -148,15 +148,18 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
   React.useEffect(() => {
     if (!user?.id) return;
     let active = true;
-    const checkAndPing = async () => {
+    // Fresh login par purane last_seen_at ki wajah se auto-logout na ho
+    void pingUserActivity(user.id);
+
+    const timer = window.setInterval(async () => {
+      if (!active) return;
       if (isSessionExpiredByActivity(profile?.last_seen_at)) {
-        if (active) await signOut();
+        await signOut();
         return;
       }
       await pingUserActivity(user.id);
-    };
-    void checkAndPing();
-    const timer = window.setInterval(() => { void checkAndPing(); }, 5 * 60 * 1000);
+    }, 5 * 60 * 1000);
+
     return () => { active = false; window.clearInterval(timer); };
   }, [user?.id, profile?.last_seen_at, signOut]);
 
