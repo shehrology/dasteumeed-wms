@@ -89,7 +89,7 @@ export function AdminAidPage() {
     }
   };
   const handleExportExcel = () => {
-    const headers = ['ID', 'Date', 'Recipient', 'Category', 'Amount', 'Status'];
+    const headers = ['ID', 'Date', 'Recipient', 'Category', 'Amount'];
     const rows = (filteredData || data || []).map((a: any) => [
       a.aid_number || a.id || '',
       a.distribution_date ? formatDate(a.distribution_date) : '',
@@ -123,7 +123,6 @@ export function AdminAidPage() {
         <td>${a.recipient_name || ''}</td>
         <td>${a.category || ''}</td>
         <td>${formatCurrency(a.amount || 0)}</td>
-        <td>${a.status || ''}</td>
       </tr>
     `).join('');
     win.document.write(`
@@ -178,13 +177,6 @@ export function AdminAidPage() {
         <Link to={`/admin/welfare-aid/${a.id}`} className="inline-flex items-center justify-center rounded-md text-sm font-medium border border-gray-300 bg-white px-3 py-1.5 text-gray-700 hover:bg-gray-50"><Image className="h-4 w-4" /></Link>
       ),
       sortable: false
-    },
-    {
-      header: 'Status',
-      accessorKey: 'status',
-      cell: (a: WelfareAid) => <Badge status={a.status} />,
-      sortable: true,
-      sortKey: 'status'
     },
     {
       header: 'Actions',

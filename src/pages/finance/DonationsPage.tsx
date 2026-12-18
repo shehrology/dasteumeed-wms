@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { getDonations, createDonation, getWelfareAid } from '../../lib/supabase/queries';
@@ -163,7 +163,7 @@ export function FinanceDonationsPage() {
     setExporting('excel');
     try {
       const records = await fetchAllEligibleDonations();
-      const headers = ['ID', 'Date', 'Amount', 'Method', 'Reference Number', 'Status'];
+      const headers = ['ID', 'Date', 'Amount', 'Method', 'Reference Number'];
       const rows = records.map(d => [
         d.donation_number,
         formatDate(d.received_date),
@@ -240,7 +240,6 @@ export function FinanceDonationsPage() {
                     <td>${formatCurrency(d.amount)}</td>
                     <td>${formatPaymentMethod(d.payment_method)}</td>
                     <td>${d.reference_number || 'N/A'}</td>
-                    <td>${d.status}</td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -292,13 +291,6 @@ export function FinanceDonationsPage() {
       accessorKey: 'reference_number',
       cell: (d: Donation) => d.reference_number || 'N/A',
       sortable: false
-    },
-    {
-      header: 'Status',
-      accessorKey: 'status',
-      cell: (d: Donation) => <Badge status={d.status} />,
-      sortable: true,
-      sortKey: 'status'
     },
   ], []);
 
@@ -501,7 +493,6 @@ export function FinanceDonationsPage() {
                       <th>Description</th>
                       <th>Amount</th>
                       <th>Method</th>
-                      <th>Status</th>
                     </tr>
                   </thead>
                   <tbody>

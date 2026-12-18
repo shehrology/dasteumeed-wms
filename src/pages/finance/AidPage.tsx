@@ -1,4 +1,4 @@
-﻿import { formatPaymentMethod } from '../../lib/utils/helpers';
+import { formatPaymentMethod } from '../../lib/utils/helpers';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { getWelfareAid } from '../../lib/supabase/queries';
@@ -92,13 +92,6 @@ export function FinanceAidPage() {
         </Link>
       ),
       sortable: false
-    },
-    {
-      header: 'Status',
-      accessorKey: 'status',
-      cell: (a: WelfareAid) => <Badge status={a.status} />,
-      sortable: true,
-      sortKey: 'status'
     },
   ], []);
 

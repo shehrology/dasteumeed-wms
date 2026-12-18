@@ -104,7 +104,7 @@ export function AdminDonationsPage() {
   }, [filteredData, sortConfig]);
 
   const handleExportExcel = () => {
-    const headers = ['ID', 'Date', 'Amount', 'Method', 'Reference Number', 'Status'];
+    const headers = ['ID', 'Date', 'Amount', 'Method', 'Reference Number'];
     const rows = sortedData.map(d => [
       d.donation_number || '',
       formatDate(d.received_date),
@@ -138,7 +138,6 @@ export function AdminDonationsPage() {
         <td>${formatCurrency(d.amount)}</td>
         <td>${formatPaymentMethod(d.payment_method)}</td>
         <td>${d.reference_number || 'N/A'}</td>
-        <td>${d.status || ''}</td>
       </tr>
     `).join('');
     win.document.write(`
@@ -186,13 +185,6 @@ export function AdminDonationsPage() {
       accessorKey: 'reference_number',
       cell: (d: Donation) => d.reference_number || 'N/A',
       sortable: false
-    },
-    {
-      header: 'Status',
-      accessorKey: 'status',
-      cell: (d: Donation) => <Badge status={d.status} />,
-      sortable: true,
-      sortKey: 'status'
     },
     {
       header: 'Actions',
