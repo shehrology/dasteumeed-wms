@@ -29,9 +29,9 @@ export function AdminDonationsPage() {
     setLoading(true);
     try {
       const response: any = await getDonations;
-      setData(response.data);
-      setTotalPages(response.total_pages);
-      setTotalCount(response.count);
+      setData(Array.isArray(response?.data) ? response.data : []);
+      setTotalPages(Math.max(1, Number(response?.total_pages) || 1));
+      setTotalCount(Number(response?.count) || 0);
     } catch (err) {
       console.error('Failed to fetch donations:', err);
     } finally {
@@ -217,7 +217,7 @@ export function AdminDonationsPage() {
             loading={loading}
             page={page}
             totalPages={totalPages}
-            onPageChange={setPage}            emptyMessage="No donation records found."
+            onPageChange={setPage} emptyMessage="No donation records found."
           />
 
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mt-4 pt-4 border-t border-gray-100">
