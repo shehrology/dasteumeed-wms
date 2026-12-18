@@ -195,27 +195,25 @@ export async function getDonations(
 
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-async function resolveByIdOrRef(sb: any, table: string, idOrRef: string, refCols: string[] = ["code"]): Promise<string> {
+async function resolveByIdOrRef(sb: any, table: string, idOrRef: string, refCols: string[] = []): Promise<string> {
   const val = String(idOrRef || "").trim();
   if (!val || /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(val)) return val;
   for (const col of refCols) {
     try {
       const exact = await sb.from(table).select("id").eq(col, val).maybeSingle();
       if (!exact?.error && exact?.data?.id) return String(exact.data.id);
-      if (exact?.error && /column|does not exist|42703|PGRST204/i.test(String(exact.error.message || exact.error.code || ""))) {
-        continue;
-      }
+      if (exact?.error) continue;
       const ci = await sb.from(table).select("id").ilike(col, val).maybeSingle();
       if (!ci?.error && ci?.data?.id) return String(ci.data.id);
     } catch {
-      // ignore missing column or RLS mismatch on candidate column
+      // ignore missing column or RLS mismatch
     }
   }
   return val;
 }
 
 export async function getDonation(id: string): Promise<Donation | null> {
-  id = await resolveByIdOrRef(supabase, "donations", id, ["donation_number", "receipt_number", "code"]);
+  id = await resolveByIdOrRef(supabase, "donations", id, ["donation_number"]);
 
   const { data, error } = await supabase
     .from('donations')
