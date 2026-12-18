@@ -8,6 +8,7 @@ import { ProfilePage } from './pages/ProfilePage';
 import { AdminDashboard } from './pages/admin/Dashboard';
 import { FinanceDashboard } from './pages/finance/Dashboard';
 import { PresidentDashboard } from './pages/president/Dashboard';
+import { PresidentPendingPage } from './pages/president/PendingPage';
 import { AdminUsersPage } from './pages/admin/UsersPage';
 import { AdminDeliveryPersonsPage } from './pages/admin/DeliveryPersonsPage';
 import { AdminCategoriesPage } from './pages/admin/CategoriesPage';
@@ -175,6 +176,7 @@ function PresidentRoutes() {
       <RoleLayout allowedRoles={['president']} title="President Dashboard">
         <Routes>
           <Route path="dashboard" element={<PresidentDashboard />} />
+          <Route path="pending" element={<PresidentPendingPage />} />
           <Route path="donations" element={<PresidentDonationsPage />} />
           <Route path="donations/:id" element={<PresidentDonationDetailPage />} />
           <Route path="aid" element={<PresidentAidPage />} />
@@ -229,6 +231,7 @@ function AppRoutes() {
 export default function App() {
   return <AppRoutes />;
 }
+
 
 
 

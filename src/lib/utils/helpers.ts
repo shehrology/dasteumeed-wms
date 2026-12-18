@@ -279,10 +279,6 @@ export function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 }
 
-export function isValidCNIC(cnic: string): boolean {
-  return /^\d{5}-?\d{7}-?\d{1}$/.test(cnic.trim());
-}
-
 export function isValidMobile(mobile: string): boolean {
   return /^((\+92)|(0092)|(0))3\d{9}$/.test(mobile.replace(/[\s-]/g, ""));
 }

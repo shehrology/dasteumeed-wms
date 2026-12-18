@@ -202,7 +202,7 @@ export function PresidentDashboard() {
           icon={<Clock className="h-5 w-5" />}
           iconColor="bg-yellow-100 text-yellow-600"
           clickable
-          onClick={() => navigate('/president/donations?status=pending')}
+          onClick={() => navigate('/president/pending')}
         />
       </div>
 
@@ -259,3 +259,4 @@ export function PresidentDashboard() {
     </div>
   );
 }
+

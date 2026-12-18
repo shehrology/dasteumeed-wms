@@ -19,7 +19,6 @@ export function AdminUsersPage() {
     email: '',
     full_name: '',
     mobile: '',
-    cnic: '',
     role: 'finance' as 'admin' | 'finance' | 'president',
     position: '',
     status: 'active' as 'active' | 'disabled',
@@ -53,8 +52,6 @@ export function AdminUsersPage() {
     if (!formData.mobile.trim()) newErrors.mobile = 'Mobile number is required';
     else if (!/^03\d{2}-\d{7}$/.test(formData.mobile)) newErrors.mobile = 'Format: 03XX-XXXXXXX (e.g., 0300-1234567)';
 
-    if (!formData.cnic.trim()) newErrors.cnic = 'CNIC is required';
-    else if (!/^\d{5}-\d{7}-\d{1}$/.test(formData.cnic)) newErrors.cnic = 'Format: XXXXX-XXXXXXX-X (e.g., 12345-1234567-1)';
 
     if (!['admin', 'finance', 'president'].includes(formData.role)) newErrors.role = 'Role must be admin, finance, or president';
 
@@ -71,7 +68,6 @@ export function AdminUsersPage() {
         id: editingUser?.id || crypto.randomUUID(),
         email: formData.email,
         full_name: formData.full_name,
-        cnic: formData.cnic,
         mobile: formData.mobile,
         role: formData.role,
         position: formData.position || null,
@@ -93,7 +89,6 @@ export function AdminUsersPage() {
         email: '',
         full_name: '',
         mobile: '',
-        cnic: '',
         role: 'finance',
         position: '',
         status: 'active',
@@ -115,7 +110,6 @@ export function AdminUsersPage() {
       email: user.email,
       full_name: user.full_name,
       mobile: user.mobile,
-      cnic: user.cnic,
       role: user.role,
       position: user.position || '',
       status: user.status,
@@ -129,7 +123,6 @@ export function AdminUsersPage() {
       email: '',
       full_name: '',
       mobile: '',
-      cnic: '',
       role: 'finance',
       position: '',
       status: 'active',
@@ -270,9 +263,6 @@ export function AdminUsersPage() {
               <Input
                 label="CNIC Number"
                 required
-                value={formData.cnic}
-                onChange={e => setFormData({ ...formData, cnic: e.target.value })}
-                error={errors.cnic}
                 placeholder="XXXXX-XXXXXXX-X"
               />
               <Select
@@ -314,3 +304,4 @@ export function AdminUsersPage() {
     </div>
   );
 }
+

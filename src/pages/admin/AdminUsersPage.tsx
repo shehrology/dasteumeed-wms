@@ -18,7 +18,6 @@ export function AdminUsersPage() {
     email: '',
     full_name: '',
     mobile: '',
-    cnic: '',
     role: 'finance' as 'admin' | 'finance' | 'president',
     position: '',
     status: 'active' as 'active' | 'disabled',
@@ -49,8 +48,6 @@ export function AdminUsersPage() {
     if (!newUser.full_name.trim()) newErrors.full_name = 'Full name is required';
     if (!newUser.mobile.trim()) newErrors.mobile = 'Mobile number is required';
     else if (!/^03\d{2}-\d{7}$/.test(newUser.mobile)) newErrors.mobile = 'Format: 03XX-XXXXXXX';
-    if (!newUser.cnic.trim()) newErrors.cnic = 'CNIC is required';
-    else if (!/^\d{5}-\d{7}-\d{1}$/.test(newUser.cnic)) newErrors.cnic = 'Format: XXXXX-XXXXXXX-X';
     if (!['admin', 'finance', 'president'].includes(newUser.role)) newErrors.role = 'Role must be admin, finance, or president';
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -64,7 +61,6 @@ export function AdminUsersPage() {
         id: editing?.id || crypto.randomUUID(),
         email: newUser.email,
         full_name: newUser.full_name,
-        cnic: newUser.cnic,
         mobile: newUser.mobile,
         role: newUser.role,
         position: newUser.position || null,
@@ -81,7 +77,6 @@ export function AdminUsersPage() {
         email: '',
         full_name: '',
         mobile: '',
-        cnic: '',
         role: 'finance',
         position: '',
         status: 'active',
@@ -141,9 +136,6 @@ export function AdminUsersPage() {
             <Input
               label="CNIC Number"
               required
-              value={newUser.cnic}
-              onChange={e => setNewUser({ ...newUser, cnic: e.target.value })}
-              error={errors.cnic}
               placeholder="XXXXX-XXXXXXX-X"
             />
             <Select
@@ -172,7 +164,6 @@ export function AdminUsersPage() {
               onChange={e => setNewUser({ ...newUser, status: e.target.value as 'active' | 'disabled' })}
             />
             <div className="flex justify-end gap-2 pt-4">
-              <Button type="button" variant="outline" onClick={() => setNewUser({ email: '', full_name: '', mobile: '', cnic: '', role: 'finance', position: '', status: 'active' })}>Cancel</Button>
               <Button type="submit" loading={true}>Save Account</Button>
             </div>
           </form>
@@ -243,3 +234,4 @@ export function AdminUsersPage() {
     </div>
   );
 }
+

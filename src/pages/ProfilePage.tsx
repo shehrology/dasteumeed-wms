@@ -6,7 +6,7 @@ import { Input } from '../components/ui/Input';
 import { Select } from '../components/ui/Select';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Badge, RoleBadge } from '../components/ui/Badge';
-import { cn, formatDate, getInitials, isValidEmail, isValidCNIC, isValidMobile } from "../lib/utils/helpers";;
+import { cn, formatDate, getInitials, isValidEmail, isValidMobile } from "../lib/utils/helpers";;
 import { User, Mail, Phone, CreditCard, Shield, Loader2, CheckCircle, AlertCircle } from 'lucide-react';
 
 export function ProfilePage() {
@@ -14,9 +14,7 @@ export function ProfilePage() {
   const [formData, setFormData] = useState({
     full_name: '',
     email: '',
-    mobile: '',
-    cnic: '',
-    position: '',
+    mobile: '',    position: '',
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
@@ -33,9 +31,7 @@ export function ProfilePage() {
           setFormData({
             full_name: profileData.full_name || '',
             email: profileData.email || '',
-            mobile: profileData.mobile || '',
-            cnic: profileData.cnic || '',
-            position: profileData.position || '',
+            mobile: profileData.mobile || '',            position: profileData.position || '',
           });
           setAvatarUrl(profileData.avatar_url);
         }
@@ -63,12 +59,6 @@ export function ProfilePage() {
       newErrors.mobile = 'Format: 03XX-XXXXXXX (e.g., 0300-1234567)';
     }
 
-    if (!formData.cnic.trim()) {
-      newErrors.cnic = 'CNIC is required';
-    } else if (!isValidCNIC(formData.cnic)) {
-      newErrors.cnic = 'Format: XXXXX-XXXXXXX-X (e.g., 12345-1234567-1)';
-    }
-
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -83,9 +73,7 @@ export function ProfilePage() {
     try {
       await updateProfile(user?.id || '', {
         full_name: formData.full_name,
-        mobile: formData.mobile,
-        cnic: formData.cnic,
-        position: formData.position,
+        mobile: formData.mobile,        position: formData.position,
         // Note: email and role cannot be changed here (security)
       });
 
@@ -189,15 +177,7 @@ export function ProfilePage() {
 
             <div className="grid gap-4 md:grid-cols-2">
               <div>
-                <Input
-                  label="CNIC Number"
-                  value={formData.cnic}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => handleChange('cnic', e.target.value)}
-                  error={errors.cnic}
-                  placeholder="XXXXX-XXXXXXX-X"
-                  disabled={saving}
-                />
-              </div>
+                              </div>
 
               <div>
                 <Input
@@ -264,7 +244,7 @@ export function ProfilePage() {
             <div>
               <h4 className="font-medium text-yellow-800">Security Notice</h4>
               <ul className="mt-2 text-sm text-yellow-700 space-y-1 list-disc list-inside">
-                <li>Your CNIC and mobile number are stored securely and never displayed on the public website.</li>
+                <li>Your mobile number is stored securely and never displayed on the public website.</li>
                 <li>Only Administrators can create, disable, or change user roles.</li>
                 <li>Password changes are handled through Supabase Auth (not in this form).</li>
                 <li>All profile changes are logged in the audit trail.</li>

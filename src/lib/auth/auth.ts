@@ -142,11 +142,6 @@ export function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
-// Validate CNIC (Pakistan format: XXXXX-XXXXXXX-X)
-export function isValidCNIC(cnic: string): boolean {
-  return /^\d{5}-\d{7}-\d{1}$/.test(cnic);
-}
-
 // Validate Pakistani mobile (03XX-XXXXXXX)
 export function isValidMobile(mobile: string): boolean {
   return /^03\d{2}-\d{7}$/.test(mobile);

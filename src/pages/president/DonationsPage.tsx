@@ -24,12 +24,23 @@ export function PresidentDonationsPage() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const response: any = await getDonations;
-      setData(response.data);
-      setTotalPages(response.total_pages);
-      setTotalCount(response.count);
+      const response = await getDonations({
+        page,
+        page_size: pageSize,
+        status: statusFilter || undefined,
+        start_date: null,
+        end_date: null,
+        month: null,
+        year: null,
+      });
+      setData(Array.isArray(response?.data) ? response.data : []);
+      setTotalPages(response?.total_pages || 1);
+      setTotalCount(response?.count || 0);
     } catch (err) {
       console.error('Failed to fetch donations for review:', err);
+      setData([]);
+      setTotalPages(1);
+      setTotalCount(0);
     } finally {
       setLoading(false);
     }
@@ -209,6 +220,7 @@ export function PresidentDonationsPage() {
     </div>
   );
 }
+
 
 
 

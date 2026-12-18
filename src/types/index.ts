@@ -8,7 +8,6 @@ export interface Profile {
   id: string;
   email: string;
   full_name: string;
-  cnic: string;
   mobile: string;
   role: UserRole;
   position: string | null;
@@ -252,3 +251,4 @@ export const STATUS_LABELS: Record<ApprovalStatus, string> = {
   rejected: 'Rejected',
   correction_requested: 'Correction Requested',
 };
+
