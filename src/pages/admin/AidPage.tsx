@@ -305,7 +305,15 @@ export function AdminAidPage() {
                 <ChevronRight className="h-4 w-4" />
               </Button>
             </div>
-          </div>
+                  <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={handleExportPdf}>
+            <FileText className="h-4 w-4 mr-2" /> PDF
+          </Button>
+          <Button variant="outline" size="sm" onClick={handleExportExcel}>
+            <FileSpreadsheet className="h-4 w-4 mr-2" /> Excel
+          </Button>
+        </div>
+      </div>
         </CardContent>
       </Card>
 
