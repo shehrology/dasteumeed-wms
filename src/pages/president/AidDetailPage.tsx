@@ -224,7 +224,7 @@ export function PresidentAidDetailPage() {
             </div>
           )}
 
-          {(aid.status === 'pending' || aid.status === 'correction_requested') && (
+          {(aid.status === 'pending' || (aid.status as string) === 'correction_requested') && (
             <div className="pt-6 border-t border-gray-200 space-y-4">
               {showReasonBox ? (
                 <div className="space-y-3 bg-gray-50 p-4 rounded-lg">
