@@ -138,7 +138,7 @@ export function PresidentDonationDetailPage() {
             </div>
           )}
 
-          {donation.status === 'pending' && (
+          {(donation.status === 'pending' || donation.status === 'correction_requested') && (
             <div className="pt-6 border-t border-gray-200 space-y-4">
               {showReasonBox ? (
                 <div className="space-y-3 bg-gray-50 p-4 rounded-lg">

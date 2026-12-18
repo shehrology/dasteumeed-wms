@@ -120,7 +120,7 @@ export function FinanceAidDetailPage() {
     const deliverySummaryText =
       linkedMembers.length > 0
         ? linkedMembers
-            .map(dp => `${dp.name} (${dp.member_code}) — Father: ${dp.father_name}, Mobile: ${dp.mobile_number}${dp.role_designation ? `, Role: ${dp.role_designation}` : ''}`)
+            .map(dp => `${dp.name} (${dp.member_code}) ï¿½ Father: ${dp.father_name}, Mobile: ${dp.mobile_number}${dp.role_designation ? `, Role: ${dp.role_designation}` : ''}`)
             .join('<br/>')
         : 'None linked in records';
 
@@ -180,7 +180,7 @@ export function FinanceAidDetailPage() {
         <body>
           <div style="display:flex;justify-content:space-between;align-items:center;">
             <div>
-              <h1>Dast-e-Umeed Welfare — Complete Welfare Aid Record</h1>
+              <h1>Dast-e-Umeed Welfare ï¿½ Complete Welfare Aid Record</h1>
               <div class="sub">Aid ID: <strong>${aid.aid_number}</strong> | Status: <strong>${aid.status}</strong> | Reference: <strong>${aid.reference_number || 'N/A'}</strong></div>
             </div>
             <button onclick="window.print()" style="padding:8px 14px;cursor:pointer;">Download / Print PDF</button>
@@ -430,7 +430,7 @@ export function FinanceAidDetailPage() {
             </div>
           )}
 
-          {aid.rejection_reason && (
+          {aid.status === 'correction_requested' && (<div className="mb-4 flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-4 py-3"><span className="text-sm font-medium text-amber-900">Correction requested - update this record and resubmit.</span><button type="button" onClick={() => navigate(`/finance/aid/${aid.id}/edit`)} className="px-3.5 py-1.5 rounded-lg bg-amber-600 text-white text-sm font-medium hover:bg-amber-700">Edit & Resubmit</button></div>)}{aid.rejection_reason && (
             <div className="bg-red-50 border border-red-200 p-4 rounded-lg">
               <p className="text-sm font-semibold text-red-800">Approval / Review Notes</p>
               <p className="text-red-700 mt-1">{aid.rejection_reason}</p>
@@ -446,7 +446,7 @@ export function FinanceAidDetailPage() {
                 {approvalHistory.map(item => (
                   <div key={item.id} className="text-xs text-gray-600">
                     <span className="font-medium text-gray-800">{item.action}</span> by {item.actor_name} ({item.actor_role}) on {formatDate(item.created_at)}
-                    {item.reason ? ` — ${item.reason}` : ''}
+                    {item.reason ? ` ï¿½ ${item.reason}` : ''}
                   </div>
                 ))}
               </div>
