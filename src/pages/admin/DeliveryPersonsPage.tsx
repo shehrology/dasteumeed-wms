@@ -233,9 +233,14 @@ export function AdminDeliveryPersonsPage() {
                       <td>{dp.mobile_number || 'N/A'}</td>
                       <td>{dp.role_designation || 'N/A'}</td>
                       <td>
-                        <Button variant="outline" size="sm" onClick={() => startEdit(dp)}>
+                        <div className="flex items-center gap-2">
+                          <Button variant="outline" size="sm" onClick={() => startEdit(dp)}>
                           <Edit2 className="h-4 w-4 mr-1" /> Edit
                         </Button>
+                          <Button variant="outline" size="sm" className="text-red-600 border-red-200 hover:bg-red-50" onClick={() => void handleDelete(dp)}>
+                            <Trash2 className="h-4 w-4 mr-1" /> Delete
+                          </Button>
+                        </div>
                       </td>
                     </tr>
                   ))}
