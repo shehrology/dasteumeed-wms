@@ -335,7 +335,7 @@ export async function getWelfareAid(
 }
 
 export async function getWelfareAidById(id: string): Promise<WelfareAid | null> {
-  id = await resolveByIdOrRef(supabase, "welfare_aid", id, ["aid_number", "aid_code", "code"]);
+  id = await resolveByIdOrRef(supabase, "welfare_aid", id, ["aid_number"]);
 
   const { data, error } = await supabase
     .from('welfare_aid')
@@ -456,7 +456,7 @@ export async function getStatements(
 }
 
 export async function getStatement(id: string): Promise<Statement | null> {
-  id = await resolveByIdOrRef(supabase, "statements", id, ["statement_number", "code"]);
+  id = await resolveByIdOrRef(supabase, "statements", id, ["statement_number"]);
 
   const { data, error } = await supabase
     .from('statements')
