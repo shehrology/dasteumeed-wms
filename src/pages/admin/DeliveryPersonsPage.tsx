@@ -109,6 +109,22 @@ export function AdminDeliveryPersonsPage() {
     });
   };
 
+  const handleDelete = async (dp: DeliveryPersonRecord) => {
+    const confirmed = window.confirm(`Are you sure you want to delete member "${dp.name}" (${dp.delivery_code})?`);
+    if (!confirmed) return;
+    try {
+      await deleteDeliveryPerson(dp.id);
+      if (editingId === dp.id) {
+        setEditingId(null);
+      }
+      await loadPersons();
+    } catch (err) {
+      console.error('Failed to delete member:', err);
+      const message = err instanceof Error ? err.message : 'Failed to delete member.';
+      alert(message);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -218,7 +234,7 @@ export function AdminDeliveryPersonsPage() {
                       <td>{dp.role_designation || 'N/A'}</td>
                       <td>
                         <Button variant="outline" size="sm" onClick={() => startEdit(dp)}>
-                          <Edit2, Trash2 className="h-4 w-4 mr-1" /> Edit
+                          <Edit2 className="h-4 w-4 mr-1" /> Edit
                         </Button>
                       </td>
                     </tr>
