@@ -20,6 +20,8 @@ import {
   ClipboardList,
   Activity,
   Trash2,
+  Wallet,
+  Heart,
   BarChart2,
   Bell,
 } from 'lucide-react';
@@ -109,6 +111,10 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
       items.push(
         { label: 'Dashboard', href: '/admin/dashboard', icon: <LayoutDashboard className="h-5 w-5" />, roles: ['admin'] },
         { label: 'User Management', href: '/admin/users', icon: <Users className="h-5 w-5" />, roles: ['admin'] },
+        { label: 'Pending Approvals', href: '/admin/pending-approvals', icon: <ClipboardList className="h-5 w-5" />, roles: ['admin'] },
+        { label: 'Donations', href: '/admin/donations', icon: <Wallet className="h-5 w-5" />, roles: ['admin'] },
+        { label: 'Welfare Aid', href: '/admin/welfare-aid', icon: <Heart className="h-5 w-5" />, roles: ['admin'] },
+        { label: 'Members', href: '/admin/delivery-persons', icon: <Users className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Categories', href: '/admin/categories', icon: <ClipboardList className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Settings', href: '/admin/settings', icon: <Settings className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Audit Logs', href: '/admin/audit', icon: <Activity className="h-5 w-5" />, roles: ['admin'] },
