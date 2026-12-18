@@ -75,5 +75,52 @@ export function AdminAidDetailPage() {
     return <div className="text-center py-12">Aid record not found.</div>;
   }
 
-    return null;
+      return (
+    <div className="space-y-6 max-w-4xl mx-auto">
+      <div className="flex items-center justify-between">
+        <Button variant="outline" onClick={() => navigate(-1)}>
+          <ArrowLeft className="h-4 w-4 mr-2" /> Back
+        </Button>
+        <Badge>{String(aid.status || 'pending')}</Badge>
+      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Welfare Aid Details: {aid.aid_number}</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div><p className="text-xs text-gray-500">Date</p><p className="font-medium text-gray-900">{formatDate(aid.date)}</p></div>
+              <div><p className="text-xs text-gray-500">Amount</p><p className="font-medium text-gray-900">{formatCurrency(aid.amount)}</p></div>
+              <div><p className="text-xs text-gray-500">Payment Method</p><p className="font-medium text-gray-900">{aid.payment_method || '-'}</p></div>
+              <div><p className="text-xs text-gray-500">Reference Number</p><p className="font-medium text-gray-900">{aid.reference_number || '-'}</p></div>
+              <div><p className="text-xs text-gray-500">Description</p><p className="font-medium text-gray-900">{aid.description || '-'}</p></div>
+              <div><p className="text-xs text-gray-500">Note</p><p className="font-medium text-gray-900">{aid.note || '-'}</p></div>
+          </div>
+          {aid.rejection_reason && (
+            <div className="rounded-lg border border-red-200 bg-red-50 p-4">
+              <p className="text-sm font-semibold text-red-800">Rejection / Correction Reason</p>
+              <p className="text-sm text-red-700 mt-1">{aid.rejection_reason}</p>
+            </div>
+          )}
+          <div className="flex items-center gap-3 pt-2">
+            <Button variant="danger" disabled={actionLoading} onClick={() => setShowDeleteConfirm(true)}>
+              <Trash2 className="h-4 w-4 mr-2" /> Delete
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+      {showDeleteConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl space-y-4">
+            <h3 className="text-lg font-semibold text-gray-900">Confirm Deletion</h3>
+            <p className="text-sm text-gray-600">This will soft-delete the record and log the action in Deletion Logs.</p>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setShowDeleteConfirm(false)}>Cancel</Button>
+              <Button variant="danger" onClick={() => { setShowDeleteConfirm(false); void handleDelete(); }}>Confirm</Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }

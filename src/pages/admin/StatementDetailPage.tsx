@@ -73,5 +73,50 @@ export function AdminStatementDetailPage() {
     return <div className="text-center py-12">Statement not found.</div>;
   }
 
-    return null;
+      return (
+    <div className="space-y-6 max-w-4xl mx-auto">
+      <div className="flex items-center justify-between">
+        <Button variant="outline" onClick={() => navigate(-1)}>
+          <ArrowLeft className="h-4 w-4 mr-2" /> Back
+        </Button>
+        <Badge>{String(statement.status || 'pending')}</Badge>
+      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Statement Details: {statement.statement_number}</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div><p className="text-xs text-gray-500">Title</p><p className="font-medium text-gray-900">{statement.title || '-'}</p></div>
+              <div><p className="text-xs text-gray-500">Type</p><p className="font-medium text-gray-900">{statement.statement_type || '-'}</p></div>
+              <div><p className="text-xs text-gray-500">Period</p><p className="font-medium text-gray-900">{`${formatDate(statement.period_start)} - ${formatDate(statement.period_end)}`}</p></div>
+              <div><p className="text-xs text-gray-500">Status</p><p className="font-medium text-gray-900">{statement.status || '-'}</p></div>
+          </div>
+          {statement.rejection_reason && (
+            <div className="rounded-lg border border-red-200 bg-red-50 p-4">
+              <p className="text-sm font-semibold text-red-800">Rejection / Correction Reason</p>
+              <p className="text-sm text-red-700 mt-1">{statement.rejection_reason}</p>
+            </div>
+          )}
+          <div className="flex items-center gap-3 pt-2">
+            <Button variant="danger" disabled={actionLoading} onClick={() => setShowDeleteConfirm(true)}>
+              <Trash2 className="h-4 w-4 mr-2" /> Delete
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+      {showDeleteConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl space-y-4">
+            <h3 className="text-lg font-semibold text-gray-900">Confirm Deletion</h3>
+            <p className="text-sm text-gray-600">This will soft-delete the record and log the action in Deletion Logs.</p>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setShowDeleteConfirm(false)}>Cancel</Button>
+              <Button variant="danger" onClick={() => { setShowDeleteConfirm(false); void handleDelete(); }}>Confirm</Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
