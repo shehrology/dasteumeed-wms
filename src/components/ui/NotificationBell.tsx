@@ -33,7 +33,7 @@ export function NotificationBell() {
     }));
 
   const loadNotifications = async () => {
-    if (!user?.id) return;
+    if (!user?.id || typeof user.id !== 'string') return;
     const { data, error } = await supabase
       .from('notifications')
       .select('id, title, message, description, link, metadata, is_read, read, created_at')
@@ -47,15 +47,17 @@ export function NotificationBell() {
     if (!user?.id) return;
     void loadNotifications();
     const timer = window.setInterval(() => { void loadNotifications(); }, 30000);
-    const channel = supabase
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    try { channel = supabase
       .channel(`notif-${user.id}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications' }, () => {
         void loadNotifications();
       })
       .subscribe();
+    } catch { channel = null; }
     return () => {
       window.clearInterval(timer);
-      void supabase.removeChannel(channel);
+      if (channel) { try { void supabase.removeChannel(channel); } catch {} }
     };
   }, [user?.id]);
 

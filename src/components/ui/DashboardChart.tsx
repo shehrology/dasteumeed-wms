@@ -1,57 +1,74 @@
 ﻿import React, { useEffect, useRef } from 'react';
-import { Chart, BarController, BarElement, LineController, LineElement, PointElement, ArcElement, CategoryScale, LinearScale, Tooltip, Legend, ChartConfiguration } from 'chart.js';
+import Chart from 'chart.js/auto';
+import type { ChartDataset, ChartType } from 'chart.js';
 
-Chart.register(BarController, BarElement, LineController, LineElement, PointElement, ArcElement, CategoryScale, LinearScale, Tooltip, Legend);
-
-interface Props {
-  type: 'bar' | 'line' | 'doughnut';
+interface DashboardChartProps {
+  type: Extract<ChartType, 'bar' | 'line' | 'doughnut'>;
   labels: string[];
-  datasets: Array<{ label: string; data: number[]; backgroundColor?: string | string[]; borderColor?: string; fill?: boolean }>;
-  height?: number;
-  currency?: boolean;
+  datasets: Array<ChartDataset<'bar' | 'line' | 'doughnut', number[]>>;
+  currency?: string;
 }
 
-export function DashboardChart({ type, labels, datasets, height = 240, currency = true }: Props) {
+export function DashboardChart({ type, labels, datasets, currency = 'PKR' }: DashboardChartProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const chartRef = useRef<Chart | null>(null);
 
   useEffect(() => {
+    if (!Array.isArray(labels) || !Array.isArray(datasets)) return undefined;
     const canvas = canvasRef.current;
-    if (!canvas) return;
-    if (chartRef.current) { chartRef.current.destroy(); chartRef.current = null; }
+    if (!canvas) return undefined;
 
-    const isPie = type === 'doughnut';
-    const cfg: ChartConfiguration = {
+    if (chartRef.current) {
+      chartRef.current.destroy();
+      chartRef.current = null;
+    }
+
+    const isDoughnut = type === 'doughnut';
+    chartRef.current = new Chart(canvas, {
       type,
-      data: { labels, datasets: datasets.map(d => ({ ...d, tension: type === 'line' ? 0.3 : undefined, borderWidth: isPie ? 1 : 2 })) },
+      data: { labels, datasets },
       options: {
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
-          legend: { position: 'bottom' },
+          legend: { position: isDoughnut ? 'bottom' : 'top' },
           tooltip: {
             callbacks: {
               label: (ctx) => {
-                const raw = Number(ctx.parsed?.y ?? ctx.parsed ?? 0);
-                return `${ctx.dataset.label ? ctx.dataset.label + ': ' : ''}${currency ? 'Rs ' + raw.toLocaleString() : raw.toLocaleString()}`;
+                const raw = isDoughnut ? ctx.parsed : (ctx.parsed?.y ?? ctx.parsed);
+                const val = Number(raw ?? 0);
+                const lbl = ctx.dataset?.label || ctx.label || '';
+                return lbl ? `${lbl}: ${currency} ${val.toLocaleString()}` : `${currency} ${val.toLocaleString()}`;
               },
             },
           },
         },
-        scales: isPie ? undefined : {
-          y: {
-            beginAtZero: true,
-            ticks: { callback: (v) => (currency ? `Rs ${Number(v).toLocaleString()}` : String(v)) },
-          },
-        },
+        scales: isDoughnut
+          ? undefined
+          : {
+              y: {
+                beginAtZero: true,
+                ticks: {
+                  callback: (v) => `${currency} ${Number(v).toLocaleString()}`,
+                },
+              },
+            },
       },
+    });
+
+    return () => {
+      if (chartRef.current) {
+        chartRef.current.destroy();
+        chartRef.current = null;
+      }
     };
-    chartRef.current = new Chart(canvas, cfg);
-    return () => { chartRef.current?.destroy(); chartRef.current = null; };
   }, [type, labels, datasets, currency]);
 
-  const hasData = datasets.some(d => d.data.some(v => Number(v) > 0));
-  if (!hasData) return <div className="flex h-56 items-center justify-center text-sm text-gray-400">No approved data for this period.</div>;
+  if (!Array.isArray(labels) || !Array.isArray(datasets)) return null;
 
-  return <div style={{ height }} className="relative w-full"><canvas ref={canvasRef} /></div>;
+  return (
+    <div className="relative h-72 w-full">
+      <canvas ref={canvasRef} />
+    </div>
+  );
 }
