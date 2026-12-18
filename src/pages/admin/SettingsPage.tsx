@@ -242,7 +242,7 @@ export function AdminSettingsPage() {
                     <input type="checkbox" className="h-4 w-4" defaultChecked />
                     <span>Session Timeout</span>
                   </label>
-                  <p className="text-sm text-gray-500 mt-1">Auto-logout after 24 hours of inactivity.</p>
+                  <p className="text-sm text-gray-500 mt-1">Auto-logout after 1 hour of inactivity.</p>
                 </div>
                 <div>
                   <label className="label flex items-center gap-2">
@@ -277,33 +277,6 @@ export function AdminSettingsPage() {
           </CardContent>
         </Card>
       )}
-
-      {/* Financial Stats Section */}
-      <Card className="mt-6">
-        <CardHeader>
-          <CardTitle>Current Financial Overview</CardTitle>
-        </CardHeader>
-        <CardContent className="py-4">
-          <div className="grid grid-cols-2 gap-4 text-center">
-            <div>
-              <p className="text-sm text-gray-500">Total Donations</p>
-              <p className="text-2xl font-bold text-green-600">{formatCurrency(12500000)}</p>
-            </div>
-            <div>
-              <p className="text-sm text-gray-500">Total Aid</p>
-              <p className="text-2xl font-bold text-red-600">{formatCurrency(8900000)}</p>
-            </div>
-            <div>
-              <p className="text-sm text-gray-500">Current Balance</p>
-              <p className="text-2xl font-bold text-purple-600">{formatCurrency(3600000)}</p>
-            </div>
-            <div>
-              <p className="text-sm text-gray-500">Monthly Donations</p>
-              <p className="text-2xl font-bold text-green-600">{formatCurrency(850000)}</p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
 
       {/* System Status */}
       <Card className="mt-6">

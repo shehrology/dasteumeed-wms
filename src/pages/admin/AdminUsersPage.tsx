@@ -139,7 +139,7 @@ export function AdminUsersPage() {
               options={[
                 { value: 'admin', label: 'Administrator' },
                 { value: 'finance', label: 'Finance Officer' },
-                { value: 'president', label: 'President (president)' },
+                { value: 'president', label: 'President' },
               ]}
               value={newUser.role}
               onChange={e => setNewUser({ ...newUser, role: e.target.value as 'admin' | 'finance' | 'president' })}
