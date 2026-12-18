@@ -21,7 +21,7 @@ import { Input } from '../../components/ui/Input';
 import { Select } from '../../components/ui/Select';
 import { Textarea } from '../../components/ui/Textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
-import { STORAGE_BUCKETS } from '../../lib/supabase/client';
+import { STORAGE_BUCKETS, createSignedUrl } from '../../lib/supabase/client';
 import { ExpenseCategory, WelfareAid } from '../../types';
 import { formatCurrency } from '../../lib/utils/helpers';
 import { AlertCircle, CheckCircle, Search, X } from 'lucide-react';
@@ -34,6 +34,7 @@ export function FinanceAidFormPage() {
   const { id } = useParams<{ id?: string }>();
   const isEdit = Boolean(id);
   const [existingAid, setExistingAid] = useState<Awaited<ReturnType<typeof getWelfareAidById>> | null>(null);
+  const [existingPreviews, setExistingPreviews] = useState<{ receipt?: string | null; photo?: string | null; proof?: string | null }>({});
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [categories, setCategories] = useState<ExpenseCategory[]>([]);
@@ -94,6 +95,15 @@ export function FinanceAidFormPage() {
           const aidRecord = await getWelfareAidById(id);
           if (aidRecord) {
             setExistingAid(aidRecord);
+            const recUrl = aidRecord.receipt_url;
+            const photoUrl = (aidRecord as any)?.distribution_photo_url;
+            const proofUrl = (aidRecord as any)?.additional_proof_url;
+            const [rUrl, pUrl, prUrl] = await Promise.all([
+              recUrl ? createSignedUrl(STORAGE_BUCKETS.AID_RECEIPTS, recUrl).catch(() => null) : Promise.resolve(null),
+              photoUrl ? createSignedUrl(STORAGE_BUCKETS.AID_PHOTOS, photoUrl).catch(() => null) : Promise.resolve(null),
+              proofUrl ? createSignedUrl(STORAGE_BUCKETS.AID_PHOTOS, proofUrl).catch(() => null) : Promise.resolve(null),
+            ]);
+            setExistingPreviews({ receipt: rUrl, photo: pUrl, proof: prUrl });
             const rec = aidRecord as any;
             setFormData(prev => ({
               ...prev,
@@ -583,6 +593,32 @@ export function FinanceAidFormPage() {
                   className={`input mt-1 ${fileErrors.receipt ? 'input-error' : ''}`}
                 />
                 <p className="mt-1 text-xs text-gray-500">Maximum file size: 1 MB</p>
+                {isEdit && (existingPreviews.receipt || (existingAid as any)?.receipt_url) && (
+                  <div className="mt-2 rounded-lg border border-gray-200 bg-gray-50 p-2.5 flex items-center gap-3">
+                    {existingPreviews.receipt && !String((existingAid as any)?.receipt_url || '').toLowerCase().endsWith('.pdf') ? (
+                      <img
+                        src={existingPreviews.receipt}
+                        alt="Current Original Receipt"
+                        className="h-16 w-16 rounded object-cover border border-gray-300"
+                      />
+                    ) : null}
+                    <div className="text-xs text-gray-700 space-y-1">
+                      <p className="font-medium text-gray-900">Current uploaded file</p>
+                      {existingPreviews.receipt ? (
+                        <a
+                          href={existingPreviews.receipt}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-emerald-700 underline"
+                        >
+                          Open current Original Receipt
+                        </a>
+                      ) : (
+                        <span className="text-gray-500">{String((existingAid as any)?.receipt_url)}</span>
+                      )}
+                    </div>
+                  </div>
+                )}
                 {fileErrors.receipt && (
                   <p className="mt-1 text-xs text-red-600 flex items-center gap-1">
                     <AlertCircle className="h-3 w-3" /> {fileErrors.receipt}
@@ -605,6 +641,32 @@ export function FinanceAidFormPage() {
                   className={`input mt-1 ${fileErrors.photo ? 'input-error' : ''}`}
                 />
                 <p className="mt-1 text-xs text-gray-500">Maximum file size: 1 MB</p>
+                {isEdit && (existingPreviews.photo || (existingAid as any)?.distribution_photo_url) && (
+                  <div className="mt-2 rounded-lg border border-gray-200 bg-gray-50 p-2.5 flex items-center gap-3">
+                    {existingPreviews.photo && !String((existingAid as any)?.distribution_photo_url || '').toLowerCase().endsWith('.pdf') ? (
+                      <img
+                        src={existingPreviews.photo}
+                        alt="Current Distribution Photo"
+                        className="h-16 w-16 rounded object-cover border border-gray-300"
+                      />
+                    ) : null}
+                    <div className="text-xs text-gray-700 space-y-1">
+                      <p className="font-medium text-gray-900">Current uploaded file</p>
+                      {existingPreviews.photo ? (
+                        <a
+                          href={existingPreviews.photo}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-emerald-700 underline"
+                        >
+                          Open current Distribution Photo
+                        </a>
+                      ) : (
+                        <span className="text-gray-500">{String((existingAid as any)?.distribution_photo_url)}</span>
+                      )}
+                    </div>
+                  </div>
+                )}
                 {fileErrors.photo && (
                   <p className="mt-1 text-xs text-red-600 flex items-center gap-1">
                     <AlertCircle className="h-3 w-3" /> {fileErrors.photo}
@@ -626,6 +688,32 @@ export function FinanceAidFormPage() {
                   className={`input mt-1 ${fileErrors.additional_proof ? 'input-error' : ''}`}
                 />
                 <p className="mt-1 text-xs text-gray-500">Maximum file size: 1 MB</p>
+                {isEdit && (existingPreviews.proof || (existingAid as any)?.additional_proof_url) && (
+                  <div className="mt-2 rounded-lg border border-gray-200 bg-gray-50 p-2.5 flex items-center gap-3">
+                    {existingPreviews.proof && !String((existingAid as any)?.additional_proof_url || '').toLowerCase().endsWith('.pdf') ? (
+                      <img
+                        src={existingPreviews.proof}
+                        alt="Current Additional Proof"
+                        className="h-16 w-16 rounded object-cover border border-gray-300"
+                      />
+                    ) : null}
+                    <div className="text-xs text-gray-700 space-y-1">
+                      <p className="font-medium text-gray-900">Current uploaded file</p>
+                      {existingPreviews.proof ? (
+                        <a
+                          href={existingPreviews.proof}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-emerald-700 underline"
+                        >
+                          Open current Additional Proof
+                        </a>
+                      ) : (
+                        <span className="text-gray-500">{String((existingAid as any)?.additional_proof_url)}</span>
+                      )}
+                    </div>
+                  </div>
+                )}
                 {fileErrors.additional_proof && (
                   <p className="mt-1 text-xs text-red-600 flex items-center gap-1">
                     <AlertCircle className="h-3 w-3" /> {fileErrors.additional_proof}
