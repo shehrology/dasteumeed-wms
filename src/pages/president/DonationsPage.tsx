@@ -14,7 +14,7 @@ export function PresidentDonationsPage() {
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const statusFilter = 'approved' as const;
+  const pageSize = 10;
 
   const fetchData = async () => {
     setLoading(true);
@@ -22,8 +22,8 @@ export function PresidentDonationsPage() {
     try {
       const response = await getDonations({
         page,
-        page_size: 10,
-        status: statusFilter || undefined,
+        page_size: pageSize,
+        status: 'approved',
         start_date: null,
         end_date: null,
         month: null,
@@ -32,30 +32,31 @@ export function PresidentDonationsPage() {
       setData(Array.isArray(response?.data) ? response.data : []);
       setTotalPages(Math.max(1, Number(response?.total_pages ?? 1)));
     } catch (err) {
-      console.error('Failed to fetch donations for review:', err);
+      console.error('Failed to fetch donations:', err);
       setData([]);
-      setError('Could not load donations queue. Please retry.');
+      setError('Could not load donations. Please retry.');
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchData();
-  }, [page, statusFilter]);
+    void fetchData();
+  }, [page]);
 
   const columns: Column<Donation>[] = [
+    { header: '#', cell: (_d, index) => (page - 1) * pageSize + (index ?? 0) + 1 },
     { header: 'ID', cell: (d) => d?.donation_number ?? '-' },
     { header: 'Date', cell: (d) => (d?.received_date ? formatDate(d.received_date) : '-') },
     { header: 'Amount', cell: (d) => formatCurrency(Number(d?.amount ?? 0)) },
     { header: 'Method', cell: (d) => d?.payment_method ?? '-' },
-    { header: 'Status', cell: (d) => <Badge status={d?.status ?? 'pending'} /> },
+    { header: 'Status', cell: (d) => <Badge status={d?.status ?? 'approved'} /> },
     {
       header: 'Actions',
       cell: (d) => (
         <Link to={`/president/donations/${d?.id ?? ''}`}>
-            {d?.status === 'pending' ? 'Review' : 'View'}
-          </Link>
+          {d?.status === 'pending' ? 'Review' : 'View'}
+        </Link>
       ),
     },
   ];
@@ -63,19 +64,19 @@ export function PresidentDonationsPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900">Donation Approvals</h1>
+        <h1 className="text-2xl font-bold text-gray-900">Donations</h1>
       </div>
 
       {error && (
         <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 flex items-center justify-between">
           <span>{error}</span>
-          <Button variant="outline" size="sm" onClick={fetchData}>Retry</Button>
+          <Button variant="outline" size="sm" onClick={() => void fetchData()}>Retry</Button>
         </div>
       )}
 
       <Card>
         <CardHeader>
-          <CardTitle>Donations Review Queue</CardTitle>
+          <CardTitle>Approved Donations</CardTitle>
         </CardHeader>
         <CardContent>
           <DataTable
