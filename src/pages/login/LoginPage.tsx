@@ -37,9 +37,9 @@ export function LoginPage() {
 
   return (
     <div className="min-h-dvh w-full overflow-x-hidden bg-gray-50 flex flex-col justify-center py-6 px-4 sm:py-8 sm:px-6 lg:py-10 lg:px-8">
-      <div className="w-full max-w-md mx-auto">
+      <div className="w-full max-w-md lg:max-w-[440px] mx-auto">
         <div className="flex flex-col items-center text-center">
-          <div className="h-24 w-24 sm:h-28 sm:w-28 md:h-32 md:w-32 shrink-0 bg-white rounded-2xl flex items-center justify-center shadow-sm border border-gray-200 p-2.5 sm:p-3">
+          <div className="h-28 w-28 sm:h-32 sm:w-32 md:h-36 md:w-36 lg:h-40 lg:w-40 shrink-0 bg-white rounded-2xl flex items-center justify-center shadow-sm border border-gray-200 p-1.5 sm:p-2">
             <OrgLogo className="h-full w-full object-contain select-none" />
           </div>
           <h2 className="mt-4 sm:mt-5 text-2xl sm:text-3xl font-bold tracking-tight text-gray-900">
