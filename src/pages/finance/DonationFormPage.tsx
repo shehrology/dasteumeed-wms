@@ -19,6 +19,7 @@ export function FinanceDonationFormPage() {
   const [initialLoading, setInitialLoading] = useState(isEdit);
   const [rejectionReason, setRejectionReason] = useState<string | null>(null);
   const [existingDonation, setExistingDonation] = useState<Awaited<ReturnType<typeof getDonation>> | null>(null);
+  const [existingProofUrl, setExistingProofUrl] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     received_date: new Date().toISOString().split('T')[0],
     amount: '',
@@ -37,6 +38,7 @@ export function FinanceDonationFormPage() {
         if (!active || !existing) return;
         setRejectionReason(existing.rejection_reason ?? null);
         setExistingDonation(existing);
+        setExistingProofUrl((existing as any)?.receipt_url || (existing as any)?.proof_url || (existing as any)?.file_url || null);
         setFormData({
           received_date: existing.received_date ? existing.received_date.split('T')[0] : new Date().toISOString().split('T')[0],
           amount: String(existing.amount ?? ''),

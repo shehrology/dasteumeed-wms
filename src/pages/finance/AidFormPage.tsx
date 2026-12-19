@@ -124,6 +124,13 @@ export function FinanceAidFormPage() {
             }
             if (Array.isArray(rec.delivery_person_ids) && rec.delivery_person_ids.length > 0) {
               setSelectedDeliveryIds(rec.delivery_person_ids);
+            } else {
+              const noteDeliveryMatch = String(rec.note || '').match(/Delivery Persons:\s*([^|\n]+)/i);
+              if (noteDeliveryMatch && typeof setSelectedDeliveryIds === 'function') {
+                const rawNames = noteDeliveryMatch[1].split(',').map((x: string) => x.trim().toLowerCase());
+                const matchedIds = (members || []).filter((dp: any) => rawNames.some((n: string) => n.includes(String(dp.name || '').toLowerCase()) || (dp.code && n.includes(String(dp.code).toLowerCase())))).map((dp: any) => dp.id);
+                if (matchedIds.length > 0) setSelectedDeliveryIds(matchedIds);
+              }
             }
           }
         }
@@ -615,7 +622,7 @@ export function FinanceAidFormPage() {
 
             <div className="border-t border-gray-200 pt-4 space-y-4">
               <div>
-                <label className="label">Original Receipt <span className="text-red-500">*</span></label>
+                <label className="label">Original Receipt {!isEdit && <span className="text-red-500">*</span>}</label>
                 <input
                   type="file"
                   accept="image/*,application/pdf"
@@ -663,7 +670,7 @@ export function FinanceAidFormPage() {
               </div>
 
               <div>
-                <label className="label">Distribution Photo <span className="text-red-500">*</span></label>
+                <label className="label">Distribution Photo {!isEdit && <span className="text-red-500">*</span>}</label>
                 <input
                   type="file"
                   accept="image/*,application/pdf"
@@ -765,7 +772,7 @@ export function FinanceAidFormPage() {
             />
             <div className="flex justify-end gap-2 pt-4">
               <Button type="button" variant="outline" onClick={() => navigate('/finance/aid')}>Cancel</Button>
-              <Button type="submit" loading={loading}>Save Aid Entry</Button>
+              <Button type="submit" loading={loading}>{isEdit ? 'Resubmit for Approval' : 'Save Aid Entry'}</Button>
             </div>
           </form>
         </CardContent>

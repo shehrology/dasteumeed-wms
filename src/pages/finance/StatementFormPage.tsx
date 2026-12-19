@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { createStatement, getStatement, getStatements, updateStatement, uploadFile } from '../../lib/supabase/queries';
+import { createSignedUrl } from '../../lib/supabase/client';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Select } from '../../components/ui/Select';
@@ -19,6 +20,7 @@ export function FinanceStatementFormPage() {
   const { id } = useParams<{ id?: string }>();
   const isEdit = Boolean(id);
   const [existingStatement, setExistingStatement] = useState<Awaited<ReturnType<typeof getStatement>> | null>(null);
+  const [existingPdfUrl, setExistingPdfUrl] = useState<string | null>(null);
   const { user } = useAuth();
   const now = new Date();
   const defaultStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
@@ -87,6 +89,10 @@ export function FinanceStatementFormPage() {
         const rec = await getStatement(id);
         if (!active || !rec) return;
         setExistingStatement(rec);
+        if (rec?.file_url) {
+          const bucket = rec.statement_type === 'official' ? STORAGE_BUCKETS.OFFICIAL_STATEMENTS : STORAGE_BUCKETS.PUBLIC_STATEMENTS;
+          createSignedUrl(bucket, rec.file_url, 3600).then(u => setExistingPdfUrl(u || null)).catch(() => setExistingPdfUrl(null));
+        }
         setFormData({
           statement_type: rec.statement_type,
           period_start: rec.period_start ? rec.period_start.split('T')[0] : '',
@@ -303,6 +309,12 @@ export function FinanceStatementFormPage() {
                 onChange={e => handleFileChange(e.target.files?.[0] || null)}
                 className={`input mt-1 ${fileError ? 'input-error' : ''}`}
               />
+              {isEdit && existingStatement?.file_url && (
+                <div className="mt-2 rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-700 flex items-center justify-between">
+                  <span>Current file: <strong>{existingStatement.file_url}</strong></span>
+                  {existingPdfUrl && <a href={existingPdfUrl} target="_blank" rel="noreferrer" className="text-primary-600 underline">Open current PDF</a>}
+                </div>
+              )}
               {fileError && (
                 <p className="mt-1 text-xs text-red-600 flex items-center gap-1">
                   <AlertCircle className="h-3 w-3" /> {fileError}
