@@ -103,7 +103,7 @@ export function PresidentPendingPage() {
           <h1 className="text-2xl font-bold text-gray-900">Pending Your Review</h1>
           <p className="text-gray-600">Donations, Welfare Aid, and Statements awaiting approval</p>
         </div>
-        <Button variant="outline" size="sm" onClick={() => void loadAllPending()} disabled={loading}>Refresh</Button>
+        <Button size="sm" onClick={() => void loadAllPending()} disabled={loading}>Refresh</Button>
       </div>
       {feedback && (
         <div className={`rounded-lg border px-4 py-3 text-sm ${feedback.kind === 'success' ? 'bg-green-50 border-green-200 text-green-800' : 'bg-red-50 border-red-200 text-red-800'}`}>
@@ -111,13 +111,13 @@ export function PresidentPendingPage() {
         </div>
       )}
       <Card>
-        <CardHeader><CardTitle className="text-lg">Donation Records ({formatNumber(donations.length)})</CardTitle></CardHeader>
+        <CardHeader><CardTitle>Donation Records ({formatNumber(donations.length)})</CardTitle></CardHeader>
         <CardContent>
-          <div className="table-container">
-            <table className="table">
+          <div>
+            <table>
               <thead><tr><th>#</th><th>ID</th><th>Date</th><th>Amount</th><th>Method</th><th>Reference</th><th>Status</th><th>Actions</th></tr></thead>
               <tbody>
-                {loading ? <tr><td colSpan={8} className="text-center py-6 text-gray-500">Loading...</td></tr> : donPaged.rows.length === 0 ? <tr><td colSpan={8} className="text-center py-6 text-gray-500">No pending donation records.</td></tr> : donPaged.rows.map((d, idx) => (
+                {loading ? <tr><td colSpan={8}>Loading...</td></tr> : donPaged.rows.length === 0 ? <tr><td colSpan={8}>No pending donation records.</td></tr> : donPaged.rows.map((d, idx) => (
                   <tr key={d.id}>
                     <td>{donPaged.start + idx + 1}</td>
                     <td>{d.donation_number}</td>
@@ -126,34 +126,34 @@ export function PresidentPendingPage() {
                     <td>{formatPaymentMethod(d.payment_method)}</td>
                     <td>{d.reference_number || '-'}</td>
                     <td><Badge status={d.status} /></td>
-                    <td className="flex items-center gap-2">
-                      <Link to={`/president/donations/${d.id}`} className="inline-flex items-center rounded-md border border-gray-300 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50">View</Link>
+                    <td>
+                      <Link to={`/president/donations/${d.id}`}>View</Link>
                       <Button size="sm" onClick={() => { setDecisionMode('approve'); setDecisionNote(''); setConfirmTarget({ type: 'donation', item: d }); }}>Approve</Button>
-                      <Button size="sm" variant="outline" onClick={() => { setDecisionMode('reject'); setDecisionNote(''); setConfirmTarget({ type: 'donation', item: d }); }}>Reject</Button>
-                      <Button size="sm" variant="outline" onClick={() => { setDecisionMode('correction_requested'); setDecisionNote(''); setConfirmTarget({ type: 'donation', item: d }); }}>Correction</Button>
+                      <Button size="sm" onClick={() => { setDecisionMode('reject'); setDecisionNote(''); setConfirmTarget({ type: 'donation', item: d }); }}>Reject</Button>
+                      <Button size="sm" onClick={() => { setDecisionMode('correction_requested'); setDecisionNote(''); setConfirmTarget({ type: 'donation', item: d }); }} className="bg-amber-500 hover:bg-amber-600 text-white border-amber-500">Correction</Button>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <div className="flex items-center justify-between mt-4 text-sm text-gray-500">
+          <div>
             <span>Page {donPaged.safePage} of {donPaged.totalPages}</span>
-            <div className="flex gap-2">
-              <Button variant="outline" size="sm" disabled={donationPage <= 1} onClick={() => setDonationPage(p => p - 1)}>Previous</Button>
-              <Button variant="outline" size="sm" disabled={donationPage >= donPaged.totalPages} onClick={() => setDonationPage(p => p + 1)}>Next</Button>
+            <div>
+              <Button size="sm" disabled={donationPage <= 1} onClick={() => setDonationPage(p => p - 1)}>Previous</Button>
+              <Button size="sm" disabled={donationPage >= donPaged.totalPages} onClick={() => setDonationPage(p => p + 1)}>Next</Button>
             </div>
           </div>
         </CardContent>
       </Card>
       <Card>
-        <CardHeader><CardTitle className="text-lg">Welfare Aid Records ({formatNumber(aidList.length)})</CardTitle></CardHeader>
+        <CardHeader><CardTitle>Welfare Aid Records ({formatNumber(aidList.length)})</CardTitle></CardHeader>
         <CardContent>
-          <div className="table-container">
-            <table className="table">
+          <div>
+            <table>
               <thead><tr><th>#</th><th>ID</th><th>Date</th><th>Description</th><th>Amount</th><th>Method</th><th>Status</th><th>Actions</th></tr></thead>
               <tbody>
-                {loading ? <tr><td colSpan={8} className="text-center py-6 text-gray-500">Loading...</td></tr> : aidPaged.rows.length === 0 ? <tr><td colSpan={8} className="text-center py-6 text-gray-500">No pending welfare aid records.</td></tr> : aidPaged.rows.map((a, idx) => (
+                {loading ? <tr><td colSpan={8}>Loading...</td></tr> : aidPaged.rows.length === 0 ? <tr><td colSpan={8}>No pending welfare aid records.</td></tr> : aidPaged.rows.map((a, idx) => (
                   <tr key={a.id}>
                     <td>{aidPaged.start + idx + 1}</td>
                     <td>{a.aid_number}</td>
@@ -162,44 +162,44 @@ export function PresidentPendingPage() {
                     <td>{formatCurrency(a.amount)}</td>
                     <td>{formatPaymentMethod(a.payment_method)}</td>
                     <td><Badge status={a.status} /></td>
-                    <td className="flex items-center gap-2">
-                      <Link to={`/president/aid/${a.id}`} className="inline-flex items-center rounded-md border border-gray-300 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50">View</Link>
+                    <td>
+                      <Link to={`/president/aid/${a.id}`}>View</Link>
                       <Button size="sm" onClick={() => { setDecisionMode('approve'); setDecisionNote(''); setConfirmTarget({ type: 'aid', item: a }); }}>Approve</Button>
-                      <Button size="sm" variant="outline" onClick={() => { setDecisionMode('reject'); setDecisionNote(''); setConfirmTarget({ type: 'aid', item: a }); }}>Reject</Button>
-                      <Button size="sm" variant="outline" onClick={() => { setDecisionMode('correction_requested'); setDecisionNote(''); setConfirmTarget({ type: 'aid', item: a }); }}>Correction</Button>
+                      <Button size="sm" onClick={() => { setDecisionMode('reject'); setDecisionNote(''); setConfirmTarget({ type: 'aid', item: a }); }}>Reject</Button>
+                      <Button size="sm" onClick={() => { setDecisionMode('correction_requested'); setDecisionNote(''); setConfirmTarget({ type: 'aid', item: a }); }} className="bg-amber-500 hover:bg-amber-600 text-white border-amber-500">Correction</Button>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <div className="flex items-center justify-between mt-4 text-sm text-gray-500">
+          <div>
             <span>Page {aidPaged.safePage} of {aidPaged.totalPages}</span>
-            <div className="flex gap-2">
-              <Button variant="outline" size="sm" disabled={aidPage <= 1} onClick={() => setAidPage(p => p - 1)}>Previous</Button>
-              <Button variant="outline" size="sm" disabled={aidPage >= aidPaged.totalPages} onClick={() => setAidPage(p => p + 1)}>Next</Button>
+            <div>
+              <Button size="sm" disabled={aidPage <= 1} onClick={() => setAidPage(p => p - 1)}>Previous</Button>
+              <Button size="sm" disabled={aidPage >= aidPaged.totalPages} onClick={() => setAidPage(p => p + 1)}>Next</Button>
             </div>
           </div>
         </CardContent>
       </Card>
       <Card>
-        <CardHeader><CardTitle className="text-lg">Statement Records ({formatNumber(statements.length)})</CardTitle></CardHeader>
+        <CardHeader><CardTitle>Statement Records ({formatNumber(statements.length)})</CardTitle></CardHeader>
         <CardContent>
-          <div className="table-container">
-            <table className="table">
+          <div>
+            <table>
               <thead><tr><th>#</th><th>Statement ID</th><th>Period</th><th>Status</th><th>Actions</th></tr></thead>
               <tbody>
-                {loading ? <tr><td colSpan={5} className="text-center py-6 text-gray-500">Loading...</td></tr> : stmtPaged.rows.length === 0 ? <tr><td colSpan={5} className="text-center py-6 text-gray-500">No pending statement records.</td></tr> : stmtPaged.rows.map((s, idx) => (
+                {loading ? <tr><td colSpan={5}>Loading...</td></tr> : stmtPaged.rows.length === 0 ? <tr><td colSpan={5}>No pending statement records.</td></tr> : stmtPaged.rows.map((s, idx) => (
                   <tr key={s.id}>
                     <td>{stmtPaged.start + idx + 1}</td>
                     <td>{s.statement_number || s.id}</td>
                     <td>(s.period_start ? new Date(s.period_start).toLocaleDateString() : s.title || '-')</td>
                     <td><Badge status={s.status} /></td>
-                    <td className="flex items-center gap-2">
-                      <Link to={`/president/statements/${s.id}`} className="inline-flex items-center rounded-md border border-gray-300 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50">View</Link>
+                    <td>
+                      <Link to={`/president/statements/${s.id}`}>View</Link>
                       <Button size="sm" onClick={() => { setDecisionMode('approve'); setDecisionNote(''); setConfirmTarget({ type: 'statement', item: s }); }}>Approve</Button>
-                      <Button size="sm" variant="outline" onClick={() => { setDecisionMode('reject'); setDecisionNote(''); setConfirmTarget({ type: 'statement', item: s }); }}>Reject</Button>
-                      <Button size="sm" variant="outline" onClick={() => { setDecisionMode('correction_requested'); setDecisionNote(''); setConfirmTarget({ type: 'statement', item: s }); }}>Correction</Button>
+                      <Button size="sm" onClick={() => { setDecisionMode('reject'); setDecisionNote(''); setConfirmTarget({ type: 'statement', item: s }); }}>Reject</Button>
+                      <Button size="sm" onClick={() => { setDecisionMode('correction_requested'); setDecisionNote(''); setConfirmTarget({ type: 'statement', item: s }); }} className="bg-amber-500 hover:bg-amber-600 text-white border-amber-500">Correction</Button>
                     </td>
                   </tr>
                 ))}
@@ -226,7 +226,9 @@ export function PresidentPendingPage() {
             </p>
             <div className="flex justify-end gap-2">
               <Button variant="outline" size="sm" disabled={submitting} onClick={() => setConfirmTarget(null)}>Cancel</Button>
-              <Button size="sm" disabled={submitting} onClick={() => void handleConfirmApprove()}>{submitting ? 'Approving...' : 'Confirm Approve'}</Button>
+              <Button size="sm" disabled={submitting} className={decisionMode === 'approve' ? 'bg-green-600 hover:bg-green-700 text-white border-green-600' : decisionMode === 'reject' ? 'bg-red-600 hover:bg-red-700 text-white border-red-600' : 'bg-amber-500 hover:bg-amber-600 text-white border-amber-500'} onClick={() => void handleConfirmApprove()}>
+  {submitting ? 'Saving...' : decisionMode === 'approve' ? 'Confirm Approve' : decisionMode === 'reject' ? 'Confirm Reject' : 'Confirm Correction'}
+</Button>
             </div>
           </div>
         </div>
