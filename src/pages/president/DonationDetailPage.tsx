@@ -73,7 +73,7 @@ export function PresidentDonationDetailPage() {
         approved_at: status === 'approved' ? new Date().toISOString() : null,
         rejection_reason: status !== 'approved' ? rejectionReason : null,
       });
-      navigate('/president/donations');
+      navigate('/president/pending');
     } catch (err: unknown) {
       console.error('Failed to update donation status:', err);
       const supaErr = err as { message?: string; code?: string; details?: string };

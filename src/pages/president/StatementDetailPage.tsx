@@ -84,7 +84,7 @@ export function PresidentStatementDetailPage() {
         payload.approved_at = new Date().toISOString();
       }
       await updateStatement(targetId, payload as never);
-      navigate('/president/statements');
+      navigate('/president/pending');
     } catch (err: any) {
       console.error('Failed to update statement status:', err);
       const detail = err?.message || err?.details || err?.hint || '';
