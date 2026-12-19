@@ -17,6 +17,7 @@ import { formatCurrency, formatDate, formatPaymentMethod } from '../../lib/utils
 import { ArrowLeft, ExternalLink, Download } from 'lucide-react';
 
 
+import { useAuth } from '../../contexts/AuthContext';
 const formatDisplayDate = (value?: string | null) => {
   if (!value) return '-';
   const d = new Date(value);
@@ -65,9 +66,13 @@ const parseAidNoteDetails = (raw?: string | null) => {
 };
 
 export function FinanceAidDetailPage() {
+  const authCtx = useAuth() as { user?: any; profile?: any };
+  const user = authCtx.user;
+  const profile = authCtx.profile;
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [aid, setAid] = useState<WelfareAid | null>(null);
+  const [actionLoading, setActionLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [receiptUrl, setReceiptUrl] = useState<string | null>(null);
@@ -313,6 +318,12 @@ export function FinanceAidDetailPage() {
   const cleanNotes = parsedNote.notes.trim();
   const submittedByLabel = aid.created_by_profile?.full_name || aid.created_by_profile?.email || aid.created_by || 'N/A';
 
+  const currentRole = String(((profile as any)?.role || (user as any)?.user_metadata?.role || '') || '').toLowerCase();
+  const isPresidentRole = currentRole === 'president' || window.location.pathname.startsWith('/president');
+  const isAdminRole = currentRole === 'admin' || window.location.pathname.startsWith('/admin');
+  const normalizedStatus = String(aid.status || '').toLowerCase().replace(/\s+/g, '_');
+  const isPendingReview = normalizedStatus === 'pending_review' || normalizedStatus === 'pending';
+  const canReviewAid = isPresidentRole && isPendingReview;
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -509,3 +520,5 @@ export function FinanceAidDetailPage() {
     </div>
   );
 }
+
+export default FinanceAidDetailPage;
