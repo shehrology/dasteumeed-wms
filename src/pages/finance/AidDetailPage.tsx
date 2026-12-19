@@ -16,6 +16,54 @@ import { WelfareAid } from '../../types';
 import { formatCurrency, formatDate, formatPaymentMethod } from '../../lib/utils/helpers';
 import { ArrowLeft, ExternalLink, Download } from 'lucide-react';
 
+
+const formatDisplayDate = (value?: string | null) => {
+  if (!value) return '-';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return String(value);
+  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+};
+
+const formatRoleLabel = (role?: string | null) => {
+  const clean = String(role || '').trim().toLowerCase().replace(/[_-]+/g, ' ');
+  if (!clean) return 'Staff';
+  if (clean === 'finance' || clean === 'finance officer') return 'Finance Officer';
+  if (clean === 'president') return 'President';
+  if (clean === 'admin' || clean === 'administrator') return 'Admin';
+  return clean.replace(/\b\w/g, (c) => c.toUpperCase());
+};
+
+const parseAidNoteDetails = (raw?: string | null) => {
+  const text = String(raw || '').trim();
+  if (!text) return { beneficiary: null as null | { code?: string; name: string; area?: string }, deliveryPersons: [] as string[], notes: '' };
+  const parts = text.split('|').map((p) => p.trim()).filter(Boolean);
+  let beneficiary: null | { code?: string; name: string; area?: string } = null;
+  const deliveryPersons: string[] = [];
+  const notes: string[] = [];
+
+  for (const part of parts) {
+    const benMatch = part.match(/^Beneficiary\s*(?:\[([^\]]+)\])?\s*:\s*(.+)$/i);
+    if (benMatch) {
+      const code = (benMatch[1] || '').trim() || undefined;
+      const rest = (benMatch[2] || '').trim();
+      const areaMatch = rest.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
+      beneficiary = areaMatch
+        ? { code, name: areaMatch[1].trim(), area: areaMatch[2].trim() }
+        : { code, name: rest };
+      continue;
+    }
+    const delMatch = part.match(/^Delivery\s+Persons?\s*:\s*(.+)$/i);
+    if (delMatch) {
+      const names = delMatch[1].split(',').map((s) => s.trim()).filter(Boolean);
+      deliveryPersons.push(...names);
+      continue;
+    }
+    notes.push(part);
+  }
+
+  return { beneficiary, deliveryPersons, notes: notes.join(' | ') };
+};
+
 export function FinanceAidDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -261,6 +309,8 @@ export function FinanceAidDetailPage() {
   }
 
   const categoryLabel = aid.category?.name_en || aid.category?.name || 'Ration';
+  const parsedNote = parseAidNoteDetails(aid.note);
+  const cleanNotes = parsedNote.notes.trim();
   const submittedByLabel = aid.created_by_profile?.full_name || aid.created_by_profile?.email || aid.created_by || 'N/A';
 
   return (
@@ -284,6 +334,10 @@ export function FinanceAidDetailPage() {
             <div>
               <p className="text-sm text-gray-500">Welfare Aid ID</p>
               <p className="font-semibold text-gray-900">{aid.aid_number}</p>
+            </div>
+            <div>
+              <p className="text-sm text-gray-500">Reference Number</p>
+              <p className="font-semibold text-gray-900">{aid.reference_number || '-'}</p>
             </div>
             <div>
               <p className="text-sm text-gray-500">Date</p>
@@ -319,34 +373,32 @@ export function FinanceAidDetailPage() {
                   <p><span className="text-gray-500">Beneficiary ID:</span> <span className="font-medium">{matchedBeneficiary.beneficiary_code}</span></p>
                   <p><span className="text-gray-500">Name:</span> <span className="font-medium">{matchedBeneficiary.name}</span></p>
                   <p><span className="text-gray-500">Village/Area:</span> <span className="font-medium">{matchedBeneficiary.village_area}</span></p>
-                  {matchedBeneficiary.contact_number && (
-                    <p><span className="text-gray-500">Contact:</span> <span className="font-medium">{matchedBeneficiary.contact_number}</span></p>
-                  )}
+                  {matchedBeneficiary.contact_number && (<p><span className="text-gray-500">Contact:</span> <span className="font-medium">{matchedBeneficiary.contact_number}</span></p>)}
+                </div>
+              ) : parsedNote.beneficiary ? (
+                <div className="text-sm text-gray-700 space-y-0.5">
+                  {parsedNote.beneficiary.code && <p><span className="text-gray-500">Beneficiary ID:</span> <span className="font-medium">{parsedNote.beneficiary.code}</span></p>}
+                  <p><span className="text-gray-500">Name:</span> <span className="font-medium">{parsedNote.beneficiary.name}</span></p>
+                  {parsedNote.beneficiary.area && <p><span className="text-gray-500">Village/Area:</span> <span className="font-medium">{parsedNote.beneficiary.area}</span></p>}
                 </div>
               ) : (
-                <p className="text-sm text-gray-600">
-                  {aid.note ? 'See Notes / Record Details below.' : 'No beneficiary record linked.'}
-                </p>
+                <p className="text-sm text-gray-600">No beneficiary record linked.</p>
               )}
             </div>
-
             <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 space-y-1">
               <p className="text-sm font-semibold text-gray-800">Delivery Person Details</p>
               {linkedMembers.length > 0 ? (
                 <ul className="text-sm text-gray-700 space-y-1.5">
                   {linkedMembers.map(dp => (
-                    <li key={dp.id} className="border-b border-gray-200 last:border-b-0 pb-1 last:pb-0">
-                      <span className="font-medium text-gray-900">{dp.name}</span>{' '}
-                      <span className="text-xs text-gray-500">({dp.member_code})</span>
-                      <div className="text-xs text-gray-600">
-                        Father: {dp.father_name} | Mobile: {dp.mobile_number}
-                        {dp.role_designation ? ` | ${dp.role_designation}` : ''}
-                      </div>
-                    </li>
+                    <li key={dp.id}><span className="font-medium">{dp.name}</span> <span className="text-gray-500">({dp.member_code})</span></li>
                   ))}
                 </ul>
+              ) : parsedNote.deliveryPersons.length > 0 ? (
+                <ul className="text-sm text-gray-700 space-y-1.5">
+                  {parsedNote.deliveryPersons.map((person: string, i: number) => (<li key={i} className="font-medium">{person}</li>))}
+                </ul>
               ) : (
-                <p className="text-sm text-gray-600">No linked delivery personnel found.</p>
+                <p className="text-sm text-gray-600">No delivery personnel assigned.</p>
               )}
             </div>
           </div>
@@ -416,10 +468,10 @@ export function FinanceAidDetailPage() {
             </div>
           </div>
 
-          {aid.note && (
+          {cleanNotes && (
             <div>
               <p className="text-sm text-gray-500">Notes</p>
-              <p className="text-gray-900 bg-gray-50 p-3 rounded-lg border border-gray-200 mt-1">{aid.note}</p>
+              <p className="text-gray-900 bg-gray-50 p-3 rounded-lg border border-gray-200 mt-1">{cleanNotes}</p>
             </div>
           )}
 
@@ -439,8 +491,8 @@ export function FinanceAidDetailPage() {
 
           <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 text-sm text-gray-700 space-y-2">
             <p className="font-semibold text-gray-900">Submission Information & Approval History</p>
-            <p><span className="text-gray-500">Submitted By:</span> {submittedByLabel} on {formatDate(aid.created_at)}</p>
-            {aid.approved_at && <p><span className="text-gray-500">Reviewed / Approved:</span> {formatDate(aid.approved_at)}</p>}
+            <p><span className="text-gray-500">Submitted by:</span> {submittedByLabel} ({formatRoleLabel(aid.created_by_profile?.role || 'finance')}) on {formatDisplayDate(aid.created_at)}</p>
+            {aid.approved_at && <p><span className="text-gray-500">Reviewed / Approved by:</span> {aid.approved_by_profile?.full_name || formatRoleLabel(aid.approved_by_profile?.role || 'president')} on {formatDisplayDate(aid.approved_at)}</p>}
             {approvalHistory.length > 0 && (
               <div className="pt-2 border-t border-gray-200 space-y-1">
                 {approvalHistory.map(item => (

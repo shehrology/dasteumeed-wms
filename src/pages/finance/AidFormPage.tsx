@@ -300,9 +300,7 @@ export function FinanceAidFormPage() {
         ? `Beneficiary [${resolvedBeneficiary.beneficiary_code}]: ${resolvedBeneficiary.name} (${resolvedBeneficiary.village_area})`
         : '';
 
-      const combinedNote = [formData.note.trim(), beneficiarySummary, deliverySummary]
-        .filter(Boolean)
-        .join(' | ');
+      const combinedNote = formData.note.trim() || null;
 
       if (isEdit && id) {
         await updateWelfareAid(id, {

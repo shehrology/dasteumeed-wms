@@ -12,6 +12,54 @@ import { formatCurrency, formatDate, cn } from "../../lib/utils/helpers";;
 import { STORAGE_BUCKETS } from '../../lib/supabase/client';
 import { ArrowLeft, ExternalLink, Edit, Trash2, Image, Download } from 'lucide-react';
 
+
+const formatDisplayDate = (value?: string | null) => {
+  if (!value) return '-';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return String(value);
+  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+};
+
+const formatRoleLabel = (role?: string | null) => {
+  const clean = String(role || '').trim().toLowerCase().replace(/[_-]+/g, ' ');
+  if (!clean) return 'Staff';
+  if (clean === 'finance' || clean === 'finance officer') return 'Finance Officer';
+  if (clean === 'president') return 'President';
+  if (clean === 'admin' || clean === 'administrator') return 'Admin';
+  return clean.replace(/\b\w/g, (c) => c.toUpperCase());
+};
+
+const parseAidNoteDetails = (raw?: string | null) => {
+  const text = String(raw || '').trim();
+  if (!text) return { beneficiary: null as null | { code?: string; name: string; area?: string }, deliveryPersons: [] as string[], notes: '' };
+  const parts = text.split('|').map((p) => p.trim()).filter(Boolean);
+  let beneficiary: null | { code?: string; name: string; area?: string } = null;
+  const deliveryPersons: string[] = [];
+  const notes: string[] = [];
+
+  for (const part of parts) {
+    const benMatch = part.match(/^Beneficiary\s*(?:\[([^\]]+)\])?\s*:\s*(.+)$/i);
+    if (benMatch) {
+      const code = (benMatch[1] || '').trim() || undefined;
+      const rest = (benMatch[2] || '').trim();
+      const areaMatch = rest.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
+      beneficiary = areaMatch
+        ? { code, name: areaMatch[1].trim(), area: areaMatch[2].trim() }
+        : { code, name: rest };
+      continue;
+    }
+    const delMatch = part.match(/^Delivery\s+Persons?\s*:\s*(.+)$/i);
+    if (delMatch) {
+      const names = delMatch[1].split(',').map((s) => s.trim()).filter(Boolean);
+      deliveryPersons.push(...names);
+      continue;
+    }
+    notes.push(part);
+  }
+
+  return { beneficiary, deliveryPersons, notes: notes.join(' | ') };
+};
+
 export function AdminAidDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
