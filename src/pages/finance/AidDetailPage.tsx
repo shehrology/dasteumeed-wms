@@ -378,15 +378,16 @@ setMatchedBeneficiary(byId || foundBen);
       </div>
 
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-      {isSoftDeleted && (
-        <div className="mb-4 p-4 rounded-xl border-2 border-red-500 bg-red-50 text-red-900">
-          <div className="font-bold">Soft-Deleted Welfare Aid Record (Status: Deleted)</div>
-          <div className="text-sm mt-1">Reason: {(aid as { deletion_reason?: string | null; rejection_reason?: string | null } | null | undefined)?.deletion_reason || aid.rejection_reason || '-'}</div>
-        </div>
-      )}
-          <CardTitle>Welfare Aid Details: {aid.aid_number}</CardTitle>
-          <Badge status={displayStatus} className={isSoftDeleted ? '!bg-red-100 !text-red-800 !border-red-300' : undefined} />
+        <CardHeader className="flex flex-row items-start justify-between gap-4">
+          <CardTitle className="pt-1">Welfare Aid Details: {aid.aid_number}</CardTitle>
+          {isSoftDeleted ? (
+            <div className="rounded-lg border border-red-300 bg-red-50 px-4 py-2 text-right text-red-900 shrink-0">
+              <div className="text-sm font-semibold">Status: Deleted</div>
+              <div className="text-xs">Reason: {(aid as { deletion_reason?: string | null; rejection_reason?: string | null } | null | undefined)?.deletion_reason || aid.rejection_reason || '-'}</div>
+            </div>
+          ) : (
+            <Badge status={displayStatus} />
+          )}
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 bg-gray-50 p-4 rounded-lg border border-gray-200">
