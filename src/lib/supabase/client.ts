@@ -65,8 +65,9 @@ export function getPublicUrl(bucket: StorageBucket, path: string) {
 }
 
 // Create signed URL (for private buckets - expires in 1 hour by default)
-export async function createSignedUrl(bucket: StorageBucket, path: string, expiresIn = 3600) {
-  const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, expiresIn);
+export async function createSignedUrl(bucket: StorageBucket, path: string, expiresIn = 3600, download?: string | boolean) {
+  const options = download ? { download: typeof download === 'string' ? download : true } : undefined;
+  const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, expiresIn, options);
   if (error) throw error;
   return data.signedUrl;
 }

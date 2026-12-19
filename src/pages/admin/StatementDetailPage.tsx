@@ -1,3 +1,4 @@
+import { downloadPdfDirect } from '../../lib/utils/downloadPdf';
 import { formatStatementType, formatDateTime } from "../../lib/utils/helpers";;
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate , Link} from 'react-router-dom';
@@ -46,10 +47,7 @@ export function AdminStatementDetailPage() {
 
         // Fetch signed URL for PDF
         if (data?.file_url) {
-          const url = await createSignedUrl(
-            data.statement_type === 'official' ? STORAGE_BUCKETS.OFFICIAL_STATEMENTS : STORAGE_BUCKETS.PUBLIC_STATEMENTS,
-            data.file_url
-          );
+          const url = await createSignedUrl(data.statement_type === 'official' ? STORAGE_BUCKETS.OFFICIAL_STATEMENTS : STORAGE_BUCKETS.PUBLIC_STATEMENTS, data.file_url, 3600, true);
           setPdfUrl(url);
         }
       } catch (err) {

@@ -1,3 +1,4 @@
+import { downloadPdfDirect } from '../../lib/utils/downloadPdf';
 ﻿import { formatMonth, formatStatementType } from '../../lib/utils/helpers';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
@@ -83,7 +84,7 @@ export function FinanceStatementsPage() {
       try {
         const { data: signedData, error } = await supabase.storage
           .from(bucket)
-          .createSignedUrl(rawUrl, 3600);
+          .createSignedUrl(rawUrl, 3600, { download: true });
         if (!error && signedData?.signedUrl) {
           return signedData.signedUrl;
         }
