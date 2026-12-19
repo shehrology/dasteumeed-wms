@@ -24,6 +24,20 @@ async function triggerDirectDownload(url: string, filename: string) {
   setTimeout(() => URL.revokeObjectURL(objectUrl), 2000);
 }
 
+async function forcePdfDownload(url: string, filename: string) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('Failed to fetch PDF');
+  const blob = await res.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = objectUrl;
+  a.download = filename.toLowerCase().endsWith('.pdf') ? filename : `${filename}.pdf`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 2000);
+}
+
 export function PresidentStatementsPage() {
   const [data, setData] = useState<Statement[]>([]);
   const [loading, setLoading] = useState(true);

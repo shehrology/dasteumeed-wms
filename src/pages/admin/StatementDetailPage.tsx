@@ -13,6 +13,20 @@ import { formatDate, formatCurrency, cn } from "../../lib/utils/helpers";;
 import { STORAGE_BUCKETS } from '../../lib/supabase/client';
 import { ArrowLeft, ExternalLink, Download, Trash2 } from 'lucide-react';
 
+async function forcePdfDownload(url: string, filename: string) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('Failed to fetch PDF');
+  const blob = await res.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = objectUrl;
+  a.download = filename.toLowerCase().endsWith('.pdf') ? filename : `${filename}.pdf`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 2000);
+}
+
 export function AdminStatementDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
