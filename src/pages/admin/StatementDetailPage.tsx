@@ -98,7 +98,7 @@ export function AdminStatementDetailPage() {
         <Button variant="outline" onClick={() => navigate(-1)}>
           <ArrowLeft className="h-4 w-4 mr-2" /> Back
         </Button>
-        <Badge>{String(((statement as { deleted_at?: string | null })?.deleted_at ? 'deleted' : statement.status) || 'pending')}</Badge>
+        <Badge>{(statement as { deleted_at?: string | null })?.deleted_at ? 'deleted' : String(statement.status || 'pending')}</Badge>
       </div>
       <Card>
         <CardHeader>
@@ -134,6 +134,17 @@ export function AdminStatementDetailPage() {
               <Button variant="danger" onClick={() => { setShowDeleteConfirm(false); void handleDelete(); }}>Confirm</Button>
             </div>
           </div>
+        </div>
+      )}
+      {pdfUrl && (
+        <div className="mt-6 rounded-xl border border-gray-200 bg-white p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-base font-semibold text-gray-900">Statement PDF</h3>
+            <a href={pdfUrl} target="_blank" rel="noreferrer" className="text-sm font-medium text-blue-600 underline">
+              Open PDF in new tab
+            </a>
+          </div>
+          <iframe src={pdfUrl} className="w-full h-[650px] border rounded-lg" title="Statement PDF" />
         </div>
       )}
     </div>

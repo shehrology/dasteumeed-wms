@@ -66,7 +66,7 @@ export function AdminDonationDetailPage() {
         <Button variant="outline" onClick={() => navigate(-1)}>
           <ArrowLeft className="h-4 w-4 mr-2" /> Back
         </Button>
-        <Badge>{String(donation.status || 'pending')}</Badge>
+        <Badge>{(donation as { deleted_at?: string | null })?.deleted_at ? 'deleted' : String(donation.status || 'pending')}</Badge>
       </div>
       <Card>
         <CardHeader>
