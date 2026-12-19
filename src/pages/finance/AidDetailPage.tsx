@@ -185,7 +185,7 @@ setMatchedBeneficiary(byId || foundBen);
         : 'None linked in records';
 
     const beneficiarySummaryText = matchedBeneficiary
-      ? `ID: <strong>${matchedBeneficiary.beneficiary_code}</strong> | Name: <strong>${matchedBeneficiary.name}</strong> | Village/Area: ${matchedBeneficiary.village_area}${matchedBeneficiary.contact_number ? ` | Contact: ${matchedBeneficiary.contact_number}` : ''}`
+      ? `ID: <strong>${matchedBeneficiary.beneficiary_code}</strong> | Name: <strong>${matchedBeneficiary.name}</strong> | Address: ${matchedBeneficiary.village_area}${matchedBeneficiary.contact_number ? ` | Contact: ${matchedBeneficiary.contact_number}` : ''}`
       : 'See Notes / Record Details';
 
     const historyRowsHtml =
@@ -376,7 +376,7 @@ setMatchedBeneficiary(byId || foundBen);
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 space-y-1">
+            <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 h-full flex flex-col space-y-2">
               <p className="text-sm font-semibold text-gray-800">Beneficiary Details</p>
               {(() => {
                 const benAny = (matchedBeneficiary || (aid as any)?.beneficiary || null) as any;
@@ -393,13 +393,13 @@ setMatchedBeneficiary(byId || foundBen);
                     {code && <p><span className="text-gray-500">Beneficiary ID:</span> <span className="font-medium">{code}</span></p>}
                     {name && <p><span className="text-gray-500">Name:</span> <span className="font-medium">{name}</span></p>}
                     {fatherName && <p><span className="text-gray-500">Father Name:</span> <span className="font-medium">{fatherName}</span></p>}
-                    {area && <p><span className="text-gray-500">Village/Area:</span> <span className="font-medium">{area}</span></p>}
-                    {contact && <p><span className="text-gray-500">Mobile / Contact:</span> <span className="font-medium">{contact}</span></p>}
+                    {area && <p><span className="text-gray-500">Address:</span> <span className="font-medium">{area}</span></p>}
+                    {contact && <p><span className="text-gray-500">Contact:</span> <span className="font-medium">{contact}</span></p>}
                   </div>
                 );
               })()}
             </div>
-            <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 space-y-1">
+            <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 h-full flex flex-col space-y-2">
               <p className="text-sm font-semibold text-gray-800">Delivery Person Details</p>
               {linkedMembers.length > 0 ? (
                 <ul className="text-sm text-gray-700 space-y-2">
@@ -409,8 +409,8 @@ setMatchedBeneficiary(byId || foundBen);
                     return (
                       <li key={dp.id} className="space-y-0.5">
                         <p><span className="font-medium">{dp.name}</span> {dp.member_code && <span className="text-gray-500">({dp.member_code})</span>}</p>
-                        {fatherName && <p className="text-xs text-gray-600"><span className="text-gray-500">Father Name:</span> {fatherName}</p>}
-                        {phone && <p className="text-xs text-gray-600"><span className="text-gray-500">Mobile:</span> {phone}</p>}
+                        {fatherName && <p className="text-sm text-gray-700"><span className="text-gray-500">Father Name:</span> {fatherName}</p>}
+                        {phone && <p className="text-sm text-gray-700"><span className="text-gray-500">Mobile:</span> {phone}</p>}
                       </li>
                     );
                   })}
