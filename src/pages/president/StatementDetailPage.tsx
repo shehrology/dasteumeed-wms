@@ -21,7 +21,8 @@ async function forcePdfDownload(url: string, filename: string) {
   const objectUrl = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = objectUrl;
-  a.download = filename.toLowerCase().endsWith('.pdf') ? filename : `${filename}.pdf`;
+  const safeBase = String(filename || 'statement').replace(/[\\/:*?"<>|]+/g, '_');
+  a.download = safeBase.toLowerCase().endsWith('.pdf') ? safeBase : `${safeBase}.pdf`;
   document.body.appendChild(a);
   a.click();
   a.remove();

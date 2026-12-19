@@ -172,6 +172,8 @@ setMatchedBeneficiary(byId || foundBen);
   }, [id]);
 
   const handleDownloadPdf = () => {
+    const prevTitle = document.title;
+    document.title = String((aid as { aid_number?: string; id?: string } | null)?.aid_number || aid?.id || 'aid-record').replace(/[\\/:*?"<>|]+/g, '_');
     if (!aid) return;
     const categoryText = aid.category?.name_en || aid.category?.name || 'Ration';
     const submittedBy = aid.created_by_profile?.full_name || aid.created_by_profile?.email || aid.created_by || 'N/A';
