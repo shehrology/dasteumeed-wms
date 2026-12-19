@@ -17,7 +17,7 @@ export function buildStatementId(params: {
 }): string {
   const cleanType = params.typeCode.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '') || 'GEN';
   const mm = String(params.month).padStart(2, '0');
-  const base = `STT-${cleanType}-${params.year}${mm}`;
+  const base = `STT-${cleanType}-${params.year}-${mm}`;
   if (params.resubmissionSeq && params.resubmissionSeq > 0) {
     return `${base}-R${params.resubmissionSeq}`;
   }
