@@ -78,6 +78,8 @@ export function NotificationBell() {
   const unreadCount = items.filter(n => !n.resolvedRead).length;
 
   const handleOpenItem = async (n: (typeof items)[number]) => {
+    const isDel = Boolean((n as any)?.metadata?.non_clickable || (n as any)?.event_type === 'record_deleted' || (n as any)?.type === 'record_deleted' || String(n.title || '').toLowerCase() === 'record deleted');
+    if (isDel) return;
     if (!n.resolvedRead) {
       await supabase.from('notifications').update({ is_read: true, read: true, read_at: new Date().toISOString() }).eq('id', n.id);
       setItems(prev => prev.map(x => (x.id === n.id ? { ...x, resolvedRead: true } : x)));

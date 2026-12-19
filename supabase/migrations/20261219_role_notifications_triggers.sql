@@ -1,4 +1,4 @@
--- Role-based fan-out helper & triggers for delete and approval notifications
+﻿-- Role-based fan-out helper & triggers for delete and approval notifications
 create or replace function public.notify_roles(
   p_roles text[],
   p_actor_id uuid,
@@ -32,7 +32,7 @@ begin
   for v_recipient in
     select id
     from public.profiles
-    where lower(coalesce(role, '')) = any (
+    where lower(role::text) = any (
       select lower(x) from unnest(p_roles) as x
     )
       and (p_actor_id is null or id <> p_actor_id)
@@ -144,3 +144,4 @@ begin
   end loop;
 end;
 $$;
+

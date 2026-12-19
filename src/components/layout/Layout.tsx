@@ -95,6 +95,7 @@ const formatNotifSender = (n: any) => {
   if (txt.includes('finance has submitted') || txt.includes('submitted by finance') || txt.includes('awaiting your review') || txt.includes('new donation') || txt.includes('new welfare')) return 'Finance';
   if (txt.includes('correction requested') || txt.includes('approved') || txt.includes('rejected') || txt.includes('president')) return 'President';
   if (txt.includes('admin')) return 'Admin';
+  if (n?.event_type === 'record_deleted' || n?.type === 'record_deleted' || txt.includes('record deleted') || txt.includes('deleted')) return 'Admin';
   return 'System';
 };
   const unreadCount = notifications.filter(n => !n.is_read).length;
@@ -131,6 +132,7 @@ const formatNotifSender = (n: any) => {
       </div>
     );
   }
+  const isDeleteNotif = (n: any) => Boolean(n?.metadata?.non_clickable || n?.event_type === 'record_deleted' || n?.type === 'record_deleted' || String(n?.title || '').toLowerCase() === 'record deleted');
 
   
   const resolveNotifTarget = (n: any) => {
@@ -373,6 +375,7 @@ const formatNotifSender = (n: any) => {
                           <p className="px-4 py-8 text-xs text-gray-500 text-center">No notifications yet.</p>
                         ) : notifications.map((n: any, idx: number) => {
                           const t = resolveNotifTarget(n);
+                          const deleteNotif = isDeleteNotif(n);
                           const financeBlocked = Boolean(isFinance && t.isApproved);
                           return (
                             <div
@@ -395,10 +398,10 @@ const formatNotifSender = (n: any) => {
                                   <p className="mt-0.5 text-xs text-gray-600 leading-relaxed">{n.message}</p>
                                 </div>
                                 <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium', t.isCorrection ? 'bg-amber-100 text-amber-800' : t.isApproved ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800')}>
-                                  {t.isCorrection ? 'Correction' : t.isApproved ? 'Approved' : 'Review'}
+                                  {isDeleteNotif(n) ? null : (t.isCorrection ? 'Correction' : t.isApproved ? 'Approved' : 'Review')}
                                 </span>
                               </div>
-{isPresident && !t.isApproved && t.href && (
+{isPresident && !deleteNotif && !t.isApproved && t.href && (
                                 <div className="flex items-center gap-1.5 pt-0.5" onClick={(e) => e.stopPropagation()}>
                                   <button type="button" onClick={() => { setNotifOpen(false); navigate(`${t.href}?action=approve`); }} className="rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-emerald-700">Approve</button>
                                   <button type="button" onClick={() => { setNotifOpen(false); navigate(`${t.href}?action=correction`); }} className="rounded-md bg-amber-100 px-2.5 py-1 text-[11px] font-medium text-amber-900 hover:bg-amber-200">Correction</button>
