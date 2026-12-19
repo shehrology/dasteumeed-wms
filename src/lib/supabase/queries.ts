@@ -856,6 +856,7 @@ export async function upsertBeneficiary(
   const { data, error } = await supabase
     .from('beneficiaries')
     .insert({
+      beneficiary_id: code,
       beneficiary_code: code,
       name: cleanName,
       village_area: cleanVillage,
