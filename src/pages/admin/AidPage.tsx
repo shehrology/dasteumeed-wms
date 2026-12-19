@@ -1,3 +1,5 @@
+import { dispatchBatchedNotification, getUserIdsByRoles } from '../../lib/supabase/notifications';
+import { supabase } from '../../lib/supabase/client';
 import { Select } from '../../components/ui/Select';
 import { formatPaymentMethod } from '../../lib/utils/helpers';
 import React, { useState, useEffect, useMemo } from 'react';
@@ -12,6 +14,39 @@ import { WelfareAid } from '../../types';
 import { formatCurrency, formatDate, formatNumber } from '../../lib/utils/helpers';
 import { Search, ChevronLeft, ChevronRight, Edit, Trash2, FileText, FileSpreadsheet, Image } from 'lucide-react';
 
+async function notifyFinanceAndPresidentOnDelete(
+  entityType: 'donation' | 'welfare_aid' | 'statement',
+  entityId: string,
+  label: string
+) {
+  const title = 'Entry Deleted by Admin';
+  const message = `Admin deleted ${entityType} ${label || entityId}.`;
+  const link = entityType === 'donation' ? '/finance/donations' : entityType === 'welfare_aid' ? '/finance/aid' : '/finance/statements';
+  try {
+    const { error } = await supabase.rpc('notify_finance_and_president', {
+      p_title: title,
+      p_message: message,
+      p_entity_type: entityType,
+      p_entity_id: entityId,
+    });
+    if (!error) return;
+  } catch { /* fallback */ }
+  try {
+    const recipientIds = await getUserIdsByRoles(['finance', 'president']);
+    if (recipientIds.length > 0) {
+      await dispatchBatchedNotification({
+        recipientIds,
+        eventType: 'admin_delete',
+        entityType,
+        title,
+        message,
+        link,
+      });
+    }
+  } catch (err) {
+    console.error('Delete notification failed:', err);
+  }
+}
 export function AdminAidPage() {
   const { user } = useAuth();
   const [data, setData] = useState<WelfareAid[]>([]);
@@ -61,7 +96,6 @@ export function AdminAidPage() {
   };
 
   const handleDelete = async (id: string, number: string) => {
-    if (!confirm(`Are you sure you want to delete aid entry ${number}? This action will be logged.`)) return;
     try {
       await updateWelfareAid(id, {
         deleted_at: new Date().toISOString(),

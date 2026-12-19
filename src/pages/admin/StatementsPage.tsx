@@ -1,3 +1,5 @@
+import { dispatchBatchedNotification, getUserIdsByRoles } from '../../lib/supabase/notifications';
+import { supabase } from '../../lib/supabase/client';
 import { Select } from '../../components/ui/Select';
 import { formatMonth, formatStatementType } from '../../lib/utils/helpers';
 import React, { useState, useEffect, useMemo } from 'react';
@@ -41,6 +43,39 @@ async function forcePdfDownload(url: string, filename: string) {
   setTimeout(() => URL.revokeObjectURL(objectUrl), 2000);
 }
 
+async function notifyFinanceAndPresidentOnDelete(
+  entityType: 'donation' | 'welfare_aid' | 'statement',
+  entityId: string,
+  label: string
+) {
+  const title = 'Entry Deleted by Admin';
+  const message = `Admin deleted ${entityType} ${label || entityId}.`;
+  const link = entityType === 'donation' ? '/finance/donations' : entityType === 'welfare_aid' ? '/finance/aid' : '/finance/statements';
+  try {
+    const { error } = await supabase.rpc('notify_finance_and_president', {
+      p_title: title,
+      p_message: message,
+      p_entity_type: entityType,
+      p_entity_id: entityId,
+    });
+    if (!error) return;
+  } catch { /* fallback */ }
+  try {
+    const recipientIds = await getUserIdsByRoles(['finance', 'president']);
+    if (recipientIds.length > 0) {
+      await dispatchBatchedNotification({
+        recipientIds,
+        eventType: 'admin_delete',
+        entityType,
+        title,
+        message,
+        link,
+      });
+    }
+  } catch (err) {
+    console.error('Delete notification failed:', err);
+  }
+}
 export function AdminStatementsPage() {
   const { user } = useAuth();
   const [data, setData] = useState<Statement[]>([]);
@@ -91,7 +126,6 @@ export function AdminStatementsPage() {
   };
 
   const handleDelete = async (id: string, number: string) => {
-    if (!confirm(`Are you sure you want to delete statement ${number}? This action will be logged.`)) return;
     try {
       await updateStatement(id, {
         deleted_at: new Date().toISOString(),

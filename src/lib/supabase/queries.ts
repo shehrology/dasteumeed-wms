@@ -61,7 +61,7 @@ export async function updateProfile(userId: string, updates: Partial<Profile>): 
 export async function createProfile(profile: Omit<Profile, 'created_at' | 'updated_at' | 'last_login_at'>): Promise<Profile> {
   const { data, error } = await supabase
     .from('profiles')
-    .insert(profile)
+    .upsert(profile, { onConflict: 'id' })
     .select()
     .single();
   if (error) {
