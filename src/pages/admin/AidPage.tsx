@@ -26,6 +26,7 @@ async function notifyFinanceAndPresidentOnDelete(
     const { error } = await supabase.rpc('notify_finance_and_president', {
       p_title: title,
       p_message: message,
+        entity_id: entityId,
       p_entity_type: entityType,
       p_entity_id: entityId,
     });
@@ -101,6 +102,7 @@ export function AdminAidPage() {
         deleted_at: new Date().toISOString(),
         deleted_by: user?.id ?? null
       });
+      await notifyFinanceAndPresidentOnDelete('welfare_aid', id, number);
       void fetchData();
     } catch (err) {
       console.error('Failed to delete aid:', err);
