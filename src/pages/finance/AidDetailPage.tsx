@@ -373,6 +373,10 @@ setMatchedBeneficiary(byId || foundBen);
               <p className="text-sm text-gray-500">Payment Method</p>
               <p className="font-semibold text-gray-900">{formatPaymentMethod(aid.payment_method)}</p>
             </div>
+            <div>
+              <p className="text-sm text-gray-500">Reference Number</p>
+              <p className="font-semibold text-gray-900">{aid.reference_number || '-'}</p>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -490,7 +494,7 @@ setMatchedBeneficiary(byId || foundBen);
             </div>
           </div>
 
-          {cleanNotes && (
+          {Boolean(cleanNotes) && (
             <div>
               <p className="text-sm text-gray-500">Notes</p>
               <p className="text-gray-900 bg-gray-50 p-3 rounded-lg border border-gray-200 mt-1">{cleanNotes}</p>
