@@ -106,17 +106,17 @@ export function FinanceStatementsPage() {
     try {
       const url = await resolveStatementUrl(stmt, false);
       if (!url) {
-        if (win) win.close();
+        if (win && !win.closed) win.close();
         alert('Unable to load PDF file from storage.');
         return;
       }
-      if (win) {
-        win.location.href = url;
+      if (win && !win.closed) {
+        win.location.replace(url);
       } else {
         window.open(url, '_blank', 'noopener,noreferrer');
       }
     } catch {
-      if (win) win.close();
+      if (win && !win.closed) win.close();
       alert('Unable to load PDF file from storage.');
     }
   };
