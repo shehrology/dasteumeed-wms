@@ -120,16 +120,20 @@ export function FinanceSummaryPage() {
   }, [allApprovedDonations, allApprovedAid]);
 
   const availableMonths = useMemo(() => {
+    if (filters.year === 'all') return [];
+    const yr = Number(filters.year);
     const months = new Set<number>();
     allApprovedDonations.forEach(d => {
-      if ((filters.year === 'all' || Number(d.year) === Number(filters.year)) && d.month) {
-        months.add(Number(d.month));
-      }
+      const dt = d.received_date ? new Date(d.received_date) : null;
+      const y = Number(d.year ?? (dt ? dt.getFullYear() : NaN));
+      const m = Number(d.month ?? (dt ? dt.getMonth() + 1 : NaN));
+      if (y === yr && !Number.isNaN(m) && m >= 1 && m <= 12) months.add(m);
     });
     allApprovedAid.forEach(a => {
-      if ((filters.year === 'all' || Number(a.year) === Number(filters.year)) && a.month) {
-        months.add(Number(a.month));
-      }
+      const dt = a.date ? new Date(a.date) : null;
+      const y = Number(a.year ?? (dt ? dt.getFullYear() : NaN));
+      const m = Number(a.month ?? (dt ? dt.getMonth() + 1 : NaN));
+      if (y === yr && !Number.isNaN(m) && m >= 1 && m <= 12) months.add(m);
     });
     return Array.from(months).sort((a, b) => a - b);
   }, [allApprovedDonations, allApprovedAid, filters.year]);
@@ -152,6 +156,10 @@ export function FinanceSummaryPage() {
 
   const donationTotal = filteredDonations.reduce((sum, d) => sum + Number(d.amount), 0);
   const aidTotal = filteredAid.reduce((sum, a) => sum + Number(a.amount), 0);
+  const isFilteredPeriod = filters.year !== 'all' || filters.month !== 'all';
+  const displayDonationTotal = isFilteredPeriod ? donationTotal : (summary?.total_donations ?? donationTotal);
+  const displayAidTotal = isFilteredPeriod ? aidTotal : (summary?.total_aid ?? aidTotal);
+  const periodLabel = filters.year === 'all' ? 'All Time' : filters.month === 'all' ? filters.year : `${MONTH_NAMES[Number(filters.month) - 1] || filters.month} ${filters.year}`;
 
   const handleExport = (type: 'pdf' | 'excel', dataType: 'donations' | 'aid') => {
     if (dataType === 'donations') {
@@ -202,15 +210,17 @@ export function FinanceSummaryPage() {
               value={filters.year}
               onChange={e => setFilters({ ...filters, year: e.target.value, month: 'all' })}
             />
-            <Select
-              label="Month"
-              options={[
-                { value: 'all', label: 'All Months' },
-                ...availableMonths.map(m => ({ value: m.toString(), label: MONTH_NAMES[m - 1] || String(m) }))
-              ]}
-              value={filters.month}
-              onChange={e => setFilters({ ...filters, month: e.target.value })}
-            />
+            {filters.year !== 'all' && (
+              <Select
+                label="Month"
+                options={[
+                  { value: 'all', label: 'All Months' },
+                  ...availableMonths.map(m => ({ value: m.toString(), label: MONTH_NAMES[m - 1] || String(m) }))
+                ]}
+                value={filters.month}
+                onChange={e => setFilters({ ...filters, month: e.target.value })}
+              />
+            )}
           </div>
         </CardContent>
       </Card>
@@ -218,15 +228,15 @@ export function FinanceSummaryPage() {
       <div className="grid gap-4 md:grid-cols-3">
         <Card className="p-6">
           <p className="text-sm text-gray-500">Total Donations</p>
-          <p className="text-2xl font-bold text-green-600">{formatCurrency(summary?.total_donations || 0)}</p>
+          <p className="text-2xl font-bold text-green-600">{formatCurrency(displayDonationTotal)}</p>
         </Card>
         <Card className="p-6">
           <p className="text-sm text-gray-500">Total Aid Distributed</p>
-          <p className="text-2xl font-bold text-red-600">{formatCurrency(summary?.total_aid || 0)}</p>
+          <p className="text-2xl font-bold text-red-600">{formatCurrency(displayAidTotal)}</p>
         </Card>
         <Card className="p-6">
           <p className="text-sm text-gray-500">Net Balance</p>
-          <p className="text-2xl font-bold text-purple-600">{formatCurrency((summary?.total_donations || 0) - (summary?.total_aid || 0))}</p>
+          <p className="text-2xl font-bold text-purple-600">{formatCurrency(displayDonationTotal - displayAidTotal)}</p>
         </Card>
       </div>
 
