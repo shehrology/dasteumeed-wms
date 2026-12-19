@@ -76,6 +76,26 @@ export function PresidentDashboard() {
       setDonationStats(donations);
       setAidStats(aid);
       setStatementStats(statements);
+      try {
+        const pendingStmtRes = await getStatements({
+          page: 1,
+          page_size: 1,
+          status: 'pending',
+          start_date: null,
+          end_date: null,
+          month: null,
+          year: null,
+        });
+        const exactCount =
+          typeof pendingStmtRes?.count === 'number'
+            ? pendingStmtRes.count
+            : Array.isArray(pendingStmtRes?.data)
+            ? pendingStmtRes.data.length
+            : 0;
+        setPendingStatementsExact(exactCount);
+      } catch {
+        setPendingStatementsExact(null);
+      }
       setFinancial(fin);
     } catch (error) {
       console.error('Failed to fetch dashboard stats:', error);
