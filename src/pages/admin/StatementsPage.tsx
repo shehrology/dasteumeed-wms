@@ -199,7 +199,7 @@ export function AdminStatementsPage() {
       cell: (s: Statement) => (
         <div className="flex items-center gap-1">
           <Link to={`/admin/statements/${s.id}`} state={{ from: `${location.pathname}${location.search}` }} onClick={() => recordOriginPath(location.pathname, location.search)} className="inline-flex items-center justify-center rounded-md text-sm font-medium border border-gray-300 bg-white px-3 py-1.5 text-gray-700 hover:bg-gray-50"><FileText className="h-4 w-4" /></Link>
-          <Link to={`/admin/statements/${s.id}/view`} state={{ from: `${location.pathname}${location.search}` }} onClick={() => recordOriginPath(location.pathname, location.search)} className="inline-flex items-center justify-center rounded-md text-sm font-medium border border-gray-300 bg-white px-3 py-1.5 text-gray-700 hover:bg-gray-50"><Eye className="h-4 w-4" /></Link>
+          <Link to={`/admin/statements/${s.id}/view`} state={{ from: `${location.pathname}${location.search}` }} onClick={() => recordOriginPath(location.pathname, location.search)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center rounded-md text-sm font-medium border border-gray-300 bg-white px-3 py-1.5 text-gray-700 hover:bg-gray-50"><Eye className="h-4 w-4" /></Link>
           {s.status !== 'approved' && (
             <Button variant="outline" size="sm" onClick={() => handleRequestCorrection(s.id)}>
               <Edit className="h-4 w-4" />

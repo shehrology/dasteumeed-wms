@@ -98,25 +98,26 @@ export function FinanceStatementsPage() {
   };
 
   const handleViewPdf = async (stmt: Statement) => {
-    setPreviewStatement(stmt);
-    setPreviewUrl(null);
-    setPreviewError(null);
     if (!stmt.file_url) {
-      setPreviewError('No uploaded PDF found for this statement.');
+      alert('No uploaded PDF found for this statement.');
       return;
     }
-    setPreviewLoading(true);
+    const win = window.open('', '_blank', 'noopener,noreferrer');
     try {
       const url = await resolveStatementUrl(stmt);
       if (!url) {
-        setPreviewError('Unable to load PDF file from storage.');
+        if (win) win.close();
+        alert('Unable to load PDF file from storage.');
+        return;
+      }
+      if (win) {
+        win.location.href = url;
       } else {
-        setPreviewUrl(url);
+        window.open(url, '_blank', 'noopener,noreferrer');
       }
     } catch {
-      setPreviewError('Unable to load PDF file from storage.');
-    } finally {
-      setPreviewLoading(false);
+      if (win) win.close();
+      alert('Unable to load PDF file from storage.');
     }
   };
 
@@ -280,50 +281,6 @@ export function FinanceStatementsPage() {
         </CardContent>
       </Card>
 
-      {previewStatement && (
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle className="text-lg">
-              Statement PDF Preview — {previewStatement.statement_number} ({formatMonth(previewStatement.period_start)})
-            </CardTitle>
-            <div className="flex items-center gap-2">
-              {previewUrl && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => { void handleDownloadPdf(previewStatement); }}
-                >
-                  <Download className="h-4 w-4 mr-1" /> Download PDF
-                </Button>
-              )}
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => { setPreviewStatement(null); setPreviewUrl(null); setPreviewError(null); }}
-              >
-                <X className="h-4 w-4 mr-1" /> Close
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent>
-            {previewLoading ? (
-              <div className="py-10 text-center text-gray-500">Loading PDF preview...</div>
-            ) : previewError ? (
-              <div className="py-8 text-center text-red-600 text-sm">{previewError}</div>
-            ) : previewUrl ? (
-              <iframe
-                src={previewUrl}
-                title={`PDF Preview - ${previewStatement.statement_number}`}
-                className="w-full h-[600px] border border-gray-200 rounded-lg"
-              />
-            ) : (
-              <div className="py-8 text-center text-gray-500 text-sm">No uploaded PDF available.</div>
-            )}
-          </CardContent>
-        </Card>
-      )}
     </div>
   );
 }
