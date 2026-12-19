@@ -39,6 +39,10 @@ interface NotificationItem {
   message?: string;
   description?: string;
   link?: string;
+  metadata?: Record<string, any> | null;
+  actor_id?: string | null;
+  sender_name?: string | null;
+  sender_role?: string | null;
   created_at?: string;
   is_read?: boolean;
 }
@@ -57,7 +61,7 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
     try {
       const { data, error } = await supabase
         .from('notifications')
-        .select('id,title,description,link,metadata,created_at,is_read')
+        .select('id,title,description,link,metadata,actor_id,created_at,is_read')
         .or(`recipient_id.eq.${user.id},user_id.eq.${user.id}`).order('created_at', { ascending: false }).limit(20)
         .order('created_at', { ascending: false })
         .limit(10);
@@ -73,6 +77,21 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
     loadNotifications();
   }, [loadNotifications]);
 
+  const formatNotifTimestamp = (iso?: string) => {
+  if (!iso) return 'Time unavailable';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  return d.toLocaleString(undefined, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+};
+const formatNotifSender = (n: any) => {
+  const name = n?.sender_name || n?.metadata?.sender_name || n?.metadata?.actor_name || '';
+  const roleRaw = n?.sender_role || n?.metadata?.sender_role || n?.metadata?.actor_role || '';
+  const role = roleRaw ? String(roleRaw).replace(/[_-]+/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase()) : '';
+  if (name && role) return `${name} (${role})`;
+  if (name) return name;
+  if (role) return role;
+  return 'System';
+};
   const unreadCount = notifications.filter(n => !n.is_read).length;
 
   const markAllRead = async () => {
