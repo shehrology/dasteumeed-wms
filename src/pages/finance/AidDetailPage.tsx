@@ -587,9 +587,9 @@ setMatchedBeneficiary(byId || foundBen);
             </div>
           )}
           <div className="flex flex-wrap gap-2">
-            <Button disabled={reviewLoading} onClick={() => void handlePresidentAction('approved')}>Approve Aid</Button>
-            <Button variant="outline" disabled={reviewLoading} onClick={() => setReviewMode('correction')}>Request Correction</Button>
-            <Button variant="outline" disabled={reviewLoading} onClick={() => setReviewMode('reject')}>Reject</Button>
+            <Button disabled={reviewLoading} className="bg-green-600 hover:bg-green-700 text-white border-green-600" onClick={() => void handlePresidentAction('approved')}>Approve Aid</Button>
+            <Button disabled={reviewLoading} className="bg-amber-500 hover:bg-amber-600 text-white border-amber-500" onClick={() => setReviewMode('correction')}>Request Correction</Button>
+            <Button disabled={reviewLoading} className="bg-red-600 hover:bg-red-700 text-white border-red-600" onClick={() => setReviewMode('reject')}>Reject</Button>
           </div>
         </div>
       )}

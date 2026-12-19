@@ -162,24 +162,22 @@ export function PresidentDonationDetailPage() {
               ) : (
                 <div className="flex flex-wrap items-center gap-3">
                   <Button
-                    className="bg-green-600 hover:bg-green-700 text-white"
+                    className="bg-green-600 hover:bg-green-700 text-white border-green-600"
                     loading={actionLoading}
                     onClick={() => handleAction('approved')}
                   >
                     <CheckCircle className="h-5 w-5 mr-2" /> Approve Donation
                   </Button>
                   <Button
-                    variant="danger"
                     loading={actionLoading}
                     onClick={() => setShowReasonBox('reject')}
-                  >
+                   className="bg-red-600 hover:bg-red-700 text-white border-red-600">
                     <XCircle className="h-5 w-5 mr-2" /> Reject
                   </Button>
                   <Button
-                    variant="outline"
                     loading={actionLoading}
                     onClick={() => setShowReasonBox('correction')}
-                  >
+                   className="bg-amber-500 hover:bg-amber-600 text-white border-amber-500">
                     <AlertCircle className="h-5 w-5 mr-2" /> Request Correction
                   </Button>
                 </div>
