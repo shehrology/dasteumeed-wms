@@ -2,7 +2,8 @@ import { OrgLogo } from '../../components/ui/OrgLogo';
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { getDonationStats, getWelfareAidStats, getFinancialSummary, getStatementStats } from '../../lib/supabase/queries';
+import { supabase } from '../../lib/supabase/client';
+import { getDonationStats, getWelfareAidStats, getFinancialSummary, getStatementStats , getStatements } from '../../lib/supabase/queries';
 import { Button } from '../../components/ui/Button';
 import { Badge, RoleBadge } from '../../components/ui/Badge';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
@@ -59,6 +60,7 @@ export function PresidentDashboard() {
   const [donationStats, setDonationStats] = useState<Awaited<ReturnType<typeof getDonationStats>> | null>(null);
   const [aidStats, setAidStats] = useState<Awaited<ReturnType<typeof getWelfareAidStats>> | null>(null);
   const [statementStats, setStatementStats] = useState<Awaited<ReturnType<typeof getStatementStats>> | null>(null);
+  const [pendingStatementsExact, setPendingStatementsExact] = useState<number | null>(null);
   const [financial, setFinancial] = useState<Awaited<ReturnType<typeof getFinancialSummary>> | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -127,7 +129,7 @@ export function PresidentDashboard() {
   const aidCount = aidStats?.total || 0;
   const pendingDonations = donationStats?.pending || 0;
   const pendingAid = aidStats?.pending || 0;
-  const pendingStatements = statementStats?.pending || 0;
+  const pendingStatements = pendingStatementsExact ?? (statementStats?.pending || 0);
   const totalPending = pendingDonations + pendingAid + pendingStatements;
   const rejectedDonations = 0;
   const rejectedAid = 0;
@@ -153,7 +155,8 @@ export function PresidentDashboard() {
 
       {/* Main Metric Cards */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <StatCard
+        <div className={totalPending > 0 ? 'rounded-xl bg-red-50 border border-red-300 text-red-950 president-bulb-pulse' : 'rounded-xl'}>
+  <StatCard
           title="Total Donations"
           value={formatCurrency(totalDonations)}
           subValue={`${donationCount} Donations`}
@@ -188,6 +191,7 @@ export function PresidentDashboard() {
           clickable
           onClick={() => navigate('/president/pending')}
         />
+</div>
       </div>
 
       {/* Financial Statistics & Graphs */}
