@@ -2,7 +2,7 @@ import { downloadPdfDirect } from '../../lib/utils/downloadPdf';
 import { formatStatementType, formatDateTime } from "../../lib/utils/helpers";;
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link, useLocation } from 'react-router-dom';
-import { resolveBackTarget } from '../../lib/navigation/smartBack';
+import { goSmartBack, resolveBackTarget } from '../../lib/navigation/smartBack';
 import { useAuth } from '../../contexts/AuthContext';
 import { getStatement, updateStatement } from '../../lib/supabase/queries';
 import { createSignedUrl } from '../../lib/supabase/client';
@@ -35,7 +35,7 @@ export function PresidentStatementDetailPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const backTarget = resolveBackTarget(location.pathname, (location.state as { from?: string } | null)?.from);
-  const handleSmartBack = () => navigate(backTarget);
+  const handleSmartBack = () => goSmartBack(navigate, location.pathname, (location.state as { from?: string } | null)?.from);
   const { user } = useAuth();
   const [statement, setStatement] = useState<Statement | null>(null);
   const [loading, setLoading] = useState(true);

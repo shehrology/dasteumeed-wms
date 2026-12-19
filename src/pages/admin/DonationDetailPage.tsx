@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { resolveBackTarget } from '../../lib/navigation/smartBack';
+import { goSmartBack, resolveBackTarget } from '../../lib/navigation/smartBack';
 import { useAuth } from '../../contexts/AuthContext';
 import { getDonation, updateDonation } from '../../lib/supabase/queries';
 import { Button } from '../../components/ui/Button';
@@ -16,7 +16,7 @@ export function AdminDonationDetailPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const backTarget = resolveBackTarget(location.pathname, (location.state as { from?: string } | null)?.from);
-  const handleSmartBack = () => navigate(backTarget);
+  const handleSmartBack = () => goSmartBack(navigate, location.pathname, (location.state as { from?: string } | null)?.from);
   const { user } = useAuth();
   const [donation, setDonation] = useState<Donation | null>(null);
   const [loading, setLoading] = useState(true);

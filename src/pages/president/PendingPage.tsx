@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { recordOriginPath } from '../../lib/navigation/smartBack';
 import { getDonations, getWelfareAid, getStatements, updateDonation, updateWelfareAid, updateStatement } from '../../lib/supabase/queries';
 import { supabase } from '../../lib/supabase/client';
 import { useAuth } from '../../contexts/AuthContext';

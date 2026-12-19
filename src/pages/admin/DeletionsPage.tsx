@@ -37,6 +37,7 @@ function getDetailRoute(entityType: string, id: string): string | null {
 
 export function AdminDeletionsPage() {
   const navigate = useNavigate();
+  React.useEffect(() => { recordOriginPath(window.location.pathname, window.location.search); }, []);
   const location = useLocation();
   const openDetail = (target: string) => {
     const origin = `${location.pathname}${location.search}`;

@@ -1,37 +1,26 @@
-const ROUTES = {
-  financeAid: "/finance/dashboard",
-  financeDonations: "/finance/donations",
-  financeStatements: "/finance/statements",
-  financePending: "/finance/pending",
+const STORAGE_KEY = "wms_last_list_path";
 
-  adminAid: "/admin/welfare-aid",
-  adminDonations: "/admin/donations",
-  adminStatements: "/admin/statements",
-  adminDeletions: "/admin/deletions",
-  adminPending: "/admin/pending-approvals",
-
-  presidentAid: "/president/welfare-aid",
-  presidentDonations: "/president/donations",
-  presidentStatements: "/president/statements",
-  presidentPending: "/president/pending",
-} as const;
-
-export function getDashboardFallback(pathname: string): string {
-  if (pathname.startsWith("/president")) return "/president";
-  if (pathname.startsWith("/finance")) return "/finance/dashboard";
-  if (pathname.startsWith("/admin")) return "/admin";
-  return "/";
+export function recordOriginPath(pathname: string, search = "", storageKey = STORAGE_KEY): void {
+  const full = `${pathname}${search}`;
+  if (!full.startsWith("/")) return;
+  try {
+    sessionStorage.setItem(storageKey, full);
+  } catch {
+    // ignore storage errors
+  }
 }
 
 export function resolveBackTarget(
   pathname: string,
   stateFrom?: unknown,
-  storageKey = "wms_last_list_path"
+  storageKey = STORAGE_KEY
 ): string {
+  // 1. Exact origin passed via navigate(..., { state: { from } })
   if (typeof stateFrom === "string" && stateFrom.startsWith("/") && stateFrom !== pathname) {
     return stateFrom;
   }
 
+  // 2. Last visited list/tab path stored in sessionStorage
   try {
     const saved = sessionStorage.getItem(storageKey);
     if (saved && saved.startsWith("/") && saved !== pathname) {
@@ -41,39 +30,52 @@ export function resolveBackTarget(
     // ignore storage errors
   }
 
+  // 3. Fallback to real list tabs (NEVER dashboard root if a tab exists)
   if (pathname.startsWith("/admin")) {
-    if (pathname.includes("/deletions")) return ROUTES.adminDeletions;
-    if (pathname.includes("/pending")) return ROUTES.adminPending;
-    if (pathname.includes("/donations")) return ROUTES.adminDonations;
-    if (pathname.includes("/welfare-aid") || pathname.includes("/aid")) return ROUTES.adminAid;
-    if (pathname.includes("/statements")) return ROUTES.adminStatements;
+    if (pathname.includes("/deletions")) return "/admin/deletions";
+    if (pathname.includes("/pending")) return "/admin/pending-approvals";
+    if (pathname.includes("/donations")) return "/admin/donations";
+    if (pathname.includes("/welfare-aid") || pathname.includes("/aid")) return "/admin/welfare-aid";
+    if (pathname.includes("/statements")) return "/admin/statements";
+    return "/admin";
   }
 
   if (pathname.startsWith("/finance")) {
-    if (pathname.includes("/pending")) return ROUTES.financePending;
-    if (pathname.includes("/donations")) return ROUTES.financeDonations;
-    if (pathname.includes("/dashboard/aid") || pathname.includes("/welfare-aid") || pathname.includes("/aid")) {
-      return ROUTES.financeAid;
-    }
-    if (pathname.includes("/statements")) return ROUTES.financeStatements;
+    if (pathname.includes("/pending")) return "/finance/pending";
+    if (pathname.includes("/donations")) return "/finance/donations";
+    if (pathname.includes("/welfare-aid") || pathname.includes("/aid")) return "/finance/aid";
+    if (pathname.includes("/statements")) return "/finance/statements";
+    return "/finance/dashboard";
   }
 
   if (pathname.startsWith("/president")) {
-    if (pathname.includes("/pending") || pathname.includes("/approvals")) return ROUTES.presidentPending;
-    if (pathname.includes("/donations")) return ROUTES.presidentDonations;
-    if (pathname.includes("/welfare-aid") || pathname.includes("/aid")) return ROUTES.presidentAid;
-    if (pathname.includes("/statements")) return ROUTES.presidentStatements;
+    if (pathname.includes("/pending") || pathname.includes("/approvals")) return "/president/pending";
+    if (pathname.includes("/donations")) return "/president/donations";
+    if (pathname.includes("/welfare-aid") || pathname.includes("/aid")) return "/president/welfare-aid";
+    if (pathname.includes("/statements")) return "/president/statements";
+    return "/president";
   }
 
-  return getDashboardFallback(pathname);
+  return "/";
 }
 
-export function recordOriginPath(pathname: string, search = "", storageKey = "wms_last_list_path"): void {
-  const full = `${pathname}${search}`;
-  if (!full.startsWith("/")) return;
+export function goSmartBack(
+  navigate: (to: any) => void,
+  pathname: string,
+  stateFrom?: unknown
+): void {
+  const target = resolveBackTarget(pathname, stateFrom);
+  // If we have a real browser history entry and no explicit state/storage target, go back 1 step
+  const hasExplicitState = typeof stateFrom === "string" && stateFrom.startsWith("/") && stateFrom !== pathname;
+  let hasSaved = false;
   try {
-    sessionStorage.setItem(storageKey, full);
-  } catch {
-    // ignore storage errors
+    const s = sessionStorage.getItem(STORAGE_KEY);
+    hasSaved = Boolean(s && s.startsWith("/") && s !== pathname);
+  } catch {}
+
+  if (!hasExplicitState && !hasSaved && window.history.length > 1) {
+    navigate(-1);
+    return;
   }
+  navigate(target);
 }
