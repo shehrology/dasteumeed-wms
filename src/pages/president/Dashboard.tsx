@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase/client';
-import { getDonationStats, getWelfareAidStats, getFinancialSummary, getStatementStats , getStatements } from '../../lib/supabase/queries';
+import { getDonationStats, getWelfareAidStats, getFinancialSummary, getStatementStats , getStatements , getDonations, getWelfareAid} from '../../lib/supabase/queries';
 import { Button } from '../../components/ui/Button';
 import { Badge, RoleBadge } from '../../components/ui/Badge';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
@@ -62,6 +62,7 @@ export function PresidentDashboard() {
   const [statementStats, setStatementStats] = useState<Awaited<ReturnType<typeof getStatementStats>> | null>(null);
   const [pendingStatementsExact, setPendingStatementsExact] = useState<number | null>(null);
   const [financial, setFinancial] = useState<Awaited<ReturnType<typeof getFinancialSummary>> | null>(null);
+  const [approvedTotals, setApprovedTotals] = useState<{ donations: number; aid: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -97,6 +98,7 @@ export function PresidentDashboard() {
         setPendingStatementsExact(null);
       }
       setFinancial(fin);
+        Promise.all([getDonations({ page: 1, page_size: 5000, status: 'approved', start_date: null, end_date: null, month: null, year: null }), getWelfareAid({ page: 1, page_size: 5000, status: 'approved', start_date: null, end_date: null, month: null, year: null })]).then(([d,a])=>{const dSum=Array.isArray(d?.data)?d.data.filter((x:any)=>x.status==='approved').reduce((t:number,x:any)=>t+Number(x.amount||0),0):0;const aSum=Array.isArray(a?.data)?a.data.filter((x:any)=>x.status==='approved').reduce((t:number,x:any)=>t+Number(x.amount||0),0):0;setApprovedTotals({donations:dSum,aid:aSum});}).catch(()=>{});
     } catch (error) {
       console.error('Failed to fetch dashboard stats:', error);
     } finally {
@@ -142,8 +144,8 @@ export function PresidentDashboard() {
     );
   }
 
-  const totalDonations = financial?.total_donations || 0;
-  const totalAid = financial?.total_aid || 0;
+  const totalDonations = approvedTotals ? approvedTotals.donations : (financial?.total_donations || 0);
+  const totalAid = approvedTotals ? approvedTotals.aid : (financial?.total_aid || 0);
   const balance = financial?.balance || 0;
   const donationCount = donationStats?.total || 0;
   const aidCount = aidStats?.total || 0;
