@@ -84,7 +84,7 @@ export function FinanceStatementsPage() {
       try {
         const { data: signedData, error } = await supabase.storage
           .from(bucket)
-          .createSignedUrl(rawUrl, 3600, { download: true });
+          .createSignedUrl(rawUrl, 3600, { download: `${stmt.statement_number || stmt.id}.pdf` });
         if (!error && signedData?.signedUrl) {
           return signedData.signedUrl;
         }

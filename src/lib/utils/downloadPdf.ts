@@ -1,5 +1,10 @@
-export async function downloadPdfDirect(url: string, filename = 'statement.pdf'): Promise<void> {
-  const cleanName = filename.toLowerCase().endsWith('.pdf') ? filename : `${filename}.pdf`;
+function sanitizeFilename(name: string, ext = '.pdf'): string {
+  const base = String(name || 'file').replace(/[\\/:*?"<>|]+/g, '_').trim();
+  return base.toLowerCase().endsWith(ext) ? base : `${base}${ext}`;
+}
+
+export async function downloadPdfDirect(url: string, filename = 'document.pdf'): Promise<void> {
+  const cleanName = sanitizeFilename(filename, '.pdf');
   try {
     const res = await fetch(url, { mode: 'cors' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
