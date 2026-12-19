@@ -890,6 +890,16 @@ export async function upsertBeneficiary(
 
 export async function linkMembersToAid(welfareAidId: string, memberIds: string[]): Promise<void> {
   const uniqueIds = Array.from(new Set(memberIds.filter(Boolean)));
+
+  const { error: delErr } = await supabase
+    .from('welfare_aid_members')
+    .delete()
+    .eq('welfare_aid_id', welfareAidId);
+
+  if (delErr) {
+    throw new Error(`Failed to clear linked delivery persons: ${delErr.message}`);
+  }
+
   if (uniqueIds.length === 0) return;
 
   const rows = uniqueIds.map(member_id => ({
@@ -899,10 +909,10 @@ export async function linkMembersToAid(welfareAidId: string, memberIds: string[]
 
   const { error } = await supabase
     .from('welfare_aid_members')
-    .upsert(rows, { onConflict: 'welfare_aid_id,member_id', ignoreDuplicates: true });
+    .insert(rows);
 
   if (error) {
-    console.warn('welfare_aid_members link warning:', error.message);
+    throw new Error(`Failed to link delivery persons: ${error.message}`);
   }
 }
 
