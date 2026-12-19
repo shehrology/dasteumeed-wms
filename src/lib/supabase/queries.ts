@@ -367,6 +367,7 @@ export async function createWelfareAid(aid: Omit<WelfareAid, 'id' | 'aid_number'
 }
 
 export async function updateWelfareAid(id: string, updates: Partial<WelfareAid>): Promise<WelfareAid> {
+  id = await resolveByIdOrRef(supabase, "welfare_aid", id, ["aid_number"]);
   const { data, error } = await supabase
     .from('welfare_aid')
     .update(updates)
