@@ -354,12 +354,16 @@ setMatchedBeneficiary(byId || foundBen);
               <p className="font-semibold text-gray-900">{aid.aid_number}</p>
             </div>
             <div>
-              <p className="text-sm text-gray-500">Reference Number</p>
-              <p className="font-semibold text-gray-900">{aid.reference_number || '-'}</p>
-            </div>
-            <div>
               <p className="text-sm text-gray-500">Date</p>
               <p className="font-semibold text-gray-900">{formatDate(aid.date)}</p>
+            </div>
+            <div>
+              <p className="text-sm text-gray-500">Category</p>
+              <p className="font-semibold text-gray-900">{categoryLabel}</p>
+            </div>
+            <div>
+              <p className="text-sm text-gray-500">Description</p>
+              <p className="font-semibold text-gray-900">{aid.description}</p>
             </div>
             <div>
               <p className="text-sm text-gray-500">Amount</p>
@@ -368,18 +372,6 @@ setMatchedBeneficiary(byId || foundBen);
             <div>
               <p className="text-sm text-gray-500">Payment Method</p>
               <p className="font-semibold text-gray-900">{formatPaymentMethod(aid.payment_method)}</p>
-            </div>
-            <div>
-              <p className="text-sm text-gray-500">Category</p>
-              <p className="font-semibold text-gray-900">{categoryLabel}</p>
-            </div>
-            <div>
-              <p className="text-sm text-gray-500">Current Status</p>
-              <p className="font-semibold text-gray-900 capitalize">{aid.status}</p>
-            </div>
-            <div className="sm:col-span-2 lg:col-span-3">
-              <p className="text-sm text-gray-500">Description</p>
-              <p className="font-semibold text-gray-900">{aid.description}</p>
             </div>
           </div>
 
