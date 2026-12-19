@@ -1,8 +1,20 @@
 const STORAGE_KEY = "wms_last_list_path";
 
+function isDashboardRoot(p: string): boolean {
+  return (
+    p === "/admin" ||
+    p === "/admin/dashboard" ||
+    p === "/finance" ||
+    p === "/finance/dashboard" ||
+    p === "/president" ||
+    p === "/president/dashboard"
+  );
+}
+
 export function recordOriginPath(pathname: string, search = "", storageKey = STORAGE_KEY): void {
   const full = `${pathname}${search}`;
   if (!full.startsWith("/")) return;
+  if (isDashboardRoot(pathname)) return;
   try {
     sessionStorage.setItem(storageKey, full);
   } catch {
@@ -15,22 +27,24 @@ export function resolveBackTarget(
   stateFrom?: unknown,
   storageKey = STORAGE_KEY
 ): string {
-  // 1. Exact origin passed via navigate(..., { state: { from } })
-  if (typeof stateFrom === "string" && stateFrom.startsWith("/") && stateFrom !== pathname) {
+  if (
+    typeof stateFrom === "string" &&
+    stateFrom.startsWith("/") &&
+    stateFrom !== pathname &&
+    !isDashboardRoot(stateFrom)
+  ) {
     return stateFrom;
   }
 
-  // 2. Last visited list/tab path stored in sessionStorage
   try {
     const saved = sessionStorage.getItem(storageKey);
-    if (saved && saved.startsWith("/") && saved !== pathname) {
+    if (saved && saved.startsWith("/") && saved !== pathname && !isDashboardRoot(saved)) {
       return saved;
     }
   } catch {
     // ignore storage errors
   }
 
-  // 3. Fallback to real list tabs (NEVER dashboard root if a tab exists)
   if (pathname.startsWith("/admin")) {
     if (pathname.includes("/deletions")) return "/admin/deletions";
     if (pathname.includes("/pending")) return "/admin/pending-approvals";
@@ -43,7 +57,9 @@ export function resolveBackTarget(
   if (pathname.startsWith("/finance")) {
     if (pathname.includes("/pending")) return "/finance/pending";
     if (pathname.includes("/donations")) return "/finance/donations";
-    if (pathname.includes("/welfare-aid") || pathname.includes("/aid")) return "/finance/aid";
+    if (pathname.includes("/dashboard/aid") || pathname.includes("/welfare-aid") || pathname.includes("/aid")) {
+      return "/finance/aid";
+    }
     if (pathname.includes("/statements")) return "/finance/statements";
     return "/finance/dashboard";
   }
@@ -51,7 +67,7 @@ export function resolveBackTarget(
   if (pathname.startsWith("/president")) {
     if (pathname.includes("/pending") || pathname.includes("/approvals")) return "/president/pending";
     if (pathname.includes("/donations")) return "/president/donations";
-    if (pathname.includes("/welfare-aid") || pathname.includes("/aid")) return "/president/welfare-aid";
+    if (pathname.includes("/welfare-aid") || pathname.includes("/aid")) return "/president/aid";
     if (pathname.includes("/statements")) return "/president/statements";
     return "/president";
   }
@@ -64,18 +80,5 @@ export function goSmartBack(
   pathname: string,
   stateFrom?: unknown
 ): void {
-  const target = resolveBackTarget(pathname, stateFrom);
-  // If we have a real browser history entry and no explicit state/storage target, go back 1 step
-  const hasExplicitState = typeof stateFrom === "string" && stateFrom.startsWith("/") && stateFrom !== pathname;
-  let hasSaved = false;
-  try {
-    const s = sessionStorage.getItem(STORAGE_KEY);
-    hasSaved = Boolean(s && s.startsWith("/") && s !== pathname);
-  } catch {}
-
-  if (!hasExplicitState && !hasSaved && window.history.length > 1) {
-    navigate(-1);
-    return;
-  }
-  navigate(target);
+  navigate(resolveBackTarget(pathname, stateFrom));
 }
