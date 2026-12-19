@@ -229,7 +229,7 @@ setMatchedBeneficiary(byId || foundBen);
                 `<tr><td>${formatDate(h.created_at)}</td><td>${h.action}</td><td>${h.actor_name} (${h.actor_role})</td><td>${h.reason || '-'}</td></tr>`
             )
             .join('')
-        : `<tr><td>${formatDate(aid.created_at)}</td><td>Submitted (${aid.status})</td><td>${submittedBy}</td><td>${aid.rejection_reason || '-'}</td></tr>`;
+        : `<tr><td>${formatDate(aid.created_at)}</td><td>Submitted (${isSoftDeleted ? 'deleted' : aid.status})</td><td>${submittedBy}</td><td>${aid.rejection_reason || '-'}</td></tr>`;
 
     const proofBlock = (label: string, url: string | null) =>
       url
@@ -274,7 +274,7 @@ setMatchedBeneficiary(byId || foundBen);
           <div style="display:flex;justify-content:space-between;align-items:center;">
             <div>
               <h1>Dast-e-Umeed Welfare � Complete Welfare Aid Record</h1>
-              <div class="sub">Aid ID: <strong>${aid.aid_number}</strong> | Status: <strong>${aid.status}</strong> | Reference: <strong>${aid.reference_number || 'N/A'}</strong></div>
+              <div class="sub">Aid ID: <strong>${aid.aid_number}</strong> | Status: <strong>${isSoftDeleted ? 'deleted' : aid.status}</strong> | Reference: <strong>${aid.reference_number || 'N/A'}</strong></div>
             </div>
             <button onclick="window.print()" style="padding:8px 14px;cursor:pointer;">Download / Print PDF</button>
           </div>
@@ -284,7 +284,7 @@ setMatchedBeneficiary(byId || foundBen);
             <div><div class="label">Amount</div><div class="val">${formatCurrency(aid.amount)}</div></div>
             <div><div class="label">Category</div><div class="val">${categoryText}</div></div>
             <div><div className="label">Payment Method</div><div class="val">${formatPaymentMethod(aid.payment_method)}</div></div>
-            <div><div class="label">Current Status</div><div class="val">${aid.status}</div></div>
+            <div><div class="label">Current Status</div><div class="val">${isSoftDeleted ? 'deleted' : aid.status}</div></div>
             <div style="grid-column:span 2;"><div class="label">Description</div><div class="val">${aid.description}</div></div>
           </div>
 
@@ -362,6 +362,8 @@ setMatchedBeneficiary(byId || foundBen);
   const isPresidentRole = currentRole === 'president' || window.location.pathname.startsWith('/president');
   const isAdminRole = currentRole === 'admin' || window.location.pathname.startsWith('/admin');
   const normalizedStatus = String(aid.status || '').toLowerCase().replace(/\s+/g, '_');
+  const isSoftDeleted = Boolean((aid as { deleted_at?: string | null } | null | undefined)?.deleted_at);
+  const displayStatus = isSoftDeleted ? 'deleted' : aid.status;
   const isPendingReview = normalizedStatus === 'pending_review' || normalizedStatus === 'pending';
   const canReviewAid = isPresidentRole && isPendingReview;
   return (
@@ -377,8 +379,14 @@ setMatchedBeneficiary(byId || foundBen);
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
+      {isSoftDeleted && (
+        <div className="mb-4 p-4 rounded-xl border-2 border-red-500 bg-red-50 text-red-900">
+          <div className="font-bold">Soft-Deleted Welfare Aid Record (Status: Deleted)</div>
+          <div className="text-sm mt-1">Reason: {(aid as { deletion_reason?: string | null; rejection_reason?: string | null } | null | undefined)?.deletion_reason || aid.rejection_reason || '-'}</div>
+        </div>
+      )}
           <CardTitle>Welfare Aid Details: {aid.aid_number}</CardTitle>
-          <Badge status={aid.status} />
+          <Badge status={displayStatus} className={isSoftDeleted ? '!bg-red-100 !text-red-800 !border-red-300' : undefined} />
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 bg-gray-50 p-4 rounded-lg border border-gray-200">

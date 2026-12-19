@@ -3,7 +3,7 @@ import { cn } from '../../lib/utils/helpers';
 import { getStatusBadgeClass, getStatusLabel } from '../../lib/utils/helpers';
 
 interface BadgeProps {
-  status?: 'pending' | 'approved' | 'rejected' | 'correction_requested';
+  status?: 'pending' | 'approved' | 'rejected' | 'correction_requested' | 'deleted';
   children?: React.ReactNode;
   className?: string;
 }
