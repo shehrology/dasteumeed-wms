@@ -132,13 +132,7 @@ export function FinanceStatementsPage() {
         alert('Unable to download PDF file.');
         return;
       }
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${stmt.statement_number || 'statement'}.pdf`;
-      a.target = '_blank';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
+      await forcePdfDownload(url, `${stmt.statement_number || 'statement'}.pdf`);
     } finally {
       setDownloadingId(null);
     }
