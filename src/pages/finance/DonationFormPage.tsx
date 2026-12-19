@@ -141,7 +141,13 @@ export function FinanceDonationFormPage() {
                 value={formData.amount}
                 onChange={e => setFormData({ ...formData, amount: e.target.value })}
               />
-              {/* Payment Method hidden; defaults to JazzCash */}
+              <Select
+              label="Payment Method"
+              required
+              options={[{ value: 'jazzcash', label: 'JazzCash' }]}
+              value={formData.payment_method}
+              onChange={e => setFormData({ ...formData, payment_method: e.target.value })}
+              />
               <Input
                 label="Reference Number (Transaction ID)"
                 required
