@@ -1,6 +1,7 @@
 import { formatMonth, formatStatementType } from '../../lib/utils/helpers';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import { recordOriginPath } from '../../lib/navigation/smartBack';
 import { getStatements } from '../../lib/supabase/queries';
 import { DataTable, Column } from '../../components/ui/DataTable';
 import { Button } from '../../components/ui/Button';
