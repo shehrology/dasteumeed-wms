@@ -84,12 +84,17 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
   return d.toLocaleString(undefined, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 };
 const formatNotifSender = (n: any) => {
-  const name = n?.sender_name || n?.metadata?.sender_name || n?.metadata?.actor_name || '';
-  const roleRaw = n?.sender_role || n?.metadata?.sender_role || n?.metadata?.actor_role || '';
-  const role = roleRaw ? String(roleRaw).replace(/[_-]+/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase()) : '';
-  if (name && role) return `${name} (${role})`;
+  const meta = n?.metadata || n?.meta || {};
+  const name = String(n?.sender_name || meta?.sender_name || meta?.actor_name || meta?.actorName || '').trim();
+  const roleRaw = String(n?.sender_role || meta?.sender_role || meta?.actor_role || meta?.actorRole || '').trim();
+  const role = roleRaw ? roleRaw.replace(/[_-]+/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase()) : '';
+  if (name && role && name.toLowerCase() !== role.toLowerCase()) return `${name} (${role})`;
   if (name) return name;
   if (role) return role;
+  const txt = `${n?.title || ''} ${n?.message || n?.description || ''}`.toLowerCase();
+  if (txt.includes('finance has submitted') || txt.includes('submitted by finance') || txt.includes('awaiting your review') || txt.includes('new donation') || txt.includes('new welfare')) return 'Finance';
+  if (txt.includes('correction requested') || txt.includes('approved') || txt.includes('rejected') || txt.includes('president')) return 'President';
+  if (txt.includes('admin')) return 'Admin';
   return 'System';
 };
   const unreadCount = notifications.filter(n => !n.is_read).length;
@@ -380,6 +385,10 @@ const formatNotifSender = (n: any) => {
                               }}
                               className={cn('px-4 py-3.5 transition flex flex-col gap-2', financeBlocked ? 'cursor-default bg-gray-50/70 opacity-75' : 'cursor-pointer hover:bg-emerald-50/40')}
                             >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="inline-flex items-center rounded-full bg-purple-100 px-2.5 py-0.5 text-[11px] font-semibold text-purple-800 border border-purple-200 truncate">{formatNotifSender(n)}</span>
+                                <span className="shrink-0 text-[11px] text-gray-500">{formatNotifTimestamp(n?.created_at)}</span>
+                              </div>
                               <div className="flex items-start justify-between gap-2">
                                 <div className="min-w-0">
                                   <p className="text-xs font-semibold text-gray-900 truncate">{n.title || 'Notification'}</p>
@@ -389,11 +398,7 @@ const formatNotifSender = (n: any) => {
                                   {t.isCorrection ? 'Correction' : t.isApproved ? 'Approved' : 'Review'}
                                 </span>
                               </div>
-                                <div className="flex items-center justify-between gap-2 text-[11px] text-gray-500">
-                                  <span className="truncate">From: <strong className="font-medium text-gray-700">{formatNotifSender(n)}</strong></span>
-                                  <span className="shrink-0">{formatNotifTimestamp(n?.created_at)}</span>
-                                </div>
-                              {isPresident && !t.isApproved && t.href && (
+{isPresident && !t.isApproved && t.href && (
                                 <div className="flex items-center gap-1.5 pt-0.5" onClick={(e) => e.stopPropagation()}>
                                   <button type="button" onClick={() => { setNotifOpen(false); navigate(`${t.href}?action=approve`); }} className="rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-emerald-700">Approve</button>
                                   <button type="button" onClick={() => { setNotifOpen(false); navigate(`${t.href}?action=correction`); }} className="rounded-md bg-amber-100 px-2.5 py-1 text-[11px] font-medium text-amber-900 hover:bg-amber-200">Correction</button>

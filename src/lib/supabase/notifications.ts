@@ -1,5 +1,17 @@
 ﻿import { supabase } from './client';
 
+async function resolveSenderMeta(actorId?: string | null) {
+  if (!actorId) return { sender_name: 'System', sender_role: 'system' };
+  try {
+    const { data } = await supabase.from('profiles').select('full_name,role').eq('id', actorId).maybeSingle();
+    const name = String((data as any)?.full_name || '').trim();
+    const role = String((data as any)?.role || '').trim();
+    return { sender_name: name || (role ? role.toUpperCase() : 'System'), sender_role: role || 'user' };
+  } catch {
+    return { sender_name: 'System', sender_role: 'system' };
+  }
+}
+
 export async function dispatchBatchedNotification(params: {
   recipientIds: string[];
   actorId?: string | null;
@@ -16,6 +28,7 @@ export async function dispatchBatchedNotification(params: {
   const windowMin = params.windowMinutes ?? 10;
   const sinceIso = new Date(Date.now() - windowMin * 60 * 1000).toISOString();
   const batchKey = `${params.eventType}:${params.entityType}:${params.actorId ?? 'sys'}`;
+  const senderMeta = await resolveSenderMeta(params.actorId);
 
   for (const recipientId of recipients) {
     const { data: existing } = await supabase
@@ -36,6 +49,13 @@ export async function dispatchBatchedNotification(params: {
           message: params.message,
           description: params.message,
           link: params.link,
+          metadata: {
+            actor_id: params.actorId ?? null,
+            sender_name: senderMeta.sender_name,
+            sender_role: senderMeta.sender_role,
+            actor_name: senderMeta.sender_name,
+            actor_role: senderMeta.sender_role,
+          },
         })
         .eq('id', existing[0].id);
     } else {
@@ -51,6 +71,13 @@ export async function dispatchBatchedNotification(params: {
         message: params.message,
         description: params.message,
         link: params.link,
+        metadata: {
+          actor_id: params.actorId ?? null,
+          sender_name: senderMeta.sender_name,
+          sender_role: senderMeta.sender_role,
+          actor_name: senderMeta.sender_name,
+          actor_role: senderMeta.sender_role,
+        },
         read: false,
         is_read: false,
       });
