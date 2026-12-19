@@ -18,6 +18,7 @@ export function FinanceDonationFormPage() {
   const [refError, setRefError] = useState('');
   const [initialLoading, setInitialLoading] = useState(isEdit);
   const [rejectionReason, setRejectionReason] = useState<string | null>(null);
+  const [existingDonation, setExistingDonation] = useState<Awaited<ReturnType<typeof getDonation>> | null>(null);
   const [formData, setFormData] = useState({
     received_date: new Date().toISOString().split('T')[0],
     amount: '',
@@ -35,6 +36,7 @@ export function FinanceDonationFormPage() {
         const existing = await getDonation(id!);
         if (!active || !existing) return;
         setRejectionReason(existing.rejection_reason ?? null);
+        setExistingDonation(existing);
         setFormData({
           received_date: existing.received_date ? existing.received_date.split('T')[0] : new Date().toISOString().split('T')[0],
           amount: String(existing.amount ?? ''),
@@ -121,6 +123,11 @@ export function FinanceDonationFormPage() {
             <p className="text-sm text-gray-500">Loading donation details...</p>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
+              {isEdit && (existingDonation?.donation_number || id) && (
+                <div className="rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-medium text-blue-900">
+                  Editing: {existingDonation?.donation_number || id}
+                </div>
+              )}
               {isEdit && rejectionReason && (
                 <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
                   <strong>Correction Note:</strong> {rejectionReason}

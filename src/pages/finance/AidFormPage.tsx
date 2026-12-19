@@ -392,6 +392,11 @@ export function FinanceAidFormPage() {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
+            {isEdit && (existingAid?.aid_number || id) && (
+              <div className="rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-medium text-blue-900">
+                Editing: {existingAid?.aid_number || id}
+              </div>
+            )}
             <Input
               label="Date"
               type="date"
