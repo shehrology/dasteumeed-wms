@@ -865,9 +865,9 @@ export async function upsertBeneficiary(
     .single();
 
   if (error) {
-    console.warn('Beneficiary insert fallback:', error.message);
-    return null;
-  }
+      console.error('Beneficiary insert failed:', error);
+      throw new Error(error.message || error.details || 'Failed to save beneficiary');
+    }
   return data as BeneficiaryRecord;
 }
 
