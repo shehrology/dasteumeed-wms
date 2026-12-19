@@ -122,21 +122,28 @@ export function PresidentStatementsPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => {
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
               const raw = String((st as any)?.file_url || (st as any)?.pdf_url || (st as any)?.url || '');
-              if (raw) {
-                const win = window.open('', '_blank', 'noopener,noreferrer');
-                if (raw.startsWith('http://') || raw.startsWith('https://')) {
-                  window.open(raw, '_blank', 'noopener,noreferrer');
-                } else {
-                  const bucket = (st as any)?.statement_type === 'official' ? STORAGE_BUCKETS.OFFICIAL_STATEMENTS : STORAGE_BUCKETS.PUBLIC_STATEMENTS;
-                  createSignedUrl(bucket, raw, 3600)
-                    .then((url: string) => { window.open(url, '_blank', 'noopener,noreferrer'); })
-                    .catch(() => { if (win) win.close(); alert('Unable to load PDF file.'); });
-                }
-              } else {
-                window.open(`/president/statements/${st.id}`, '_blank', 'noopener,noreferrer');
+              if (raw.startsWith('http://') || raw.startsWith('https://')) {
+                window.open(raw, '_blank', 'noopener,noreferrer');
+                return;
               }
+              if (raw) {
+                const bucket = (st as any)?.statement_type === 'official'
+                  ? STORAGE_BUCKETS.OFFICIAL_STATEMENTS
+                  : STORAGE_BUCKETS.PUBLIC_STATEMENTS;
+                createSignedUrl(bucket, raw, 3600)
+                  .then((url: string) => {
+                    window.open(url, '_blank', 'noopener,noreferrer');
+                  })
+                  .catch(() => {
+                    alert('Unable to load PDF file.');
+                  });
+                return;
+              }
+              window.open(`/president/statements/${st.id}`, '_blank', 'noopener,noreferrer');
             }}
           >
             View PDF
@@ -144,7 +151,11 @@ export function PresidentStatementsPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => void forcePdfDownload((st as any)?.file_url || (st as any)?.pdf_url || '', `${st.statement_number || st.id}.pdf`)}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              void forcePdfDownload((st as any)?.file_url || (st as any)?.pdf_url || '', `${st.statement_number || st.id}.pdf`);
+            }}
           >
             Download PDF
           </Button>
