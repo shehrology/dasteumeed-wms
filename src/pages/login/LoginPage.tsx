@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { Button } from '../../components/ui/Button';
@@ -36,88 +36,99 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="flex justify-center">
-          <div className="h-20 w-20 bg-white rounded-2xl flex items-center justify-center shadow-sm border border-gray-200 p-2">
-            <OrgLogo className="h-full w-full" />
+    <div className="min-h-dvh w-full overflow-x-hidden bg-gray-50 flex flex-col justify-center py-6 px-4 sm:py-8 sm:px-6 lg:py-10 lg:px-8">
+      <div className="w-full max-w-md mx-auto">
+        <div className="flex flex-col items-center text-center">
+          <div className="h-24 w-24 sm:h-28 sm:w-28 md:h-32 md:w-32 shrink-0 bg-white rounded-2xl flex items-center justify-center shadow-sm border border-gray-200 p-2.5 sm:p-3">
+            <OrgLogo className="h-full w-full object-contain select-none" />
           </div>
+          <h2 className="mt-4 sm:mt-5 text-2xl sm:text-3xl font-bold tracking-tight text-gray-900">
+            Dast-e-Umeed WMS
+          </h2>
+          <p className="mt-1 sm:mt-1.5 text-sm sm:text-base text-gray-600">
+            Welfare Management System
+          </p>
         </div>
-        <h2 className="mt-6 text-center text-3xl font-bold text-gray-900">Dast-e-Umeed WMS</h2>
-        <p className="mt-2 text-center text-sm text-gray-600">Welfare Management System</p>
-      </div>
 
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-white py-8 px-4 shadow-sm rounded-xl sm:px-10 border border-gray-100">
-          <form className="space-y-6" onSubmit={handleSubmit}>
-            {error && (
-              <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm" role="alert">
-                {error}
-              </div>
-            )}
-
-            <div>
-              <Input
-                label="Email Address"
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                placeholder="you@organization.org"
-                disabled={loading || authLoading}
-              />
-            </div>
-
-            <div>
-              <label htmlFor="password" className="label">
-                Password
-              </label>
-              <div className="relative mt-1">
-                <input
-                  id="password"
-                  name="password"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  required
-                  value={password}
-                  onChange={e => setPassword(e.target.value)}
-                  placeholder="Enter your password"
-                  disabled={loading || authLoading}
-                  className={cn('input pr-10', 'placeholder:text-gray-400')}
-                />
-                <button
-                  type="button"
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center"
-                  onClick={() => setShowPassword(!showPassword)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+        <div className="mt-5 sm:mt-7 w-full">
+          <div className="bg-white py-6 px-5 sm:py-8 sm:px-9 shadow-sm rounded-xl border border-gray-100">
+            <form className="space-y-4 sm:space-y-5" onSubmit={handleSubmit}>
+              {error && (
+                <div
+                  className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm break-words"
+                  role="alert"
                 >
-                  {showPassword ? (
-                    <EyeOff className="h-5 w-5 text-gray-400 hover:text-gray-600" />
-                  ) : (
-                    <Eye className="h-5 w-5 text-gray-400 hover:text-gray-600" />
-                  )}
-                </button>
-              </div>
-            </div>
-
-            <Button
-              type="submit"
-              className="w-full"
-              size="lg"
-              loading={loading || authLoading}
-              disabled={loading || authLoading}
-            >
-              {loading || authLoading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Signing in...
-                </>
-              ) : (
-                'Sign In'
+                  {error}
+                </div>
               )}
-            </Button>
-          </form>
+
+              <div>
+                <Input
+                  label="Email Address"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  placeholder="you@organization.org"
+                  disabled={loading || authLoading}
+                  className="min-h-[44px] text-base sm:text-sm"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="password" className="label">
+                  Password
+                </label>
+                <div className="relative mt-1">
+                  <input
+                    id="password"
+                    name="password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    required
+                    value={password}
+                    onChange={e => setPassword(e.target.value)}
+                    placeholder="Enter your password"
+                    disabled={loading || authLoading}
+                    className={cn(
+                      'input min-h-[44px] text-base sm:text-sm pr-11',
+                      'placeholder:text-gray-400'
+                    )}
+                  />
+                  <button
+                    type="button"
+                    className="absolute inset-y-0 right-0 w-11 flex items-center justify-center text-gray-400 hover:text-gray-600 focus:outline-none"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-5 w-5" />
+                    ) : (
+                      <Eye className="h-5 w-5" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <Button
+                type="submit"
+                className="w-full min-h-[44px]"
+                size="lg"
+                loading={loading || authLoading}
+                disabled={loading || authLoading}
+              >
+                {loading || authLoading ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Signing in...
+                  </>
+                ) : (
+                  'Sign In'
+                )}
+              </Button>
+            </form>
+          </div>
         </div>
       </div>
     </div>
