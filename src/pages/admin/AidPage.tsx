@@ -1,3 +1,5 @@
+import { useLocation } from 'react-router-dom';
+import { recordOriginPath } from '../../lib/navigation/smartBack';
 import { dispatchBatchedNotification, getUserIdsByRoles } from '../../lib/supabase/notifications';
 import { supabase } from '../../lib/supabase/client';
 import { Select } from '../../components/ui/Select';
@@ -212,7 +214,7 @@ export function AdminAidPage() {
     {
       header: 'Proofs',
       cell: (a: WelfareAid) => (
-        <Link to={`/admin/welfare-aid/${a.id}`} className="inline-flex items-center justify-center rounded-md text-sm font-medium border border-gray-300 bg-white px-3 py-1.5 text-gray-700 hover:bg-gray-50"><Image className="h-4 w-4" /></Link>
+        <Link to={`/admin/welfare-aid/${a.id}`} state={{ from: `${location.pathname}${location.search}` }} onClick={() => recordOriginPath(location.pathname, location.search)} className="inline-flex items-center justify-center rounded-md text-sm font-medium border border-gray-300 bg-white px-3 py-1.5 text-gray-700 hover:bg-gray-50"><Image className="h-4 w-4" /></Link>
       ),
       sortable: false
     },

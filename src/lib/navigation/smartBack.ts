@@ -10,7 +10,7 @@ export function resolveBackTarget(
   stateFrom?: unknown,
   storageKey = 'wms_last_list_path'
 ): string {
-  if (typeof stateFrom === 'string' && stateFrom.startsWith('/')) {
+  if (typeof stateFrom === 'string' && stateFrom.startsWith('/') && stateFrom !== pathname) {
     return stateFrom;
   }
 
@@ -24,7 +24,12 @@ export function resolveBackTarget(
   }
 
   if (pathname.includes('/deletions')) {
-    return pathname.startsWith('/admin') ? '/admin/deletions' : getDashboardFallback(pathname);
+    return '/admin/deletions';
+  }
+  if (pathname.includes('/pending')) {
+    if (pathname.startsWith('/president')) return '/president/approvals';
+    if (pathname.startsWith('/finance')) return '/finance/pending';
+    return '/admin/pending-approvals';
   }
   if (pathname.includes('/donations')) {
     if (pathname.startsWith('/president')) return '/president/donations';

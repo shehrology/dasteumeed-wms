@@ -38,6 +38,11 @@ function getDetailRoute(entityType: string, id: string): string | null {
 export function AdminDeletionsPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const openDetail = (target: string) => {
+    const origin = `${location.pathname}${location.search}`;
+    recordOriginPath(location.pathname, location.search);
+    navigate(target, { state: { from: origin } });
+  };
   const [rows, setRows] = useState<DeletionLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
