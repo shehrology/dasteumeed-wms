@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { getDonations, getWelfareAid, getStatements } from '../../lib/supabase/queries';
+import { supabase } from '../../lib/supabase/client';
 import { Button } from '../../components/ui/Button';
 import { Select } from '../../components/ui/Select';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
@@ -32,6 +33,20 @@ function openPrintReport(title: string, periodLabel: string, headers: string[], 
     : `<tr><td colspan="${headers.length}" style="text-align:center;color:#666;">No approved records for this period.</td></tr>`;
   win.document.write(`<!doctype html><html><head><title>${esc(title)}</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#111}h1{font-size:18px;margin:0 0 4px}p.meta{font-size:12px;color:#555;margin:0 0 16px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #ddd;padding:8px;text-align:left}th{background:#f5f5f5}.summary{margin-top:14px;font-weight:bold;font-size:13px}</style></head><body><h1>${esc(title)}</h1><p class="meta">Period: ${esc(periodLabel)}</p><table><thead><tr>${thHtml}</tr></thead><tbody>${trHtml}</tbody></table><p class="summary">${esc(footerSummary)}</p><script>window.onload=function(){window.print();};</script></body></html>`);
   win.document.close();
+}
+
+
+async function resolveStatementPdfUrl(st: Statement): Promise<string> {
+  const anySt = st as any;
+  const direct = anySt.file_url || anySt.pdf_url || anySt.url || "";
+  if (direct) return String(direct);
+  const storagePath = anySt.file_path || anySt.storage_path || anySt.pdf_path || "";
+  if (!storagePath) return "";
+  for (const bucket of ["statements", "public-statements", "official-statements", "documents"]) {
+    const { data, error } = await supabase.storage.from(bucket).createSignedUrl(String(storagePath), 60 * 10);
+    if (!error && data?.signedUrl) return data.signedUrl;
+  }
+  return "";
 }
 
 export function PresidentSummaryPage() {
@@ -146,8 +161,8 @@ export function PresidentSummaryPage() {
       <td>{typeLabel}</td>
       <td>{periodLabelRow}</td>
       <td className="whitespace-nowrap space-x-2">
-        <Button variant="outline" size="sm" onClick={() => { if (pdfUrl) window.open(String(pdfUrl), "_blank", "noopener,noreferrer"); else window.print(); }}>View PDF</Button>
-        <Button variant="outline" size="sm" onClick={() => { if (pdfUrl) { const a = document.createElement("a"); a.href = String(pdfUrl); a.download = `${st.statement_number || st.id}.pdf`; a.target = "_blank"; a.click(); } else window.print(); }}>Download PDF</Button>
+        <Button variant="outline" size="sm" onClick={async () => { const url = await resolveStatementPdfUrl(st); if (url) window.open(url, "_blank", "noopener,noreferrer"); else window.print(); }}>View PDF</Button>
+        <Button variant="outline" size="sm" onClick={async () => { const url = await resolveStatementPdfUrl(st); if (url) { const a = document.createElement("a"); a.href = url; a.download = `${st.statement_number || st.id}.pdf`; a.target = "_blank"; a.rel = "noopener noreferrer"; a.click(); } else window.print(); }}>Download PDF</Button>
       </td>
     </tr>
   );
