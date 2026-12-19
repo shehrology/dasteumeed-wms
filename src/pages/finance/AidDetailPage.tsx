@@ -41,10 +41,10 @@ const getBeneficiaryFatherName = (b: any, aid: any, parsed: any) => String(b?.fa
 
 const parseAidNoteDetails = (raw?: string | null) => {
   const text = String(raw || '').trim();
-  if (!text) return { beneficiary: null as null | { code?: string; name: string; area?: string }, deliveryPersons: [] as string[], notes: '' };
+  if (!text) return { beneficiary: null as null | { code?: string; name: string; area?: string }, members: [] as string[], notes: '' };
   const parts = text.split('|').map((p) => p.trim()).filter(Boolean);
   let beneficiary: null | { code?: string; name: string; area?: string } = null;
-  const deliveryPersons: string[] = [];
+  const members: string[] = [];
   const notes: string[] = [];
 
   for (const part of parts) {
@@ -61,13 +61,13 @@ const parseAidNoteDetails = (raw?: string | null) => {
     const delMatch = part.match(/^Delivery\s+Persons?\s*:\s*(.+)$/i);
     if (delMatch) {
       const names = delMatch[1].split(',').map((s) => s.trim()).filter(Boolean);
-      deliveryPersons.push(...names);
+      members.push(...names);
       continue;
     }
     notes.push(part);
   }
 
-  return { beneficiary, deliveryPersons, notes: notes.join(' | ') };
+  return { beneficiary, members, notes: notes.join(' | ') };
 };
 
 export function FinanceAidDetailPage() {
@@ -452,9 +452,9 @@ setMatchedBeneficiary(byId || foundBen);
                     );
                   })}
                 </ul>
-              ) : parsedNote.deliveryPersons.length > 0 ? (
+              ) : parsedNote.members.length > 0 ? (
                 <ul className="text-sm text-gray-700 space-y-1.5">
-                  {parsedNote.deliveryPersons.map((person: string, i: number) => (<li key={i} className="font-medium">{person}</li>))}
+                  {parsedNote.members.map((person: string, i: number) => (<li key={i} className="font-medium">{person}</li>))}
                 </ul>
               ) : (
                 <p className="text-sm text-gray-600">No delivery personnel assigned.</p>

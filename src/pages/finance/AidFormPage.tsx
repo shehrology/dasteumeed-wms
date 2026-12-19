@@ -122,8 +122,8 @@ export function FinanceAidFormPage() {
               setSelectedBeneficiaryId(rec.beneficiary_id);
               setBeneficiaryMode('existing');
             }
-            if (Array.isArray(rec.delivery_person_ids) && rec.delivery_person_ids.length > 0) {
-              setSelectedDeliveryIds(rec.delivery_person_ids);
+            if (Array.isArray(rec.member_ids) && rec.member_ids.length > 0) {
+              setSelectedDeliveryIds(rec.member_ids);
             } else {
               const noteDeliveryMatch = String(rec.note || '').match(/Delivery Persons:\s*([^|\n]+)/i);
               if (noteDeliveryMatch && typeof setSelectedDeliveryIds === 'function') {

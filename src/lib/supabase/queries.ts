@@ -882,11 +882,11 @@ export async function linkMembersToAid(welfareAidId: string, memberIds: string[]
   }));
 
   const { error } = await supabase
-    .from('welfare_aid_delivery_persons')
+    .from('welfare_aid_members')
     .upsert(rows, { onConflict: 'welfare_aid_id,member_id', ignoreDuplicates: true });
 
   if (error) {
-    console.warn('welfare_aid_delivery_persons link warning:', error.message);
+    console.warn('welfare_aid_members link warning:', error.message);
   }
 }
 
@@ -937,7 +937,7 @@ export async function deleteMember(id: string): Promise<void> {
 
 export async function getWelfareAidLinkedMembers(welfareAidId: string): Promise<MemberRecord[]> {
   const { data: links, error: linkErr } = await supabase
-    .from('welfare_aid_delivery_persons')
+    .from('welfare_aid_members')
     .select('member_id')
     .eq('welfare_aid_id', welfareAidId);
 
