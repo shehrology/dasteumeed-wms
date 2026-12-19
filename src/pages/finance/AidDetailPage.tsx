@@ -34,6 +34,11 @@ const formatRoleLabel = (role?: string | null) => {
   return clean.replace(/\b\w/g, (c) => c.toUpperCase());
 };
 
+const getMemberContact = (m: any) => String(m?.phone || m?.contact_number || m?.mobile || m?.mobile_number || '').trim();
+const getMemberFatherName = (m: any) => String(m?.father_name || m?.guardian_name || m?.parent_name || '').trim();
+const getBeneficiaryPhone = (b: any, aid: any, parsed: any) => String(b?.contact_number || b?.phone || b?.mobile || aid?.beneficiary_contact || aid?.beneficiary_phone || parsed?.beneficiary?.contact || '').trim();
+const getBeneficiaryFatherName = (b: any, aid: any, parsed: any) => String(b?.father_name || b?.guardian_name || aid?.beneficiary_father_name || parsed?.beneficiary?.fatherName || '').trim();
+
 const parseAidNoteDetails = (raw?: string | null) => {
   const text = String(raw || '').trim();
   if (!text) return { beneficiary: null as null | { code?: string; name: string; area?: string }, deliveryPersons: [] as string[], notes: '' };
@@ -379,30 +384,42 @@ export function FinanceAidDetailPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 space-y-1">
               <p className="text-sm font-semibold text-gray-800">Beneficiary Details</p>
-              {matchedBeneficiary ? (
-                <div className="text-sm text-gray-700 space-y-0.5">
-                  <p><span className="text-gray-500">Beneficiary ID:</span> <span className="font-medium">{matchedBeneficiary.beneficiary_code}</span></p>
-                  <p><span className="text-gray-500">Name:</span> <span className="font-medium">{matchedBeneficiary.name}</span></p>
-                  <p><span className="text-gray-500">Village/Area:</span> <span className="font-medium">{matchedBeneficiary.village_area}</span></p>
-                  {matchedBeneficiary.contact_number && (<p><span className="text-gray-500">Contact:</span> <span className="font-medium">{matchedBeneficiary.contact_number}</span></p>)}
-                </div>
-              ) : parsedNote.beneficiary ? (
-                <div className="text-sm text-gray-700 space-y-0.5">
-                  {parsedNote.beneficiary.code && <p><span className="text-gray-500">Beneficiary ID:</span> <span className="font-medium">{parsedNote.beneficiary.code}</span></p>}
-                  <p><span className="text-gray-500">Name:</span> <span className="font-medium">{parsedNote.beneficiary.name}</span></p>
-                  {parsedNote.beneficiary.area && <p><span className="text-gray-500">Village/Area:</span> <span className="font-medium">{parsedNote.beneficiary.area}</span></p>}
-                </div>
-              ) : (
-                <p className="text-sm text-gray-600">No beneficiary record linked.</p>
-              )}
+              {(() => {
+                const benAny = (matchedBeneficiary || (aid as any)?.beneficiary || null) as any;
+                const code = benAny?.beneficiary_code || (aid as any)?.beneficiary_code || parsedNote.beneficiary?.code || '';
+                const name = benAny?.name || (aid as any)?.beneficiary_name || parsedNote.beneficiary?.name || '';
+                const fatherName = getBeneficiaryFatherName(benAny, aid, parsedNote);
+                const area = benAny?.village_area || (aid as any)?.beneficiary_village || parsedNote.beneficiary?.area || '';
+                const contact = getBeneficiaryPhone(benAny, aid, parsedNote);
+                if (!code && !name && !area && !contact && !fatherName) {
+                  return <p className="text-sm text-gray-600">No beneficiary record linked.</p>;
+                }
+                return (
+                  <div className="text-sm text-gray-700 space-y-0.5">
+                    {code && <p><span className="text-gray-500">Beneficiary ID:</span> <span className="font-medium">{code}</span></p>}
+                    {name && <p><span className="text-gray-500">Name:</span> <span className="font-medium">{name}</span></p>}
+                    {fatherName && <p><span className="text-gray-500">Father Name:</span> <span className="font-medium">{fatherName}</span></p>}
+                    {area && <p><span className="text-gray-500">Village/Area:</span> <span className="font-medium">{area}</span></p>}
+                    {contact && <p><span className="text-gray-500">Mobile / Contact:</span> <span className="font-medium">{contact}</span></p>}
+                  </div>
+                );
+              })()}
             </div>
             <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 space-y-1">
               <p className="text-sm font-semibold text-gray-800">Delivery Person Details</p>
               {linkedMembers.length > 0 ? (
-                <ul className="text-sm text-gray-700 space-y-1.5">
-                  {linkedMembers.map(dp => (
-                    <li key={dp.id}><span className="font-medium">{dp.name}</span> <span className="text-gray-500">({dp.member_code})</span></li>
-                  ))}
+                <ul className="text-sm text-gray-700 space-y-2">
+                  {linkedMembers.map((dp: any) => {
+                    const phone = getMemberContact(dp);
+                    const fatherName = getMemberFatherName(dp);
+                    return (
+                      <li key={dp.id} className="space-y-0.5">
+                        <p><span className="font-medium">{dp.name}</span> {dp.member_code && <span className="text-gray-500">({dp.member_code})</span>}</p>
+                        {fatherName && <p className="text-xs text-gray-600"><span className="text-gray-500">Father Name:</span> {fatherName}</p>}
+                        {phone && <p className="text-xs text-gray-600"><span className="text-gray-500">Mobile:</span> {phone}</p>}
+                      </li>
+                    );
+                  })}
                 </ul>
               ) : parsedNote.deliveryPersons.length > 0 ? (
                 <ul className="text-sm text-gray-700 space-y-1.5">
@@ -503,7 +520,7 @@ export function FinanceAidDetailPage() {
           <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 text-sm text-gray-700 space-y-2">
             <p className="font-semibold text-gray-900">Submission Information & Approval History</p>
             <p><span className="text-gray-500">Submitted by:</span> {submittedByLabel} ({formatRoleLabel(aid.created_by_profile?.role || 'finance')}) on {formatDisplayDate(aid.created_at)}</p>
-            {aid.approved_at && <p><span className="text-gray-500">Reviewed / Approved by:</span> {aid.approved_by_profile?.full_name || formatRoleLabel(aid.approved_by_profile?.role || 'president')} on {formatDisplayDate(aid.approved_at)}</p>}
+            {aid.approved_at && <p><span className="text-gray-500">Reviewed / Approved by:</span> {aid.approved_by_profile?.full_name || 'President'} ({formatRoleLabel(aid.approved_by_profile?.role || 'president')}) on {formatDisplayDate(aid.approved_at)}</p>}
             {approvalHistory.length > 0 && (
               <div className="pt-2 border-t border-gray-200 space-y-1">
                 {approvalHistory.map(item => (
