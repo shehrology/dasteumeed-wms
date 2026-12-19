@@ -197,8 +197,8 @@ export function AdminUsersPage() {
             Registered Profiles
           </CardTitle>
         </CardHeader>
-        <CardContent className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200 text-sm">
+        <CardContent className="w-full max-w-full overflow-x-auto">
+          <table className="min-w-[640px] w-full divide-y divide-gray-200 text-sm">
             <thead>
               <tr className="text-left text-gray-500">
                 <th className="py-2 pr-4">Name / Email</th>

@@ -74,7 +74,7 @@ export function HomePage() {
           <p className="text-lg text-gray-600 mt-2">
             Serving Humanity with Hope since 2026
           </p>
-          <div className="mt-4 grid grid-cols-2 gap-4">
+          <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             <div className="p-4 bg-primary-100 rounded-xl text-center">
               <p className="text-2xl font-bold text-primary-800">{formatCurrency(summary?.total_donations || 0)}</p>
               <p className="text-sm text-gray-500">Total Donations</p>
@@ -231,7 +231,7 @@ export function HomePage() {
       {/* Social / Contact */}
       <div className="mt-8 pt-8 border-t border-gray-200">
         <h2 className="text-xl font-bold text-gray-900 mb-4">Contact Us</h2>
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
           <div>
             <p className="text-sm text-gray-500">Email</p>
             <p className="font-medium text-gray-900">info@dasteumeed.org</p>
