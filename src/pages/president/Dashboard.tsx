@@ -155,43 +155,6 @@ export function PresidentDashboard() {
 
       {/* Main Metric Cards */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <div data-pending-card className={totalPending > 0 ? "h-full rounded-xl president-pending-alert" : "h-full rounded-xl"}>
-  <StatCard
-          title="Total Donations"
-          value={formatCurrency(totalDonations)}
-          subValue={`${donationCount} Donations`}
-          icon={<DollarSign className="h-5 w-5" />}
-          iconColor="bg-green-100 text-green-600"
-          clickable
-          onClick={() => navigate('/president/donations')}
-        />
-        <StatCard
-          title="Total Aid Distributed"
-          value={formatCurrency(totalAid)}
-          subValue={`${aidCount} Aid Distributions`}
-          icon={<FileText className="h-5 w-5" />}
-          iconColor="bg-blue-100 text-blue-600"
-          clickable
-          onClick={() => navigate('/president/aid')}
-        />
-        <StatCard
-          title="Current Balance"
-          value={formatCurrency(balance)}
-          subValue={balance >= 0 ? 'Positive' : 'Negative'}
-          trend={balance >= 0 ? 'up' : 'down'}
-          icon={<Shield className="h-5 w-5" />}
-          iconColor="bg-purple-100 text-purple-600"
-        />
-        <StatCard
-          title="Pending Your Review"
-          value={formatNumber(totalPending)}
-          subValue={`Donations: ${pendingDonations} | Aid: ${pendingAid} | Statements: ${pendingStatements}`}
-          icon={<Clock className="h-5 w-5" />}
-          iconColor="bg-yellow-100 text-yellow-600"
-          clickable
-          onClick={() => navigate('/president/pending')}
-        />
-</div>
       </div>
 
       {/* Financial Statistics & Graphs */}
