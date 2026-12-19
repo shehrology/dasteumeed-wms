@@ -210,7 +210,7 @@ export function AdminDashboard() {
           <CardTitle className="text-lg">Quick Stats Summary</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-6 text-center">
+          <div className="grid gap-4 md:grid-cols-2 grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 text-center">
             <div className="p-4 bg-gray-50 rounded-lg">
               <div className="text-2xl font-bold text-gray-900">{formatNumber(donationCount)}</div>
               <div className="text-sm text-gray-500">Total Approved Donations</div>

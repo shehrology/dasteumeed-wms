@@ -120,7 +120,7 @@ export function AdminCategoriesPage() {
               value={newCategory.description}
               onChange={e => setNewCategory({ ...newCategory, description: e.target.value })}
             />
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <Select
                   label="Active"

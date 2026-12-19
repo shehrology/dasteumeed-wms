@@ -31,7 +31,7 @@ export function Tabs({ children, defaultValue, onValueChange, className }: {
 
   return (
     <TabsContext.Provider value={{ value, onValueChange: handleChange }}>
-      <div className={cn(className)}>{children}</div>
+      <div className={cn(className, 'max-w-full overflow-x-auto flex-nowrap sm:flex-wrap')}>{children}</div>
     </TabsContext.Provider>
   );
 }

@@ -113,7 +113,7 @@ export function HomePage() {
 
           <Card className="p-6">
             <h3 className="text-lg font-medium text-gray-700">Yearly Stats</h3>
-            <div className="grid grid-cols-4 gap-2 mt-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">
               {[2026, 2025, 2024, 2023].map(y => (
                 <Button
                   key={y}

@@ -32,8 +32,8 @@ export function DataTable<T extends { id: string | number }>({
   const safeColumns = Array.isArray(columns) ? columns : [];
   return (
     <div className="space-y-4">
-      <div className="table-container card">
-        <table className="table">
+      <div className="table-container card w-full max-w-full overflow-x-auto">
+        <table className="table min-w-[640px]">
           <thead>
             <tr>
               {safeColumns.map((col, idx) => (

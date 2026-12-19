@@ -100,3 +100,21 @@
 @media (prefers-reduced-motion: reduce) {
   [data-pending-alert="true"] { animation: none; }
 }
+
+/* RESPONSIVE-GUARD-START */
+html, body, #root {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.table-container {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.table-container .table {
+  min-width: 640px;
+}
+/* RESPONSIVE-GUARD-END */
