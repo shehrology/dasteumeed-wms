@@ -234,11 +234,17 @@ export function FinanceAidFormPage() {
         alert('Village/Area is required for a new beneficiary.');
         return;
       }
-      resolvedBeneficiary = await upsertBeneficiary({
-        name: nameVal,
-        village_area: villageVal,
-        contact_number: formData.beneficiary_contact.trim() || null,
-      });
+      try {
+        resolvedBeneficiary = await upsertBeneficiary({
+          name: nameVal,
+          village_area: villageVal,
+          contact_number: formData.beneficiary_contact.trim() || null,
+        });
+      } catch (benErr: any) {
+        console.error('upsertBeneficiary failed:', benErr);
+        alert(`Beneficiary save error: ${benErr?.message || benErr?.details || 'Unknown error'}`);
+        return;
+      }
       if (!resolvedBeneficiary?.id) {
         alert('Beneficiary ID is missing after saving beneficiary. Please check beneficiaries permissions.');
         return;
