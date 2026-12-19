@@ -95,6 +95,7 @@ export interface WelfareAid {
   additional_proof_url?: string | null;
   deleted_at?: string | null;
   deleted_by?: string | null;
+  beneficiary_id?: string | null;
 }
 
 export interface Statement {

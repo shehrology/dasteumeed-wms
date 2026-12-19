@@ -305,7 +305,8 @@ export async function getWelfareAid(
       *,
       category:expense_categories(*),
       created_by_profile:profiles!welfare_aid_created_by_fkey(*),
-      approved_by_profile:profiles!welfare_aid_approved_by_fkey(*)
+      approved_by_profile:profiles!welfare_aid_approved_by_fkey(*),
+      beneficiary:beneficiaries(*)
     `, { count: 'exact' })
     .order('date', { ascending: false })
     .order('created_at', { ascending: false });

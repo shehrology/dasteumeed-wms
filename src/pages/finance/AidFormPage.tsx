@@ -316,6 +316,7 @@ export function FinanceAidFormPage() {
           receipt_url: receiptPath,
           distribution_photo_url: photoPath,
           additional_proof_url: additionalProofPath,
+          beneficiary_id: resolvedBeneficiary?.id ?? null,
           status: 'pending',
           rejection_reason: null,
         } as never);
@@ -336,6 +337,7 @@ export function FinanceAidFormPage() {
         receipt_url: receiptPath,
         distribution_photo_url: photoPath,
         additional_proof_url: additionalProofPath,
+        beneficiary_id: resolvedBeneficiary?.id ?? null,
         status: 'pending',
         created_by: user.id,
         approved_by: null,

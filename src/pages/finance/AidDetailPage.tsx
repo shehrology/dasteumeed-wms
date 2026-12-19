@@ -132,7 +132,8 @@ export function FinanceAidDetailPage() {
             noteLower.includes(`[${b.beneficiary_code.toLowerCase()}]`) ||
             noteLower.includes(b.name.trim().toLowerCase())
         ) || null;
-        setMatchedBeneficiary(foundBen);
+        const byId = (data as any)?.beneficiary || (matchedBeneficiary && (data as any)?.beneficiary_id === matchedBeneficiary.id ? matchedBeneficiary : null);
+setMatchedBeneficiary(byId || foundBen);
 
         if (data.receipt_url) {
           const url = await createSignedUrl(STORAGE_BUCKETS.AID_RECEIPTS, data.receipt_url);
