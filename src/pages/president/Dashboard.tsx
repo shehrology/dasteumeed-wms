@@ -153,8 +153,60 @@ export function PresidentDashboard() {
         </div>
       </div>
 
-      {/* Main Metric Cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            {/* Main Metric Cards */}
+      <div className="grid gap-4 md:grid-cols-3">
+        <StatCard
+          title="Total Donations"
+          value={formatCurrency(donationStats?.total || 0)}
+          subValue={`${formatNumber(donationCount)} Donations`}
+          icon={<DollarSign className="h-5 w-5" />}
+          iconColor="bg-green-100 text-green-600"
+          clickable
+          onClick={() => navigate('/president/donations')}
+        />
+        <StatCard
+          title="Total Aid Distributed"
+          value={formatCurrency(aidStats?.total || 0)}
+          subValue={`${formatNumber(aidCount)} Aid Distributions`}
+          icon={<FileText className="h-5 w-5" />}
+          iconColor="bg-blue-100 text-blue-600"
+          clickable
+          onClick={() => navigate('/president/aid')}
+        />
+        <StatCard
+          title="Current Balance"
+          value={formatCurrency(financial?.balance ?? ((donationStats?.total || 0) - (aidStats?.total || 0)))}
+          subValue={(financial?.balance ?? ((donationStats?.total || 0) - (aidStats?.total || 0))) >= 0 ? 'Positive' : 'Negative'}
+          icon={<Shield className="h-5 w-5" />}
+          iconColor="bg-purple-100 text-purple-600"
+          trend={(financial?.balance ?? ((donationStats?.total || 0) - (aidStats?.total || 0))) >= 0 ? "up" : "down"}
+        />
+      </div>
+
+      {/* Pending Your Review (Isolated light-red + slow bulb fade) */}
+      <div
+        data-pending-alert={totalPending > 0 ? "true" : "false"}
+        onClick={() => navigate('/president/pending')}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigate('/president/pending'); }}
+        className={`cursor-pointer rounded-xl border p-5 transition-colors flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 ${totalPending > 0 ? 'bg-red-50 border-red-300 text-red-950' : 'bg-white border-gray-200 text-gray-900'}`}
+      >
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-yellow-100 text-yellow-700">
+              <Clock className="h-4 w-4" />
+            </span>
+            <h2 className="text-base font-semibold">Pending Your Review</h2>
+          </div>
+          <p className="text-sm text-gray-700">
+            {`Donations: ${pendingDonations} | Aid: ${pendingAid} | Statements: ${pendingStatements}`}
+          </p>
+        </div>
+        <div className="flex items-center gap-4">
+          <div className="text-3xl font-bold">{formatNumber(totalPending)}</div>
+          <span className="text-xs font-medium underline">Review Now</span>
+        </div>
       </div>
 
       {/* Financial Statistics & Graphs */}
