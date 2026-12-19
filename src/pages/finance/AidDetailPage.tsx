@@ -8,7 +8,7 @@ import {
   BeneficiaryRecord,
   MemberRecord,
 } from '../../lib/supabase/queries';
-import { createSignedUrl, STORAGE_BUCKETS } from '../../lib/supabase/client';
+import { createSignedUrl, STORAGE_BUCKETS, supabase } from '../../lib/supabase/client';
 import { Button } from '../../components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
@@ -71,6 +71,37 @@ const parseAidNoteDetails = (raw?: string | null) => {
 };
 
 export function FinanceAidDetailPage() {
+  const { user: presUser, profile: presProfile } = useAuth() as any;
+  const isPresident = (presProfile?.role || presUser?.role) === 'president';
+  const [reviewLoading, setReviewLoading] = useState(false);
+  const [reviewReason, setReviewReason] = useState('');
+  const [reviewMode, setReviewMode] = useState<'reject' | 'correction' | null>(null);
+  const handlePresidentAction = async (nextStatus: 'approved' | 'rejected' | 'correction_requested') => {
+    const targetId = (aid as any)?.id || id;
+    if (!targetId) return;
+    if ((nextStatus === 'rejected' || nextStatus === 'correction_requested') && !reviewReason.trim()) {
+      alert('Please enter a reason before rejecting or requesting correction.');
+      return;
+    }
+    setReviewLoading(true);
+    try {
+      const payload: Record<string, unknown> = {
+        status: nextStatus,
+        rejection_reason: nextStatus === 'approved' ? null : reviewReason.trim(),
+      };
+      if (nextStatus === 'approved') {
+        payload.approved_by = presUser?.id ?? null;
+        payload.approved_at = new Date().toISOString();
+      }
+      const { error } = await supabase.from('welfare_aid').update(payload).eq('id', targetId);
+      if (error) throw error;
+      window.location.reload();
+    } catch (err: any) {
+      alert(err?.message || 'Failed to update welfare aid status.');
+    } finally {
+      setReviewLoading(false);
+    }
+  };
   const authCtx = useAuth() as { user?: any; profile?: any };
   const user = authCtx.user;
   const profile = authCtx.profile;
@@ -534,6 +565,34 @@ setMatchedBeneficiary(byId || foundBen);
           </div>
         </CardContent>
       </Card>
+    
+      {isPresident && ['pending', 'pending_review', 'correction_requested'].includes(String((aid as any)?.status || '').toLowerCase()) && (
+        <div className="rounded-lg border border-gray-200 bg-white p-4 space-y-3">
+          <div className="text-sm font-semibold text-gray-900">President Review Actions</div>
+          {reviewMode && (
+            <div className="space-y-2">
+              <textarea
+                rows={3}
+                className="input w-full"
+                placeholder={reviewMode === 'reject' ? 'Enter reason for rejection...' : 'Enter correction instructions for Finance...' }
+                value={reviewReason}
+                onChange={(e) => setReviewReason(e.target.value)}
+              />
+              <div className="flex gap-2">
+                <Button disabled={reviewLoading} onClick={() => void handlePresidentAction(reviewMode === 'reject' ? 'rejected' : 'correction_requested')}>
+                  {reviewMode === 'reject' ? 'Confirm Rejection' : 'Confirm Correction Request'}
+                </Button>
+                <Button variant="outline" onClick={() => { setReviewMode(null); setReviewReason(''); }}>Cancel</Button>
+              </div>
+            </div>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button disabled={reviewLoading} onClick={() => void handlePresidentAction('approved')}>Approve Aid</Button>
+            <Button variant="outline" disabled={reviewLoading} onClick={() => setReviewMode('correction')}>Request Correction</Button>
+            <Button variant="outline" disabled={reviewLoading} onClick={() => setReviewMode('reject')}>Reject</Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
