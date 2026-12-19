@@ -115,12 +115,31 @@ export function PresidentStatementsPage() {
     },
     {
       header: 'Actions',
-      cell: (s: Statement) => (
-        <Link to={`/president/statements/${s.id}`} className="inline-flex items-center justify-center rounded-md text-sm font-medium border border-gray-300 bg-white px-3 py-1.5 text-gray-700 hover:bg-gray-50">
-          {s.status === 'pending' ? 'Review' : 'View'}
-        </Link>
+      cell: (st) => (
+        <div className="flex items-center gap-2 whitespace-nowrap">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              const direct = (st as any)?.file_url || (st as any)?.pdf_url || (st as any)?.url;
+              if (direct) {
+                window.open(String(direct), '_blank', 'noopener,noreferrer');
+              } else {
+                window.open(`/president/statements/${st.id}`, '_blank', 'noopener,noreferrer');
+              }
+            }}
+          >
+            View PDF
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void forcePdfDownload((st as any)?.file_url || (st as any)?.pdf_url || '', `${st.statement_number || st.id}.pdf`)}
+          >
+            Download PDF
+          </Button>
+        </div>
       ),
-      sortable: false
     },
   ], []);
 
