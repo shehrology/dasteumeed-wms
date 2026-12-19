@@ -250,19 +250,10 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
         )}
         aria-label="Main navigation"
       >
-        <div className="flex items-center gap-2.5 px-4 py-3 border-b border-gray-200/80 bg-white">
-          <OrgLogo className="h-9 w-9 rounded-md" />
-          <div className="min-w-0">
-            <div className="text-sm font-semibold text-gray-900 truncate">Dast-e-Umeed</div>
-            <div className="text-[11px] text-gray-500 truncate">{title}</div>
-          </div>
-        </div>
-        <div className="flex flex-col h-full">
+<div className="flex flex-col h-full">
           <div className="flex items-center justify-between h-16 px-4 border-b border-gray-200">
             <Link to={`${roleBasePath}/dashboard`} className="flex items-center gap-2">
-              <div className="h-8 w-8 bg-primary-600 rounded-lg flex items-center justify-center">
-                <Shield className="h-5 w-5 text-white" />
-              </div>
+              <OrgLogo className="h-8 w-8 rounded-lg" />
               <span className="font-semibold text-gray-900">Dast-e-Umeed</span>
             </Link>
             <button
