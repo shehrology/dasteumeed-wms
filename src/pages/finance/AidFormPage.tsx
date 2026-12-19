@@ -41,6 +41,8 @@ export function FinanceAidFormPage() {
   const [categoriesLoading, setCategoriesLoading] = useState(true);
 
   const [beneficiaries, setBeneficiaries] = useState<BeneficiaryRecord[]>([]);
+  const allBeneficiariesRef = React.useRef<BeneficiaryRecord[]>([]);
+  const [approvedAidBeneficiaryIds, setApprovedAidBeneficiaryIds] = useState<Set<string>>(new Set());
   const [members, setmembers] = useState<MemberRecord[]>([]);
   const [allAidRecords, setAllAidRecords] = useState<WelfareAid[]>([]);
   const [beneficiaryMode, setBeneficiaryMode] = useState<'existing' | 'new'>('existing');
@@ -81,11 +83,16 @@ export function FinanceAidFormPage() {
           getMembers(),
           getWelfareAid({ page: 1, page_size: 2000, start_date: null, end_date: null, month: null, year: null }),
         ]);
+        const aidList = Array.isArray((aidRes as any)?.data) ? (aidRes as any).data : (Array.isArray(aidRes) ? aidRes : []);
+        const approvedSet = new Set<string>(aidList.filter((r: any) => String(r?.status || '').toLowerCase() === 'approved').map((r: any) => String(r?.beneficiary_id ?? '')).filter(Boolean));
+        setApprovedAidBeneficiaryIds(approvedSet);
         setCategories(cats);
         if (cats.length > 0) {
           setFormData(prev => (prev.category_id ? prev : { ...prev, category_id: cats[0].id }));
         }
-        setBeneficiaries(bens);
+        allBeneficiariesRef.current = Array.isArray(bens) ? bens : [];
+        const approvedBenList = Array.isArray(bens) ? bens.filter((b: any) => approvedSet.has(String(b?.id ?? '')) || approvedSet.has(String(b?.beneficiary_id ?? ''))) : [];
+        setBeneficiaries(approvedBenList);
         setmembers(dps);
         setAllAidRecords(aidRes.data || []);
         const nextCode = await getNextBeneficiaryCode(new Date());
@@ -120,6 +127,7 @@ export function FinanceAidFormPage() {
             }));
             if (rec.beneficiary_id) {
               setSelectedBeneficiaryId(rec.beneficiary_id);
+              setBeneficiaries(prev => prev.some((b: any) => b.id === rec.beneficiary_id) ? prev : allBeneficiariesRef.current.filter((b: any) => b.id === rec.beneficiary_id));
               setBeneficiaryMode('existing');
             }
             if (Array.isArray(rec.member_ids) && rec.member_ids.length > 0) {
@@ -144,9 +152,10 @@ export function FinanceAidFormPage() {
   }, [id]);
 
   const filteredBeneficiaries = useMemo(() => {
+    const base = approvedAidBeneficiaryIds.size > 0 || id ? beneficiaries.filter((b: any) => approvedAidBeneficiaryIds.has(String(b?.id ?? '')) || approvedAidBeneficiaryIds.has(String(b?.beneficiary_id ?? '')) || b?.id === selectedBeneficiaryId) : [];
     const q = beneficiarySearch.trim().toLowerCase();
-    if (!q) return beneficiaries;
-    return beneficiaries.filter(
+    if (!q) return base;
+    return base.filter(
       b =>
         b.beneficiary_code.toLowerCase().includes(q) ||
         b.name.toLowerCase().includes(q) ||
