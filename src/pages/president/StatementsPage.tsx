@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Ca
 import { Statement } from '../../types';
 import { formatNumber, cn } from '../../lib/utils/helpers';
 import { Search, ChevronLeft, ChevronRight } from 'lucide-react';
+import { STORAGE_BUCKETS, createSignedUrl } from '../../lib/supabase/client';
 
 async function triggerDirectDownload(url: string, filename: string) {
   const res = await fetch(url);
@@ -122,9 +123,18 @@ export function PresidentStatementsPage() {
             variant="outline"
             size="sm"
             onClick={() => {
-              const direct = (st as any)?.file_url || (st as any)?.pdf_url || (st as any)?.url;
-              if (direct) {
-                window.open(String(direct), '_blank', 'noopener,noreferrer');
+              const raw = String((st as any)?.file_url || (st as any)?.pdf_url || (st as any)?.url || '');
+              if (raw) {
+                const win = window.open('', '_blank', 'noopener,noreferrer');
+                if (raw.startsWith('http://') || raw.startsWith('https://')) {
+                  if (win) win.location.href = raw;
+                  else window.open(raw, '_blank', 'noopener,noreferrer');
+                } else {
+                  const bucket = (st as any)?.statement_type === 'official' ? STORAGE_BUCKETS.OFFICIAL_STATEMENTS : STORAGE_BUCKETS.PUBLIC_STATEMENTS;
+                  createSignedUrl(bucket, raw, 3600)
+                    .then((url: string) => { if (win) win.location.href = url; else window.open(url, '_blank', 'noopener,noreferrer'); })
+                    .catch(() => { if (win) win.close(); alert('Unable to load PDF file.'); });
+                }
               } else {
                 window.open(`/president/statements/${st.id}`, '_blank', 'noopener,noreferrer');
               }

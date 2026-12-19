@@ -71,7 +71,7 @@ export function FinanceStatementsPage() {
     void fetchData();
   }, [page, pageSize]);
 
-  const resolveStatementUrl = async (stmt: Statement): Promise<string | null> => {
+  const resolveStatementUrl = async (stmt: Statement, forDownload = false): Promise<string | null> => {
     const rawUrl = stmt.file_url;
     if (!rawUrl) return null;
     if (rawUrl.startsWith('http://') || rawUrl.startsWith('https://')) {
@@ -104,7 +104,7 @@ export function FinanceStatementsPage() {
     }
     const win = window.open('', '_blank', 'noopener,noreferrer');
     try {
-      const url = await resolveStatementUrl(stmt);
+      const url = await resolveStatementUrl(stmt, false);
       if (!url) {
         if (win) win.close();
         alert('Unable to load PDF file from storage.');
@@ -128,7 +128,7 @@ export function FinanceStatementsPage() {
     }
     setDownloadingId(stmt.id);
     try {
-      const url = await resolveStatementUrl(stmt);
+      const url = await resolveStatementUrl(stmt, true);
       if (!url) {
         alert('Unable to download PDF file.');
         return;
