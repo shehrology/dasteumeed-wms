@@ -155,7 +155,7 @@ export function PresidentDashboard() {
 
       {/* Main Metric Cards */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <div className={totalPending > 0 ? 'rounded-xl bg-red-50 border border-red-300 text-red-950 president-bulb-pulse' : 'rounded-xl'}>
+        <div data-pending-card className={totalPending > 0 ? "h-full rounded-xl president-pending-alert" : "h-full rounded-xl"}>
   <StatCard
           title="Total Donations"
           value={formatCurrency(totalDonations)}

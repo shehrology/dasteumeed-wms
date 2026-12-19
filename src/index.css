@@ -80,9 +80,24 @@
   0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.22); }
   50% { opacity: 0.58; box-shadow: 0 0 18px 2px rgba(239, 68, 68, 0.16); }
 }
-.president-bulb-pulse {
-  animation: presidentBulbPulse 3.2s ease-in-out infinite;
+
+@media (prefers-reduced-motion: reduce) {
+  
+}
+
+@keyframes presidentBulbFade {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.20); }
+  50% { opacity: 0.62; box-shadow: 0 0 16px 2px rgba(239, 68, 68, 0.14); }
+}
+.president-pending-alert {
+  background-color: #fef2f2 !important;
+  border-color: #fca5a5 !important;
+  animation: presidentBulbFade 3.2s ease-in-out infinite;
+}
+.president-pending-alert > div {
+  background-color: #fef2f2 !important;
+  border-color: #fca5a5 !important;
 }
 @media (prefers-reduced-motion: reduce) {
-  .president-bulb-pulse { animation: none; }
+  .president-pending-alert { animation: none; }
 }
