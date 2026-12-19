@@ -145,9 +145,9 @@ export function AdminStatementDetailPage() {
         <div className="mt-6 rounded-xl border border-gray-200 bg-white p-4 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-base font-semibold text-gray-900">Statement PDF</h3>
-            <a href={pdfUrl} target="_blank" rel="noreferrer" className="text-sm font-medium text-blue-600 underline">
+            <div className="flex items-center gap-3"><a href={pdfUrl} target="_blank" rel="noreferrer" className="text-sm font-medium text-blue-600 underline">
               Open PDF in new tab
-            </a>
+            </a><button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (!pdfUrl) { alert('No uploaded PDF available.'); return; } void forcePdfDownload(pdfUrl, `${statement?.statement_number || statement?.id || 'statement'}.pdf`); }} className="inline-flex items-center justify-center rounded-md text-sm font-medium border border-gray-300 bg-white px-3 py-1.5 text-gray-700 hover:bg-gray-50"><Download className="h-4 w-4 mr-1.5 inline" />Download PDF</button></div>
           </div>
           <iframe src={pdfUrl} className="w-full h-[650px] border rounded-lg" title="Statement PDF" />
         </div>

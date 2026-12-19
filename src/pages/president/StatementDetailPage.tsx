@@ -150,13 +150,9 @@ export function PresidentStatementDetailPage() {
                   className="w-full h-96 border border-gray-200 rounded-lg"
                 />
                 <div className="flex justify-end">
-                  <a
-                    href={pdfUrl}
-                    download
-                    className="inline-flex items-center justify-center rounded-md text-sm font-medium border border-gray-300 bg-white px-3 py-1.5 text-gray-700 hover:bg-gray-50"
-                  >
+                  <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (!pdfUrl) { alert('No uploaded PDF available.'); return; } void forcePdfDownload(pdfUrl, `${statement?.statement_number || statement?.id || 'statement'}.pdf`); }} className="inline-flex items-center justify-center rounded-md text-sm font-medium border border-gray-300 bg-white px-3 py-1.5 text-gray-700 hover:bg-gray-50">
                     <Download className="h-4 w-4 mr-2" /> Download PDF
-                  </a>
+                  </button>
                 </div>
               </div>
             ) : (
