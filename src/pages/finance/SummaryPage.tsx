@@ -95,7 +95,7 @@ export function FinanceSummaryPage() {
     try {
       const [fin, donResRaw, aidRes] = await Promise.all([
         getFinancialSummary(),
-        getDonations,
+        getDonations({ page: 1, page_size: 10000, status: 'approved', start_date: null, end_date: null, month: null, year: null }),
         getWelfareAid({ page: 1, page_size: 10000, status: 'approved', start_date: null, end_date: null, month: null, year: null }),
       ]);
       setSummary(fin);
@@ -187,18 +187,12 @@ export function FinanceSummaryPage() {
 
   return (
     <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold text-gray-900">Summary</h1>
+      </div>
       <Card>
         <CardContent className="py-4">
           <div className="flex flex-wrap items-center gap-4">
-            <Select
-              label="Month"
-              options={[
-                { value: 'all', label: 'All Months' },
-                ...availableMonths.map(m => ({ value: m.toString(), label: MONTH_NAMES[m - 1] || String(m) }))
-              ]}
-              value={filters.month}
-              onChange={e => setFilters({ ...filters, month: e.target.value })}
-            />
             <Select
               label="Year"
               options={[
@@ -207,6 +201,15 @@ export function FinanceSummaryPage() {
               ]}
               value={filters.year}
               onChange={e => setFilters({ ...filters, year: e.target.value, month: 'all' })}
+            />
+            <Select
+              label="Month"
+              options={[
+                { value: 'all', label: 'All Months' },
+                ...availableMonths.map(m => ({ value: m.toString(), label: MONTH_NAMES[m - 1] || String(m) }))
+              ]}
+              value={filters.month}
+              onChange={e => setFilters({ ...filters, month: e.target.value })}
             />
           </div>
         </CardContent>
