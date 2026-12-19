@@ -167,6 +167,7 @@ export async function getDonations(
     `, { count: 'exact' })
     .order('received_date', { ascending: false })
     .order('created_at', { ascending: false });
+  if (!(filters as { includeDeleted?: boolean }).includeDeleted) query = query.is('deleted_at', null);
 
   // Apply filters
   if (filters.status) query = query.eq('status', filters.status);
@@ -259,13 +260,15 @@ export async function getDonationStats(): Promise<{ total: number; monthly: numb
   const { count: totalCount, error: totalError } = await supabase
     .from('donations')
     .select('id', { count: 'exact', head: true })
-    .eq('status', 'approved');
+    .eq('status', 'approved')
+    .is('deleted_at', null);
   if (totalError) throw totalError;
 
   const { data: monthlyData } = await supabase
     .from('donations')
     .select('amount')
     .eq('status', 'approved')
+    .is('deleted_at', null)
     .eq('month', new Date().getMonth() + 1)
     .eq('year', new Date().getFullYear());
 
@@ -273,6 +276,7 @@ export async function getDonationStats(): Promise<{ total: number; monthly: numb
     .from('donations')
     .select('amount')
     .eq('status', 'approved')
+    .is('deleted_at', null)
     .eq('year', new Date().getFullYear());
 
   const { count: pendingCount, error: pendingError } = await supabase
@@ -310,6 +314,7 @@ export async function getWelfareAid(
     `, { count: 'exact' })
     .order('date', { ascending: false })
     .order('created_at', { ascending: false });
+  if (!(filters as { includeDeleted?: boolean }).includeDeleted) query = query.is('deleted_at', null);
 
   if (filters.status) query = query.eq('status', filters.status);
   if (filters.created_by) query = query.eq('created_by', filters.created_by);
@@ -386,13 +391,15 @@ export async function getWelfareAidStats(): Promise<{ total: number; monthly: nu
   const { count: totalCount, error: totalError } = await supabase
     .from('welfare_aid')
     .select('id', { count: 'exact', head: true })
-    .eq('status', 'approved');
+    .eq('status', 'approved')
+    .is('deleted_at', null);
   if (totalError) throw totalError;
 
   const { data: monthlyData } = await supabase
     .from('welfare_aid')
     .select('amount')
     .eq('status', 'approved')
+    .is('deleted_at', null)
     .eq('month', new Date().getMonth() + 1)
     .eq('year', new Date().getFullYear());
 
@@ -400,6 +407,7 @@ export async function getWelfareAidStats(): Promise<{ total: number; monthly: nu
     .from('welfare_aid')
     .select('amount')
     .eq('status', 'approved')
+    .is('deleted_at', null)
     .eq('year', new Date().getFullYear());
 
   const { count: pendingCount, error: pendingError } = await supabase
@@ -435,6 +443,7 @@ export async function getStatements(
     `, { count: 'exact' })
     .order('period_end', { ascending: false })
     .order('created_at', { ascending: false });
+  if (!(filters as { includeDeleted?: boolean }).includeDeleted) query = query.is('deleted_at', null);
 
   if (filters.status) query = query.eq('status', filters.status);
   if (filters.statement_type) query = query.eq('statement_type', filters.statement_type);
@@ -570,7 +579,8 @@ export async function getStatementStats(): Promise<{ total: number; monthly: num
   const { data: totalData, error: totalError } = await supabase
     .from('statements')
     .select('*', { count: 'exact', head: true })
-    .eq('status', 'approved');
+    .eq('status', 'approved')
+    .is('deleted_at', null);
   if (totalError) throw totalError;
 
   const now = new Date();
@@ -587,6 +597,7 @@ export async function getStatementStats(): Promise<{ total: number; monthly: num
     .from('statements')
     .select('id, period_start')
     .eq('status', 'approved')
+    .is('deleted_at', null)
     .gte('period_start', monthStart)
     .lt('period_start', monthEnd);
 
@@ -594,6 +605,7 @@ export async function getStatementStats(): Promise<{ total: number; monthly: num
     .from('statements')
     .select('id, period_start')
     .eq('status', 'approved')
+    .is('deleted_at', null)
     .gte('period_start', yearStart)
     .lt('period_start', yearEnd);
 
@@ -740,10 +752,14 @@ export async function getFinancialSummary(): Promise<{
     { data: monthlyDonations },
     { data: monthlyAid },
   ] = await Promise.all([
-    supabase.from('donations').select('amount').eq('status', 'approved'),
-    supabase.from('welfare_aid').select('amount').eq('status', 'approved'),
-    supabase.from('donations').select('amount').eq('status', 'approved').eq('month', currentMonth).eq('year', currentYear),
-    supabase.from('welfare_aid').select('amount').eq('status', 'approved').eq('month', currentMonth).eq('year', currentYear),
+    supabase.from('donations').select('amount').eq('status', 'approved')
+    .is('deleted_at', null),
+    supabase.from('welfare_aid').select('amount').eq('status', 'approved')
+    .is('deleted_at', null),
+    supabase.from('donations').select('amount').eq('status', 'approved')
+    .is('deleted_at', null).eq('month', currentMonth).eq('year', currentYear),
+    supabase.from('welfare_aid').select('amount').eq('status', 'approved')
+    .is('deleted_at', null).eq('month', currentMonth).eq('year', currentYear),
   ]);
 
   const totalDonations = donationsData?.reduce((sum, d) => sum + Number(d.amount), 0) || 0;
@@ -1054,6 +1070,7 @@ export async function getAllApprovedDonationsForExport(): Promise<Donation[]> {
         approved_by_profile:profiles!donations_approved_by_fkey(*)
       `)
       .eq('status', 'approved')
+    .is('deleted_at', null)
       .order('date', { ascending: false })
       .order('created_at', { ascending: false })
       .range(from, from + batchSize - 1);
@@ -1079,6 +1096,7 @@ export async function getBeneficiaryApprovedAidTotal(beneficiaryCodeOrName: stri
       category:expense_categories(*)
     `)
     .eq('status', 'approved')
+    .is('deleted_at', null)
     .order('date', { ascending: false });
 
   if (error || !data) {
