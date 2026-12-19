@@ -26,7 +26,7 @@ export function AdminMembersPage() {
       const list = await getMembers();
       setPersons(list);
     } catch (err) {
-      console.error('Failed to load delivery persons:', err);
+      console.error('Failed to load members:', err);
     } finally {
       setLoading(false);
     }
@@ -37,9 +37,13 @@ export function AdminMembersPage() {
   }, []);
 
   const nextCode = useMemo(() => {
-    const seq = String(persons.length + 1).padStart(3, '0');
-    return `M-${String(seq).padStart(3, '0')}`;
-  }, [persons.length]);
+      let maxNum = 0;
+      for (const p of persons) {
+        const m = /^M-(\d+)$/i.exec((p.member_code || '').trim());
+        if (m) maxNum = Math.max(maxNum, Number(m[1]));
+      }
+      return `M-${String(maxNum + 1).padStart(3, '0')}`;
+    }, [persons]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -64,14 +68,40 @@ export function AdminMembersPage() {
           setSubmitting(false);
           return;
         }
-        await createMember({
-          member_code: form.member_code.trim() || nextCode,
-          name: form.name.trim(),
-          father_name: form.father_name.trim(),
-          mobile_number: form.mobile_number.trim(),
-          role_designation: form.role_designation.trim() || null,
-          notes: form.notes.trim() || null,
-        });
+        const existing = new Set(persons.map((p) => (p.member_code || '').trim().toUpperCase()));
+                let maxNum = 0;
+                for (const p of persons) {
+                  const m = /^M-(\d+)$/i.exec((p.member_code || '').trim());
+                  if (m) maxNum = Math.max(maxNum, Number(m[1]));
+                }
+                let candidate = nextCode;
+                let n = maxNum + 1;
+                while (existing.has(candidate.toUpperCase())) {
+                  n += 1;
+                  candidate = `M-${String(n).padStart(3, '0')}`;
+                }
+                const payload = {
+                  name: form.name.trim(),
+                  father_name: form.father_name.trim(),
+                  mobile_number: form.mobile_number.trim(),
+                  role_designation: form.role_designation.trim() || null,
+                  notes: form.notes.trim() || null,
+                };
+                try {
+                  await createMember({ ...payload, member_code: candidate });
+                } catch (insertErr: unknown) {
+                  const e = insertErr as { code?: string; message?: string };
+                  const isDup = e?.code === '23505' || String(e?.message || '').includes('members_member_code_key');
+                  if (!isDup) throw insertErr;
+                  const fresh = await getMembers();
+                  setPersons(fresh);
+                  let freshMax = 0;
+                  for (const p of fresh) {
+                    const m = /^M-(\d+)$/i.exec((p.member_code || '').trim());
+                    if (m) freshMax = Math.max(freshMax, Number(m[1]));
+                  }
+                  await createMember({ ...payload, member_code: `M-${String(freshMax + 1).padStart(3, '0')}` });
+                }
       }
 
       setEditingId(null);
@@ -85,13 +115,13 @@ export function AdminMembersPage() {
       });
       await loadPersons();
     } catch (err: unknown) {
-      console.error('Failed to save delivery person:', err);
+      console.error('Failed to save member:', err);
       const anyErr = err as { message?: string; details?: string; hint?: string; code?: string };
       let detailText = [anyErr?.message, anyErr?.details, anyErr?.hint, anyErr?.code].filter(Boolean).join(' | ');
       if (!detailText && err && typeof err === 'object') {
         detailText = JSON.stringify(err);
       }
-      alert(detailText || 'Failed to save delivery person.');
+      alert(detailText || 'Failed to save member.');
     } finally {
       setSubmitting(false);
     }
