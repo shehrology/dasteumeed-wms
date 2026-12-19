@@ -344,7 +344,8 @@ export async function getWelfareAidById(id: string): Promise<WelfareAid | null> 
       *,
       category:expense_categories(*),
       created_by_profile:profiles!welfare_aid_created_by_fkey(*),
-      approved_by_profile:profiles!welfare_aid_approved_by_fkey(*)
+      approved_by_profile:profiles!welfare_aid_approved_by_fkey(*),
+      beneficiary:beneficiaries(*)
     `)
     .eq('id', id)
     .single();
