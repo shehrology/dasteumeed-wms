@@ -63,16 +63,18 @@ export function FinanceDashboard() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [correctionCount, setCorrectionCount] = useState(0);
+  const [pendingStatements, setPendingStatements] = useState(0);
 
   const fetchStats = async () => {
     try {
-      const [fin, donations, aid, donCorr, aidCorr, stmtCorr] = await Promise.all([
+      const [fin, donations, aid, donCorr, aidCorr, stmtCorr, stmtPend] = await Promise.all([
         getFinancialSummary(),
         getDonationStats(),
         getWelfareAidStats(),
         getDonations({ page: 1, page_size: 1, start_date: null, end_date: null, month: null, year: null, status: 'correction_requested', created_by: undefined }),
         getWelfareAid({ page: 1, page_size: 1, start_date: null, end_date: null, month: null, year: null, status: 'correction_requested', created_by: undefined, category_id: undefined }),
         getStatements({ page: 1, page_size: 1, start_date: null, end_date: null, month: null, year: null, status: 'correction_requested' }),
+        getStatements({ page: 1, page_size: 1, start_date: null, end_date: null, month: null, year: null, status: 'pending' }),
       ]);
       const corrTotal =
         Number((donCorr as any)?.total ?? (donCorr as any)?.pagination?.total ?? (donCorr as any)?.data?.length ?? 0) +
@@ -138,7 +140,7 @@ export function FinanceDashboard() {
   const balance = financial?.balance || 0;
   const pendingDonations = donationStats?.pending || 0;
   const pendingAid = aidStats?.pending || 0;
-  const pendingCount = pendingDonations + pendingAid;
+  const pendingCount = pendingDonations + pendingAid + pendingStatements;
   const donationCount = donationStats?.total || 0;
   const aidCount = aidStats?.total || 0;
 
@@ -171,13 +173,15 @@ export function FinanceDashboard() {
           subValue={`${formatNumber(donationCount)} transactions`}
           icon={<DollarSign className="h-5 w-5" />}
           iconColor="bg-green-100 text-green-600"
+          onClick={() => navigate('/finance/donations')}
         />
         <StatCard
           title="Total Aid Distributed"
           value={formatCurrency(totalAid)}
-          subValue={`${formatNumber(aidCount)} transactions`}
+          subValue={`${formatNumber(aidCount)} ${aidCount === 1 ? 'Aid Distribution' : 'Aid Distributions'}`}
           icon={<FileText className="h-5 w-5" />}
           iconColor="bg-blue-100 text-blue-600"
+          onClick={() => navigate('/finance/aid')}
         />
         <div
           style={pendingCount > 0 ? { backgroundColor: '#fef2f2', borderColor: '#fecaca', borderWidth: '1px', borderStyle: 'solid', borderRadius: '0.75rem' } : undefined}
@@ -186,7 +190,7 @@ export function FinanceDashboard() {
           <StatCard
             title="Pending Approvals"
             value={formatNumber(pendingCount)}
-            subValue={`Donations: ${formatNumber(pendingDonations)} | Aid: ${formatNumber(pendingAid)}`}
+            subValue={`Donations: ${formatNumber(pendingDonations)} | Aid: ${formatNumber(pendingAid)} | Statements: ${formatNumber(pendingStatements)}`}
             icon={<Clock className="h-5 w-5" />}
             iconColor={pendingCount > 0 ? 'bg-red-100 text-red-600' : 'bg-yellow-100 text-yellow-600'}
             onClick={() => navigate('/finance/pending')}
