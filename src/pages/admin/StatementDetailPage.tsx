@@ -48,8 +48,9 @@ export function AdminStatementDetailPage() {
 
         // Fetch signed URL for PDF
         if (data?.file_url) {
-          const url = await createSignedUrl(data.statement_type === 'official' ? STORAGE_BUCKETS.OFFICIAL_STATEMENTS : STORAGE_BUCKETS.PUBLIC_STATEMENTS, data.file_url, 3600, `${data.statement_number || data.id}.pdf`);
+          const url = await createSignedUrl(data.statement_type === 'official' ? STORAGE_BUCKETS.OFFICIAL_STATEMENTS : STORAGE_BUCKETS.PUBLIC_STATEMENTS, data.file_url, 3600);
           setPdfUrl(url);
+          // preview only; explicit button triggers download
         }
       } catch (err) {
         console.error('Failed to fetch statement:', err);
