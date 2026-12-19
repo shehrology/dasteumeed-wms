@@ -128,8 +128,8 @@ export function PresidentPendingPage() {
                     <td><Badge status={d.status} /></td>
                     <td>
                       <Link to={`/president/donations/${d.id}`}>View</Link>
-                      <Button size="sm" onClick={() => { setDecisionMode('approve'); setDecisionNote(''); setConfirmTarget({ type: 'donation', item: d }); }}>Approve</Button>
-                      <Button size="sm" onClick={() => { setDecisionMode('reject'); setDecisionNote(''); setConfirmTarget({ type: 'donation', item: d }); }}>Reject</Button>
+                      <Button size="sm" onClick={() => { setDecisionMode('approve'); setDecisionNote(''); setConfirmTarget({ type: 'donation', item: d }); }} className="bg-green-600 hover:bg-green-700 text-white border-green-600">Approve</Button>
+                      <Button size="sm" onClick={() => { setDecisionMode('reject'); setDecisionNote(''); setConfirmTarget({ type: 'donation', item: d }); }} className="bg-red-600 hover:bg-red-700 text-white border-red-600">Reject</Button>
                       <Button size="sm" onClick={() => { setDecisionMode('correction_requested'); setDecisionNote(''); setConfirmTarget({ type: 'donation', item: d }); }} className="bg-amber-500 hover:bg-amber-600 text-white border-amber-500">Correction</Button>
                     </td>
                   </tr>
@@ -164,8 +164,8 @@ export function PresidentPendingPage() {
                     <td><Badge status={a.status} /></td>
                     <td>
                       <Link to={`/president/aid/${a.id}`}>View</Link>
-                      <Button size="sm" onClick={() => { setDecisionMode('approve'); setDecisionNote(''); setConfirmTarget({ type: 'aid', item: a }); }}>Approve</Button>
-                      <Button size="sm" onClick={() => { setDecisionMode('reject'); setDecisionNote(''); setConfirmTarget({ type: 'aid', item: a }); }}>Reject</Button>
+                      <Button size="sm" onClick={() => { setDecisionMode('approve'); setDecisionNote(''); setConfirmTarget({ type: 'aid', item: a }); }} className="bg-green-600 hover:bg-green-700 text-white border-green-600">Approve</Button>
+                      <Button size="sm" onClick={() => { setDecisionMode('reject'); setDecisionNote(''); setConfirmTarget({ type: 'aid', item: a }); }} className="bg-red-600 hover:bg-red-700 text-white border-red-600">Reject</Button>
                       <Button size="sm" onClick={() => { setDecisionMode('correction_requested'); setDecisionNote(''); setConfirmTarget({ type: 'aid', item: a }); }} className="bg-amber-500 hover:bg-amber-600 text-white border-amber-500">Correction</Button>
                     </td>
                   </tr>
@@ -197,8 +197,8 @@ export function PresidentPendingPage() {
                     <td><Badge status={s.status} /></td>
                     <td>
                       <Link to={`/president/statements/${s.id}`}>View</Link>
-                      <Button size="sm" onClick={() => { setDecisionMode('approve'); setDecisionNote(''); setConfirmTarget({ type: 'statement', item: s }); }}>Approve</Button>
-                      <Button size="sm" onClick={() => { setDecisionMode('reject'); setDecisionNote(''); setConfirmTarget({ type: 'statement', item: s }); }}>Reject</Button>
+                      <Button size="sm" onClick={() => { setDecisionMode('approve'); setDecisionNote(''); setConfirmTarget({ type: 'statement', item: s }); }} className="bg-green-600 hover:bg-green-700 text-white border-green-600">Approve</Button>
+                      <Button size="sm" onClick={() => { setDecisionMode('reject'); setDecisionNote(''); setConfirmTarget({ type: 'statement', item: s }); }} className="bg-red-600 hover:bg-red-700 text-white border-red-600">Reject</Button>
                       <Button size="sm" onClick={() => { setDecisionMode('correction_requested'); setDecisionNote(''); setConfirmTarget({ type: 'statement', item: s }); }} className="bg-amber-500 hover:bg-amber-600 text-white border-amber-500">Correction</Button>
                     </td>
                   </tr>
