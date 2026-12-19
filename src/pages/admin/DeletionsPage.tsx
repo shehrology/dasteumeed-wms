@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Eye, ExternalLink, RefreshCw, Search, X } from 'lucide-react';
+import { ExternalLink, RefreshCw, Search } from 'lucide-react';
 import { supabase } from '../../lib/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { Input } from '../../components/ui/Input';
@@ -15,8 +15,8 @@ interface DeletionLog {
   record_number: string;
   created_at: string;
   deleted_by: string | null;
+  deleted_by_label: string;
   reason: string;
-  raw: Record<string, unknown>;
 }
 
 const ENTITY_LABELS: Record<string, string> = {
@@ -45,37 +45,34 @@ export function AdminDeletionsPage() {
     key: 'created_at',
     direction: 'desc',
   });
-  const [selectedRow, setSelectedRow] = useState<DeletionLog | null>(null);
 
   const loadDeletions = async () => {
     setLoading(true);
     try {
-      const [donRes, aidRes, stmRes, logRes] = await Promise.all([
-        supabase
-          .from('donations')
-          .select('*')
-          .not('deleted_at', 'is', null)
-          .order('deleted_at', { ascending: false }),
-        supabase
-          .from('welfare_aid')
-          .select('*')
-          .not('deleted_at', 'is', null)
-          .order('deleted_at', { ascending: false }),
-        supabase
-          .from('statements')
-          .select('*')
-          .not('deleted_at', 'is', null)
-          .order('deleted_at', { ascending: false }),
-        supabase
-          .from('deletion_logs')
-          .select('*')
-          .order('created_at', { ascending: false })
-          .limit(200),
+      const [donRes, aidRes, stmRes, logRes, profRes] = await Promise.all([
+        supabase.from('donations').select('*').not('deleted_at', 'is', null).order('deleted_at', { ascending: false }),
+        supabase.from('welfare_aid').select('*').not('deleted_at', 'is', null).order('deleted_at', { ascending: false }),
+        supabase.from('statements').select('*').not('deleted_at', 'is', null).order('deleted_at', { ascending: false }),
+        supabase.from('deletion_logs').select('*').order('created_at', { ascending: false }).limit(200),
+        supabase.from('profiles').select('id, full_name, email, role'),
       ]);
+
+      const profileMap = new Map<string, string>();
+      for (const p of (profRes.data || []) as Array<Record<string, unknown>>) {
+        const id = String(p.id || '');
+        const name = String(p.full_name || p.email || id).split('@')[0];
+        const role = String(p.role || 'admin').toLowerCase();
+        const rolePrefix = role === 'admin' ? 'Admin' : role.charAt(0).toUpperCase() + role.slice(1);
+        if (id) profileMap.set(id, `${rolePrefix} (${name})`);
+      }
+
+      const formatActor = (actorId: string | null) => {
+        if (!actorId) return 'Admin';
+        return profileMap.get(actorId) || `Admin (${actorId.slice(0, 8)})`;
+      };
 
       const merged: DeletionLog[] = [];
       const seen = new Set<string>();
-
       const pushRow = (row: DeletionLog) => {
         const key = `${row.entity_type}:${row.id}`;
         if (!row.id || seen.has(key)) return;
@@ -84,38 +81,41 @@ export function AdminDeletionsPage() {
       };
 
       for (const d of (donRes.data || []) as Array<Record<string, unknown>>) {
+        const actor = (d.deleted_by as string | null) ?? null;
         pushRow({
           id: String(d.id || ''),
           entity_type: 'donation',
           record_number: String(d.donation_number || d.id || ''),
           created_at: String(d.deleted_at || d.updated_at || ''),
-          deleted_by: (d.deleted_by as string | null) ?? null,
-          reason: String(d.deletion_reason || d.rejection_reason || 'Soft-deleted by Admin'),
-          raw: d,
+          deleted_by: actor,
+          deleted_by_label: formatActor(actor),
+          reason: String(d.deletion_reason || d.rejection_reason || '-'),
         });
       }
 
       for (const a of (aidRes.data || []) as Array<Record<string, unknown>>) {
+        const actor = (a.deleted_by as string | null) ?? null;
         pushRow({
           id: String(a.id || ''),
           entity_type: 'welfare_aid',
           record_number: String(a.aid_number || a.id || ''),
           created_at: String(a.deleted_at || a.updated_at || ''),
-          deleted_by: (a.deleted_by as string | null) ?? null,
-          reason: String(a.deletion_reason || a.rejection_reason || 'Soft-deleted by Admin'),
-          raw: a,
+          deleted_by: actor,
+          deleted_by_label: formatActor(actor),
+          reason: String(a.deletion_reason || a.rejection_reason || '-'),
         });
       }
 
       for (const s of (stmRes.data || []) as Array<Record<string, unknown>>) {
+        const actor = (s.deleted_by as string | null) ?? null;
         pushRow({
           id: String(s.id || ''),
           entity_type: 'statement',
           record_number: String(s.statement_number || s.id || ''),
           created_at: String(s.deleted_at || s.updated_at || ''),
-          deleted_by: (s.deleted_by as string | null) ?? null,
-          reason: String(s.deletion_reason || s.rejection_reason || 'Soft-deleted by Admin'),
-          raw: s,
+          deleted_by: actor,
+          deleted_by_label: formatActor(actor),
+          reason: String(s.deletion_reason || s.rejection_reason || '-'),
         });
       }
 
@@ -127,14 +127,15 @@ export function AdminDeletionsPage() {
             rawType === 'welfare_aid' ? 'welfare_aid' :
             rawType === 'statements' ? 'statement' : rawType;
           const recId = String(l.entity_id || l.record_id || l.id || '');
+          const actor = (l.deleted_by as string | null) ?? null;
           pushRow({
             id: recId,
             entity_type: entityType,
             record_number: String(l.record_number || recId),
             created_at: String(l.deleted_at || l.created_at || ''),
-            deleted_by: (l.deleted_by as string | null) ?? null,
-            reason: String(l.reason || 'Logged in deletion_logs'),
-            raw: l,
+            deleted_by: actor,
+            deleted_by_label: formatActor(actor),
+            reason: String(l.reason || '-'),
           });
         }
       }
@@ -160,7 +161,7 @@ export function AdminDeletionsPage() {
         r.id.toLowerCase().includes(q) ||
         r.record_number.toLowerCase().includes(q) ||
         r.entity_type.toLowerCase().includes(q) ||
-        (r.deleted_by || '').toLowerCase().includes(q) ||
+        r.deleted_by_label.toLowerCase().includes(q) ||
         r.reason.toLowerCase().includes(q)
       );
     });
@@ -178,13 +179,13 @@ export function AdminDeletionsPage() {
   }, [filteredData, sortConfig]);
 
   const totalPages = Math.max(1, Math.ceil(sortedData.length / pageSize));
-    const safePage = Math.min(page, totalPages);
-    const pagedData = useMemo(
-      () => sortedData.slice((safePage - 1) * pageSize, safePage * pageSize),
-      [sortedData, safePage, pageSize]
-    );
-  
-    const columns: Column<DeletionLog>[] = [
+  const safePage = Math.min(page, totalPages);
+  const pagedData = useMemo(
+    () => sortedData.slice((safePage - 1) * pageSize, safePage * pageSize),
+    [sortedData, safePage, pageSize]
+  );
+
+  const columns: Column<DeletionLog>[] = [
     {
       header: 'Date & Time',
       accessorKey: 'created_at',
@@ -202,12 +203,13 @@ export function AdminDeletionsPage() {
     },
     {
       header: 'Deleted By',
-      accessorKey: 'deleted_by',
-      cell: (r) => <span className="font-mono text-xs">{r.deleted_by || '-'}</span>,
+      accessorKey: 'deleted_by_label',
+      cell: (r) => <span className="text-xs font-medium text-gray-800">{r.deleted_by_label}</span>,
     },
     {
       header: 'Reason',
       accessorKey: 'reason',
+      cell: (r) => <span className="text-xs text-gray-700">{r.reason || '-'}</span>,
     },
     {
       header: 'Actions',
@@ -215,17 +217,12 @@ export function AdminDeletionsPage() {
       sortable: false,
       cell: (r) => {
         const detailPath = getDetailRoute(r.entity_type, r.id);
-        return (
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => setSelectedRow(r)}>
-              <Eye className="h-4 w-4 mr-1" /> View
-            </Button>
-            {detailPath && (
-              <Button variant="outline" size="sm" onClick={() => navigate(detailPath)}>
-                <ExternalLink className="h-4 w-4 mr-1" /> Detail
-              </Button>
-            )}
-          </div>
+        return detailPath ? (
+          <Button variant="outline" size="sm" onClick={() => navigate(detailPath)}>
+            <ExternalLink className="h-4 w-4 mr-1" /> Detail
+          </Button>
+        ) : (
+          <span className="text-xs text-gray-400">-</span>
         );
       },
     },
@@ -284,55 +281,27 @@ export function AdminDeletionsPage() {
             onPageChange={setPage}
             emptyMessage="No deletion logs found."
           />
+          <div className="mt-4 flex items-center justify-between text-sm text-gray-600">
+            <div className="flex items-center gap-2">
+              <span>Show</span>
+              <select
+                className="border border-gray-300 rounded px-2 py-1"
+                value={pageSize}
+                onChange={(e) => {
+                  setPageSize(Number(e.target.value));
+                  setPage(1);
+                }}
+              >
+                <option value={25}>25</option>
+                <option value={50}>50</option>
+                <option value={100}>100</option>
+              </select>
+              <span>entries</span>
+            </div>
+            <span>Page {safePage} of {totalPages} ({sortedData.length} total)</span>
+          </div>
         </CardContent>
       </Card>
-
-      {selectedRow && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-2xl w-full max-h-[85vh] overflow-hidden border border-gray-200 flex flex-col">
-            <div className="px-6 py-4 border-b flex items-center justify-between">
-              <div>
-                <h3 className="text-lg font-bold text-gray-900">
-                  {ENTITY_LABELS[selectedRow.entity_type] || selectedRow.entity_type} Full Record
-                </h3>
-                <p className="text-xs text-gray-500 font-mono">{selectedRow.record_number || selectedRow.id}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedRow(null)}
-                className="p-1 rounded hover:bg-gray-100 text-gray-600"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <div className="p-6 overflow-y-auto space-y-2 text-sm">
-              {Object.entries(selectedRow.raw).map(([key, val]) => (
-                <div key={key} className="grid grid-cols-3 gap-3 py-1.5 border-b border-gray-100">
-                  <span className="font-medium text-gray-600 break-all">{key}</span>
-                  <span className="col-span-2 text-gray-900 break-all font-mono text-xs">
-                    {val === null || val === undefined ? '-' : typeof val === 'object' ? JSON.stringify(val) : String(val)}
-                  </span>
-                </div>
-              ))}
-            </div>
-            <div className="px-6 py-3 border-t bg-gray-50 flex justify-end gap-2">
-              {getDetailRoute(selectedRow.entity_type, selectedRow.id) && (
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    const route = getDetailRoute(selectedRow.entity_type, selectedRow.id)!;
-                    setSelectedRow(null);
-                    navigate(route);
-                  }}
-                >
-                  Open Detail Page
-                </Button>
-              )}
-              <Button variant="outline" onClick={() => setSelectedRow(null)}>Close</Button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

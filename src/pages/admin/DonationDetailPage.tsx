@@ -58,6 +58,10 @@ export function AdminDonationDetailPage() {
 
       return (
     <div className="space-y-6 max-w-4xl mx-auto">
+      <div className="mb-4 p-4 rounded-xl border-2 border-red-500 bg-red-50 text-red-900 hidden data-[deleted=true]:block" data-deleted={Boolean((donation as { deleted_at?: string | null } | null | undefined)?.deleted_at)}>
+        <div className="font-bold">Deleted Record</div>
+        <div className="text-sm mt-1">This record has been soft-deleted and excluded from totals.</div>
+      </div>
       <div className="flex items-center justify-between">
         <Button variant="outline" onClick={() => navigate(-1)}>
           <ArrowLeft className="h-4 w-4 mr-2" /> Back

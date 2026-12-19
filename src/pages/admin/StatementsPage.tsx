@@ -90,6 +90,7 @@ export function AdminStatementsPage() {
   const [typeFilter, setTypeFilter] = useState<string>('');
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>({ key: 'created_at', direction: 'desc' });
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<{ id: string; number: string } | null>(null);
+  const [deleteReason, setDeleteReason] = useState('');
 
   const fetchData = async () => {
     setLoading(true);
@@ -130,8 +131,9 @@ export function AdminStatementsPage() {
     try {
       await updateStatement(id, {
         deleted_at: new Date().toISOString(),
-        deleted_by: user?.id ?? null
-      });
+        deleted_by: user?.id ?? null,
+        deletion_reason: deleteReason.trim() || 'Deleted by Admin'
+      } as never);
       await notifyFinanceAndPresidentOnDelete('statement', id, number);
       void fetchData();
     } catch (err) {
@@ -340,9 +342,13 @@ export function AdminStatementsPage() {
             <h3 className="text-xl font-bold text-gray-900 mb-4">Confirm Deletion</h3>
             <p className="text-gray-600 mb-6">Are you sure you want to deactivate statement <strong>{showDeleteConfirm.number}</strong>?</p>
             <p className="text-sm text-gray-500 mb-4">This will soft-delete the record and log the action in Deletion Logs.</p>
+            <div className="mb-4">
+              <label className="block text-sm font-medium text-gray-700 mb-1">Reason for deletion</label>
+              <textarea className="w-full border border-gray-300 rounded-lg p-2 text-sm" rows={3} placeholder="Enter deletion reason..." value={deleteReason} onChange={(e) => setDeleteReason(e.target.value)} />
+            </div>
             <div className="flex gap-3 pt-4">
               <Button variant="outline" onClick={() => setShowDeleteConfirm(null)}>Cancel</Button>
-              <Button variant="danger" onClick={() => { void handleDelete(showDeleteConfirm.id, showDeleteConfirm.number); setShowDeleteConfirm(null); }}>Confirm</Button>
+              <Button variant="danger" onClick={() => { void handleDelete(showDeleteConfirm.id, showDeleteConfirm.number); setShowDeleteConfirm(null); setDeleteReason(''); }}>Confirm</Button>
             </div>
           </div>
         </div>

@@ -88,11 +88,17 @@ export function AdminStatementDetailPage() {
 
       return (
     <div className="space-y-6 max-w-4xl mx-auto">
+      {(statement as { deleted_at?: string | null; deletion_reason?: string | null })?.deleted_at && (
+        <div className="mb-4 p-4 rounded-xl border-2 border-red-500 bg-red-50 text-red-900">
+          <div className="font-bold">Deleted Record (Status: deleted)</div>
+          <div className="text-sm mt-1">Reason: {(statement as { deletion_reason?: string | null })?.deletion_reason || '-'}</div>
+        </div>
+      )}
       <div className="flex items-center justify-between">
         <Button variant="outline" onClick={() => navigate(-1)}>
           <ArrowLeft className="h-4 w-4 mr-2" /> Back
         </Button>
-        <Badge>{String(statement.status || 'pending')}</Badge>
+        <Badge>{String(((statement as { deleted_at?: string | null })?.deleted_at ? 'deleted' : statement.status) || 'pending')}</Badge>
       </div>
       <Card>
         <CardHeader>
@@ -103,7 +109,7 @@ export function AdminStatementDetailPage() {
               <div><p className="text-xs text-gray-500">Title</p><p className="font-medium text-gray-900">{statement.title || '-'}</p></div>
               <div><p className="text-xs text-gray-500">Type</p><p className="font-medium text-gray-900">{statement.statement_type || '-'}</p></div>
               <div><p className="text-xs text-gray-500">Period</p><p className="font-medium text-gray-900">{`${formatDate(statement.period_start)} - ${formatDate(statement.period_end)}`}</p></div>
-              <div><p className="text-xs text-gray-500">Status</p><p className="font-medium text-gray-900">{statement.status || '-'}</p></div>
+              <div><p className="text-xs text-gray-500">Status</p><p className="font-medium text-gray-900">{((statement as { deleted_at?: string | null })?.deleted_at ? 'deleted' : statement.status) || '-'}</p></div>
           </div>
           {statement.rejection_reason && (
             <div className="rounded-lg border border-red-200 bg-red-50 p-4">
