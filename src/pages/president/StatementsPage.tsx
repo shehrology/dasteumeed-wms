@@ -127,11 +127,11 @@ export function PresidentStatementsPage() {
               if (raw) {
                 const win = window.open('', '_blank', 'noopener,noreferrer');
                 if (raw.startsWith('http://') || raw.startsWith('https://')) {
-                  if (win && !win.closed) win.location.replace(raw); else window.open(raw, '_blank', 'noopener,noreferrer');
+                  window.open(raw, '_blank', 'noopener,noreferrer');
                 } else {
                   const bucket = (st as any)?.statement_type === 'official' ? STORAGE_BUCKETS.OFFICIAL_STATEMENTS : STORAGE_BUCKETS.PUBLIC_STATEMENTS;
                   createSignedUrl(bucket, raw, 3600)
-                    .then((url: string) => { if (win && !win.closed) win.location.replace(url); else window.open(url, '_blank', 'noopener,noreferrer'); })
+                    .then((url: string) => { window.open(url, '_blank', 'noopener,noreferrer'); })
                     .catch(() => { if (win) win.close(); alert('Unable to load PDF file.'); });
                 }
               } else {

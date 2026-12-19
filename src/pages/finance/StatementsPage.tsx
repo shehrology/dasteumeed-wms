@@ -108,10 +108,7 @@ export function FinanceStatementsPage() {
         alert('Unable to load PDF file from storage.');
         return;
       }
-      const opened = window.open(url, '_blank', 'noopener,noreferrer');
-      if (!opened) {
-        window.location.assign(url);
-      }
+      window.open(url, '_blank', 'noopener,noreferrer');
     } catch {
       alert('Unable to load PDF file from storage.');
     }
