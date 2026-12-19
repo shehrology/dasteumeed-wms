@@ -48,6 +48,7 @@ export function FinanceDonationsPage() {
     reference_number: '',
     note: '',
   });
+  const [refError, setRefError] = useState('');
 
   useEffect(() => {
     const stateStatus = (location.state as { status?: string } | null)?.status;
@@ -376,22 +377,14 @@ export function FinanceDonationsPage() {
                 value={formData.amount}
                 onChange={e => setFormData({ ...formData, amount: e.target.value })}
               />
-              <Select
-                label="Payment Method"
-                required
-                options={[
-                  { value: 'jazzcash', label: 'JazzCash' },
-                  { value: 'easypaisa', label: 'EasyPaisa' },
-                  { value: 'bank_transfer', label: 'Bank Transfer' },
-                  { value: 'cash', label: 'Cash' },
-                ]}
-                value={formData.payment_method}
-                onChange={e => setFormData({ ...formData, payment_method: e.target.value })}
-              />
+              {/* Payment Method hidden; defaults to JazzCash */}
               <Input
                 label="Reference Number (Transaction ID)"
+                required
                 value={formData.reference_number}
-                onChange={e => setFormData({ ...formData, reference_number: e.target.value })}
+                onChange={e => { setFormData({ ...formData, reference_number: e.target.value }); if (refError) setRefError(''); }}
+              
+                error={refError}
               />
               <div className="md:col-span-2">
                 <Textarea

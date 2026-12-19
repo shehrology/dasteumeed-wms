@@ -15,6 +15,7 @@ export function FinanceDonationFormPage() {
   const isEdit = Boolean(id);
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
+  const [refError, setRefError] = useState('');
   const [initialLoading, setInitialLoading] = useState(isEdit);
   const [rejectionReason, setRejectionReason] = useState<string | null>(null);
   const [formData, setFormData] = useState({
@@ -57,6 +58,11 @@ export function FinanceDonationFormPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!String(formData.reference_number || '').trim()) {
+      setRefError('Please fill in this field');
+      return;
+    }
+    setRefError('');
     if (!user) return;
     setLoading(true);
 
@@ -135,17 +141,14 @@ export function FinanceDonationFormPage() {
                 value={formData.amount}
                 onChange={e => setFormData({ ...formData, amount: e.target.value })}
               />
-              <Select
-                label="Payment Method"
-                required
-                options={[{ value: 'jazzcash', label: 'JazzCash' }]}
-                value={formData.payment_method}
-                onChange={e => setFormData({ ...formData, payment_method: e.target.value })}
-              />
+              {/* Payment Method hidden; defaults to JazzCash */}
               <Input
                 label="Reference Number (Transaction ID)"
+                required
                 value={formData.reference_number}
-                onChange={e => setFormData({ ...formData, reference_number: e.target.value })}
+                onChange={e => { setFormData({ ...formData, reference_number: e.target.value }); if (refError) setRefError(''); }}
+              
+                error={refError}
               />
               <Textarea
                 label="Note"
