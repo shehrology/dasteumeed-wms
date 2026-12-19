@@ -51,7 +51,7 @@ export function FinanceStatementsPage() {
         page_size: pageSize,
         start_date: null,
         end_date: null,
-        status: undefined,
+        status: 'approved',
         statement_type: undefined,
         uploaded_by: undefined,
         month: null,
@@ -187,9 +187,10 @@ export function FinanceStatementsPage() {
   ], [downloadingId]);
 
   const filteredData = useMemo(() => {
+    const approvedOnly = data.filter(s => String(s.status || '').toLowerCase() === 'approved');
     if (!search.trim()) return data;
     const searchLower = search.toLowerCase();
-    return data.filter(s =>
+    return approvedOnly.filter(s =>
       s.statement_number?.toLowerCase().includes(searchLower) ||
       s.statement_type?.toLowerCase().includes(searchLower) ||
       s.status?.toLowerCase().includes(searchLower) ||
