@@ -116,25 +116,42 @@ export function PresidentSummaryPage() {
 
   return (
     <div className="space-y-6">
+      <div className="flex items-center justify-between mb-4"><h1 className="text-2xl font-bold text-gray-900">Summary</h1></div>
       <Card><CardContent className="py-4"><div className="flex flex-wrap items-end gap-4">
         <Select label="Year" options={[{ value: 'all', label: 'All' }, ...availableYears.map(y => ({ value: String(y), label: String(y) }))]} value={selectedYear} onChange={e => { setSelectedYear(e.target.value); setSelectedMonth('all'); }} />
         {selectedYear !== 'all' && <Select label="Month" options={[{ value: 'all', label: 'All' }, ...availableMonths.map(m => ({ value: String(m), label: MONTH_NAMES[m - 1] }))]} value={selectedMonth} onChange={e => setSelectedMonth(e.target.value)} />}
       </div></CardContent></Card>
       <div className="grid gap-4 md:grid-cols-2">
         <Card className="p-6"><p className="text-sm text-gray-500">Total Donations {periodLabel}</p><p className="text-2xl font-bold text-green-600">{formatCurrency(donationTotal)}</p><p className="text-xs text-gray-500 mt-1">{formatNumber(filteredDonations.length)} Transactions</p></Card>
-        <Card className="p-6"><p className="text-sm text-gray-500">Total Welfare Aid {periodLabel}</p><p className="text-2xl font-bold text-red-600">{formatCurrency(aidTotal)}</p><p className="text-xs text-gray-500 mt-1">{formatNumber(filteredAid.length)} Transactions</p></Card>
+        <Card className="p-6"><p className="text-sm text-gray-500">Total Welfare Aid {periodLabel}</p><p className="text-2xl font-bold text-red-600">{formatCurrency(aidTotal)}</p><p className="text-xs text-gray-500 mt-1">{formatNumber(filteredAid.length)} Transactions</p></Card><Card className="p-6"><p className="text-sm text-gray-500">Balance</p><p className={`text-2xl font-bold ${(donationTotal - aidTotal) >= 0 ? "text-gray-900" : "text-red-600"}`}>{formatCurrency(donationTotal - aidTotal)}</p><p className="text-xs text-gray-500 mt-1">{(donationTotal - aidTotal) >= 0 ? "Positive" : "Negative"}</p></Card>
       </div>
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between"><CardTitle>Donations ({periodLabel}) � {formatCurrency(donationTotal)}</CardTitle><div className="flex gap-2"><Button variant="outline" size="sm" onClick={() => exportPdf('donations')}><FileText className="h-4 w-4 mr-1" />PDF</Button><Button variant="outline" size="sm" onClick={() => exportCsv('donations')}><FileSpreadsheet className="h-4 w-4 mr-1" />Excel</Button></div></CardHeader>
-        <CardContent><div className="table-container"><table className="table"><thead><tr><th>#</th><th>ID</th><th>Date</th><th>Amount</th><th>Method</th></tr></thead><tbody>{loading ? <tr><td colSpan={5} className="text-center py-6 text-gray-500">Loading...</td></tr> : filteredDonations.length === 0 ? <tr><td colSpan={5} className="text-center py-6 text-gray-500">No approved donations for this period.</td></tr> : filteredDonations.map((d, i) => <tr key={d.id}><td>{i+1}</td><td>{d.donation_number}</td><td>{formatDate(d.received_date)}</td><td>{formatCurrency(d.amount)}</td><td>{formatPaymentMethod(d.payment_method)}</td></tr>)}</tbody></table></div></CardContent>
+        <CardHeader className="flex flex-row items-center justify-between"><CardTitle>Donations ({periodLabel})</CardTitle><div className="flex gap-2"><Button variant="outline" size="sm" onClick={() => exportPdf('donations')}><FileText className="h-4 w-4 mr-1" />PDF</Button><Button variant="outline" size="sm" onClick={() => exportCsv('donations')}><FileSpreadsheet className="h-4 w-4 mr-1" />Excel</Button></div></CardHeader>
+        <CardContent><div className="table-container"><table className="table"><thead><tr><th>#</th><th>ID</th><th>Reference Number</th><th>Date</th><th>Amount</th><th>Method</th></tr></thead><tbody>{loading ? <tr><td colSpan={6} className="text-center py-6 text-gray-500">Loading...</td></tr> : filteredDonations.length === 0 ? <tr><td colSpan={6} className="text-center py-6 text-gray-500">No approved donations for this period.</td></tr> : filteredDonations.map((d, i) => <tr key={d.id}><td>{i+1}</td><td>{d.donation_number}</td><td>{d.reference_number || "-"}</td><td>{formatDate(d.received_date)}</td><td>{formatCurrency(d.amount)}</td><td>{formatPaymentMethod(d.payment_method)}</td></tr>)}</tbody></table></div></CardContent>
       </Card>
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between"><CardTitle>Welfare Aid ({periodLabel}) � {formatCurrency(aidTotal)}</CardTitle><div className="flex gap-2"><Button variant="outline" size="sm" onClick={() => exportPdf('aid')}><FileText className="h-4 w-4 mr-1" />PDF</Button><Button variant="outline" size="sm" onClick={() => exportCsv('aid')}><FileSpreadsheet className="h-4 w-4 mr-1" />Excel</Button></div></CardHeader>
+        <CardHeader className="flex flex-row items-center justify-between"><CardTitle>Welfare Aid ({periodLabel})</CardTitle></CardHeader>
         <CardContent><div className="table-container"><table className="table"><thead><tr><th>#</th><th>ID</th><th>Date</th><th>Description</th><th>Amount</th><th>Method</th></tr></thead><tbody>{loading ? <tr><td colSpan={6} className="text-center py-6 text-gray-500">Loading...</td></tr> : filteredAid.length === 0 ? <tr><td colSpan={6} className="text-center py-6 text-gray-500">No approved welfare aid for this period.</td></tr> : filteredAid.map((a, i) => <tr key={a.id}><td>{i+1}</td><td>{a.aid_number}</td><td>{formatDate(a.date)}</td><td>{a.description}</td><td>{formatCurrency(a.amount)}</td><td>{formatPaymentMethod(a.payment_method)}</td></tr>)}</tbody></table></div></CardContent>
       </Card>
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between"><CardTitle>Statements ({periodLabel}) � {formatNumber(filteredStatements.length)}</CardTitle><div className="flex gap-2"><Button variant="outline" size="sm" onClick={() => exportPdf('statements')}><FileText className="h-4 w-4 mr-1" />PDF</Button><Button variant="outline" size="sm" onClick={() => exportCsv('statements')}><FileSpreadsheet className="h-4 w-4 mr-1" />Excel</Button></div></CardHeader>
-        <CardContent><div className="table-container"><table className="table"><thead><tr><th>#</th><th>Statement ID</th><th>Period</th></tr></thead><tbody>{loading ? <tr><td colSpan={3} className="text-center py-6 text-gray-500">Loading...</td></tr> : filteredStatements.length === 0 ? <tr><td colSpan={3} className="text-center py-6 text-gray-500">No approved statements for this period.</td></tr> : filteredStatements.map((s, i) => <tr key={s.id}><td>{i+1}</td><td>{s.statement_number || s.id}</td><td>{s.period_start ? new Date(s.period_start).toLocaleDateString() : (s.title || '-')}</td></tr>)}</tbody></table></div></CardContent>
+        <CardHeader className="flex flex-row items-center justify-between"><CardTitle>Statements ({periodLabel})</CardTitle><div className="flex gap-2"><Button variant="outline" size="sm" onClick={() => exportPdf('statements')}><FileText className="h-4 w-4 mr-1" />PDF</Button><Button variant="outline" size="sm" onClick={() => exportCsv('statements')}><FileSpreadsheet className="h-4 w-4 mr-1" />Excel</Button></div></CardHeader>
+        <CardContent><div className="table-container"><table className="table"><thead><tr><th>#</th><th>Statement ID</th><th>Type</th><th>Period</th><th>Actions</th></tr></thead><tbody>{loading ? <tr><td colSpan={5} className="text-center py-6 text-gray-500">Loading...</td></tr> : filteredStatements.length === 0 ? <tr><td colSpan={5} className="text-center py-6 text-gray-500">No approved statements for this period.</td></tr> : filteredStatements.map((st, i) => {
+  const pdfUrl = (st as any).file_url || (st as any).pdf_url || "";
+  const typeLabel = (st as any).statement_type === "official" ? "Official" : ((st as any).statement_type || "Statement");
+  const periodLabelRow = st.period_start ? new Date(st.period_start).toLocaleDateString("en-GB", { month: "short", year: "numeric" }) : (st.title || "-");
+  return (
+    <tr key={st.id}>
+      <td>{i + 1}</td>
+      <td>{st.statement_number || st.id}</td>
+      <td>{typeLabel}</td>
+      <td>{periodLabelRow}</td>
+      <td className="whitespace-nowrap space-x-2">
+        <Button variant="outline" size="sm" onClick={() => { if (pdfUrl) window.open(String(pdfUrl), "_blank", "noopener,noreferrer"); else window.print(); }}>View PDF</Button>
+        <Button variant="outline" size="sm" onClick={() => { if (pdfUrl) { const a = document.createElement("a"); a.href = String(pdfUrl); a.download = `${st.statement_number || st.id}.pdf`; a.target = "_blank"; a.click(); } else window.print(); }}>Download PDF</Button>
+      </td>
+    </tr>
+  );
+})}</tbody></table></div></CardContent>
       </Card>
     </div>
   );
