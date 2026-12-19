@@ -121,7 +121,7 @@ export function PresidentSummaryPage() {
         <Select label="Year" options={[{ value: 'all', label: 'All' }, ...availableYears.map(y => ({ value: String(y), label: String(y) }))]} value={selectedYear} onChange={e => { setSelectedYear(e.target.value); setSelectedMonth('all'); }} />
         {selectedYear !== 'all' && <Select label="Month" options={[{ value: 'all', label: 'All' }, ...availableMonths.map(m => ({ value: String(m), label: MONTH_NAMES[m - 1] }))]} value={selectedMonth} onChange={e => setSelectedMonth(e.target.value)} />}
       </div></CardContent></Card>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card className="p-6"><p className="text-sm text-gray-500">Total Donations {periodLabel}</p><p className="text-2xl font-bold text-green-600">{formatCurrency(donationTotal)}</p><p className="text-xs text-gray-500 mt-1">{formatNumber(filteredDonations.length)} Transactions</p></Card>
         <Card className="p-6"><p className="text-sm text-gray-500">Total Welfare Aid {periodLabel}</p><p className="text-2xl font-bold text-red-600">{formatCurrency(aidTotal)}</p><p className="text-xs text-gray-500 mt-1">{formatNumber(filteredAid.length)} Transactions</p></Card><Card className="p-6"><p className="text-sm text-gray-500">Balance</p><p className={`text-2xl font-bold ${(donationTotal - aidTotal) >= 0 ? "text-gray-900" : "text-red-600"}`}>{formatCurrency(donationTotal - aidTotal)}</p><p className="text-xs text-gray-500 mt-1">{(donationTotal - aidTotal) >= 0 ? "Positive" : "Negative"}</p></Card>
       </div>
