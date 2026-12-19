@@ -334,7 +334,19 @@ export function FinanceAidFormPage() {
         return;
       }
 
-      const createdAid = await createWelfareAid({
+      const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+            const checks: Array<[string, unknown]> = [
+              ['category_id', formData.category_id],
+              ['beneficiary_id', resolvedBeneficiary?.id],
+              ['created_by', user.id],
+            ];
+            for (const [k, v] of checks) {
+              if (!uuidRe.test(String(v ?? ''))) {
+                throw new Error(`Invalid UUID in ${k}: "${String(v ?? '')}"`);
+              }
+            }
+            const validDeliveryIds = (selectedDeliveryIds || []).filter((id) => uuidRe.test(String(id || '')));
+            const createdAid = await createWelfareAid({
         date: formData.date,
         month,
         year,
@@ -358,8 +370,8 @@ export function FinanceAidFormPage() {
         console.warn("Saved welfare_aid without beneficiary_id:", createdAid.id, "expected:", resolvedBeneficiary?.id);
         alert("Warning: Aid saved, but beneficiary_id returned null from database. Check Supabase RLS/triggers.");
       }
-      if (createdAid?.id && selectedDeliveryIds.length > 0) {
-        await linkMembersToAid(createdAid.id, selectedDeliveryIds);
+      if (createdAid?.id && validDeliveryIds.length > 0) {
+        await linkMembersToAid(createdAid.id, validDeliveryIds);
       }
 
       navigate('/finance/aid');
