@@ -4,6 +4,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { isSessionExpiredByActivity, pingUserActivity } from '../../lib/auth/sessionGuard';
 import { supabase } from '../../lib/supabase/client';
 import { Button } from '../ui/Button';
+import { OrgLogo } from '../ui/OrgLogo';
 import { cn, getInitials } from '../../lib/utils/helpers';
 import {
   LayoutDashboard,
@@ -249,6 +250,13 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
         )}
         aria-label="Main navigation"
       >
+        <div className="flex items-center gap-2.5 px-4 py-3 border-b border-gray-200/80 bg-white">
+          <OrgLogo className="h-9 w-9 rounded-md" />
+          <div className="min-w-0">
+            <div className="text-sm font-semibold text-gray-900 truncate">Dast-e-Umeed</div>
+            <div className="text-[11px] text-gray-500 truncate">{title}</div>
+          </div>
+        </div>
         <div className="flex flex-col h-full">
           <div className="flex items-center justify-between h-16 px-4 border-b border-gray-200">
             <Link to={`${roleBasePath}/dashboard`} className="flex items-center gap-2">

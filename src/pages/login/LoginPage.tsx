@@ -4,7 +4,8 @@ import { useAuth } from '../../contexts/AuthContext';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { cn } from '../../lib/utils/helpers';
-import { Shield, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
+import { OrgLogo } from '../../components/ui/OrgLogo';
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -38,8 +39,8 @@ export function LoginPage() {
     <div className="min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
         <div className="flex justify-center">
-          <div className="h-16 w-16 bg-primary-600 rounded-2xl flex items-center justify-center">
-            <Shield className="h-10 w-10 text-white" />
+          <div className="h-20 w-20 bg-white rounded-2xl flex items-center justify-center shadow-sm border border-gray-200 p-2">
+            <OrgLogo className="h-full w-full" />
           </div>
         </div>
         <h2 className="mt-6 text-center text-3xl font-bold text-gray-900">Dast-e-Umeed WMS</h2>

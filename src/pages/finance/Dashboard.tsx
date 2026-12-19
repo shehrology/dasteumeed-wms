@@ -1,3 +1,4 @@
+import { OrgLogo } from '../../components/ui/OrgLogo';
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getFinancialSummary, getDonationStats, getWelfareAidStats, getDonations, getWelfareAid, getStatements } from '../../lib/supabase/queries';
@@ -151,7 +152,7 @@ export function FinanceDashboard() {
         </div>
       )}<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Welcome, Finance</h1>
+          <div className="flex items-center gap-3"><OrgLogo className="h-9 w-9 rounded-md" /><h1 className="text-2xl font-bold text-gray-900">Welcome, Finance</h1></div>
           <p className="text-gray-600">Finance Dashboard - Manage donations and welfare aid entries</p>
         </div>
         <div className="flex items-center gap-2">

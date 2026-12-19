@@ -1,3 +1,4 @@
+import { OrgLogo } from '../../components/ui/OrgLogo';
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
@@ -144,7 +145,7 @@ export function AdminDashboard() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Welcome back, {profile?.full_name}</h1>
+          <div className="flex items-center gap-3"><OrgLogo className="h-9 w-9 rounded-md" /><h1 className="text-2xl font-bold text-gray-900">Welcome back, {profile?.full_name}</h1></div>
           <p className="text-gray-600">Administrator Dashboard - Central monitoring and system management</p>
         </div>
         <div className="flex items-center gap-2">
