@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase/client';
 import { useAuth } from '../../contexts/AuthContext';
 import { getDonations, getWelfareAid, getStatements, updateDonation, updateWelfareAid, updateStatement } from '../../lib/supabase/queries';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
+import { DataTable, Column } from '../../components/ui/DataTable';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { Donation, WelfareAid, Statement } from '../../types';
@@ -115,31 +116,30 @@ export function PresidentPendingPage() {
         <CardContent>
           <div>
             <table>
-              <thead><tr><th>#</th><th>ID</th><th>Date</th><th>Amount</th><th>Method</th><th>Reference</th><th>Status</th><th>Actions</th></tr></thead>
+              <thead><tr><th className="px-4 py-3 text-left whitespace-nowrap">#</th><th className="px-4 py-3 text-left whitespace-nowrap">ID</th><th className="px-4 py-3 text-left whitespace-nowrap">Date</th><th className="px-4 py-3 text-left whitespace-nowrap">Amount</th><th className="px-4 py-3 text-left whitespace-nowrap">Method</th><th className="px-4 py-3 text-left whitespace-nowrap">Reference</th><th className="px-4 py-3 text-left whitespace-nowrap">Status</th><th className="px-4 py-3 text-left whitespace-nowrap">Actions</th></tr></thead>
               <tbody>
-                {loading ? <tr><td colSpan={8}>Loading...</td></tr> : donPaged.rows.length === 0 ? <tr><td colSpan={8}>No pending donation records.</td></tr> : donPaged.rows.map((d, idx) => (
+                {loading ? <tr><td className="px-4 py-3 whitespace-nowrap" colSpan={8}>Loading...</td></tr> : donPaged.rows.length === 0 ? <tr><td className="px-4 py-3 whitespace-nowrap" colSpan={8}>No pending donation records.</td></tr> : donPaged.rows.map((d, idx) => (
                   <tr key={d.id}>
-                    <td>{donPaged.start + idx + 1}</td>
-                    <td>{d.donation_number}</td>
-                    <td>{formatDate(d.received_date)}</td>
-                    <td>{formatCurrency(d.amount)}</td>
-                    <td>{formatPaymentMethod(d.payment_method)}</td>
-                    <td>{d.reference_number || '-'}</td>
-                    <td><Badge status={d.status} /></td>
+                    <td className="px-4 py-3 whitespace-nowrap">{donPaged.start + idx + 1}</td>
+                    <td className="px-4 py-3 whitespace-nowrap">{d.donation_number}</td>
+                    <td className="px-4 py-3 whitespace-nowrap">{formatDate(d.received_date)}</td>
+                    <td className="px-4 py-3 whitespace-nowrap">{formatCurrency(d.amount)}</td>
+                    <td className="px-4 py-3 whitespace-nowrap">{formatPaymentMethod(d.payment_method)}</td>
+                    <td className="px-4 py-3 whitespace-nowrap">{d.reference_number || '-'}</td>
+                    <td className="px-4 py-3 whitespace-nowrap"><Badge status={d.status} /></td>
                     <td className="shrink-0 whitespace-nowrap px-4 py-3 whitespace-nowrap"><div className="flex items-center gap-2"><Link to={`/president/donations/${d.id}`}>View</Link>
-                      <Button size="sm" onClick={() => { setDecisionMode('approve'); setDecisionNote(''); setConfirmTarget({ type: 'donation', item: d }); }} className="shrink-0 whitespace-nowrap bg-green-600 hover:bg-green-700 text-white border-green-600">Approve</Button>
-                      <Button size="sm" onClick={() => { setDecisionMode('reject'); setDecisionNote(''); setConfirmTarget({ type: 'donation', item: d }); }} className="shrink-0 whitespace-nowrap bg-red-600 hover:bg-red-700 text-white border-red-600">Reject</Button>
-                      <Button size="sm" onClick={() => { setDecisionMode('correction_requested'); setDecisionNote(''); setConfirmTarget({ type: 'donation', item: d }); }} className="shrink-0 whitespace-nowrap bg-amber-500 hover:bg-amber-600 text-white border-amber-500">Correction</Button></div></td>
+                      <Button size="sm" onClick={() => { setDecisionMode('approve'); setDecisionNote(''); setConfirmTarget({ type: 'donation', item: d }); }} className="bg-green-600 hover:bg-green-700 text-white border-green-600 shrink-0 whitespace-nowrap">Approve</Button>
+                      <Button size="sm" onClick={() => { setDecisionMode('reject'); setDecisionNote(''); setConfirmTarget({ type: 'donation', item: d }); }} className="bg-red-600 hover:bg-red-700 text-white border-red-600 shrink-0 whitespace-nowrap">Reject</Button>
+                      <Button size="sm" onClick={() => { setDecisionMode('correction_requested'); setDecisionNote(''); setConfirmTarget({ type: 'donation', item: d }); }} className="bg-amber-500 hover:bg-amber-600 text-white border-amber-500 shrink-0 whitespace-nowrap">Correction</Button></div></td>
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+            </table></div>
           <div>
             <span>Page {donPaged.safePage} of {donPaged.totalPages}</span>
             <div>
               <Button size="sm" disabled={donationPage <= 1} onClick={() => setDonationPage(p => p - 1)}>Previous</Button>
-              <Button size="sm" className="shrink-0 whitespace-nowrap shrink-0 whitespace-nowrap" disabled={donationPage >= donPaged.totalPages} onClick={() => setDonationPage(p => p + 1)}>Next</Button>
+              <Button size="sm" disabled={donationPage >= donPaged.totalPages} onClick={() => setDonationPage(p => p + 1)}>Next</Button>
             </div>
           </div>
         </CardContent>
@@ -149,31 +149,30 @@ export function PresidentPendingPage() {
         <CardContent>
           <div>
             <table>
-              <thead><tr><th>#</th><th>ID</th><th>Date</th><th>Description</th><th>Amount</th><th>Method</th><th>Status</th><th>Actions</th></tr></thead>
+              <thead><tr><th className="shrink-0 whitespace-nowrap px-4 py-3 text-left">#</th><th className="px-4 py-3 text-left whitespace-nowrap">ID</th><th className="px-4 py-3 text-left whitespace-nowrap">Date</th><th className="px-4 py-3 text-left whitespace-nowrap">Description</th><th className="px-4 py-3 text-left whitespace-nowrap">Amount</th><th className="px-4 py-3 text-left whitespace-nowrap">Method</th><th className="px-4 py-3 text-left whitespace-nowrap">Status</th><th className="px-4 py-3 text-left whitespace-nowrap">Actions</th></tr></thead>
               <tbody>
-                {loading ? <tr><td colSpan={8}>Loading...</td></tr> : aidPaged.rows.length === 0 ? <tr><td colSpan={8}>No pending welfare aid records.</td></tr> : aidPaged.rows.map((a, idx) => (
+                {loading ? <tr><td className="px-4 py-3 whitespace-nowrap" colSpan={8}>Loading...</td></tr> : aidPaged.rows.length === 0 ? <tr><td className="px-4 py-3 whitespace-nowrap" colSpan={8}>No pending welfare aid records.</td></tr> : aidPaged.rows.map((a, idx) => (
                   <tr key={a.id}>
-                    <td>{aidPaged.start + idx + 1}</td>
-                    <td>{a.aid_number}</td>
-                    <td>{formatDate(a.date)}</td>
-                    <td>{a.description}</td>
-                    <td>{formatCurrency(a.amount)}</td>
-                    <td>{formatPaymentMethod(a.payment_method)}</td>
-                    <td><Badge status={a.status} /></td>
+                    <td className="px-4 py-3 whitespace-nowrap">{aidPaged.start + idx + 1}</td>
+                    <td className="px-4 py-3 whitespace-nowrap">{a.aid_number}</td>
+                    <td className="px-4 py-3 whitespace-nowrap">{formatDate(a.date)}</td>
+                    <td className="px-4 py-3 whitespace-nowrap">{a.description}</td>
+                    <td className="px-4 py-3 whitespace-nowrap">{formatCurrency(a.amount)}</td>
+                    <td className="px-4 py-3 whitespace-nowrap">{formatPaymentMethod(a.payment_method)}</td>
+                    <td className="px-4 py-3 whitespace-nowrap"><Badge status={a.status} /></td>
                     <td className="px-4 py-3 whitespace-nowrap"><div className="flex items-center gap-2"><Link to={`/president/aid/${a.id}`}>View</Link>
-                      <Button size="sm" onClick={() => { setDecisionMode('approve'); setDecisionNote(''); setConfirmTarget({ type: 'aid', item: a }); }} className="shrink-0 whitespace-nowrap bg-green-600 hover:bg-green-700 text-white border-green-600">Approve</Button>
-                      <Button size="sm" onClick={() => { setDecisionMode('reject'); setDecisionNote(''); setConfirmTarget({ type: 'aid', item: a }); }} className="shrink-0 whitespace-nowrap bg-red-600 hover:bg-red-700 text-white border-red-600">Reject</Button>
-                      <Button size="sm" onClick={() => { setDecisionMode('correction_requested'); setDecisionNote(''); setConfirmTarget({ type: 'aid', item: a }); }} className="shrink-0 whitespace-nowrap bg-amber-500 hover:bg-amber-600 text-white border-amber-500">Correction</Button></div></td>
+                      <Button size="sm" onClick={() => { setDecisionMode('approve'); setDecisionNote(''); setConfirmTarget({ type: 'aid', item: a }); }} className="bg-green-600 hover:bg-green-700 text-white border-green-600 shrink-0 whitespace-nowrap">Approve</Button>
+                      <Button size="sm" onClick={() => { setDecisionMode('reject'); setDecisionNote(''); setConfirmTarget({ type: 'aid', item: a }); }} className="bg-red-600 hover:bg-red-700 text-white border-red-600 shrink-0 whitespace-nowrap">Reject</Button>
+                      <Button size="sm" onClick={() => { setDecisionMode('correction_requested'); setDecisionNote(''); setConfirmTarget({ type: 'aid', item: a }); }} className="bg-amber-500 hover:bg-amber-600 text-white border-amber-500 shrink-0 whitespace-nowrap">Correction</Button></div></td>
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+            </table></div>
           <div>
             <span>Page {aidPaged.safePage} of {aidPaged.totalPages}</span>
             <div>
               <Button size="sm" disabled={aidPage <= 1} onClick={() => setAidPage(p => p - 1)}>Previous</Button>
-              <Button size="sm" className="shrink-0 whitespace-nowrap shrink-0 whitespace-nowrap" disabled={aidPage >= aidPaged.totalPages} onClick={() => setAidPage(p => p + 1)}>Next</Button>
+              <Button size="sm" disabled={aidPage >= aidPaged.totalPages} onClick={() => setAidPage(p => p + 1)}>Next</Button>
             </div>
           </div>
         </CardContent>
@@ -183,23 +182,22 @@ export function PresidentPendingPage() {
         <CardContent>
           <div>
             <table>
-              <thead><tr><th>#</th><th>Statement ID</th><th>Period</th><th>Status</th><th>Actions</th></tr></thead>
+              <thead><tr><th className="shrink-0 whitespace-nowrap px-4 py-3 text-left">#</th><th className="px-4 py-3 text-left whitespace-nowrap">Statement ID</th><th className="px-4 py-3 text-left whitespace-nowrap">Period</th><th className="px-4 py-3 text-left whitespace-nowrap">Status</th><th className="px-4 py-3 text-left whitespace-nowrap">Actions</th></tr></thead>
               <tbody>
-                {loading ? <tr><td colSpan={5}>Loading...</td></tr> : stmtPaged.rows.length === 0 ? <tr><td colSpan={5}>No pending statement records.</td></tr> : stmtPaged.rows.map((s, idx) => (
+                {loading ? <tr><td className="px-4 py-3 whitespace-nowrap" colSpan={5}>Loading...</td></tr> : stmtPaged.rows.length === 0 ? <tr><td className="px-4 py-3 whitespace-nowrap" colSpan={5}>No pending statement records.</td></tr> : stmtPaged.rows.map((s, idx) => (
                   <tr key={s.id}>
-                    <td>{stmtPaged.start + idx + 1}</td>
-                    <td>{s.statement_number || s.id}</td>
-                    <td>(s.period_start ? new Date(s.period_start).toLocaleDateString() : s.title || '-')</td>
-                    <td><Badge status={s.status} /></td>
+                    <td className="px-4 py-3 whitespace-nowrap">{stmtPaged.start + idx + 1}</td>
+                    <td className="px-4 py-3 whitespace-nowrap">{s.statement_number || s.id}</td>
+                    <td className="px-4 py-3 whitespace-nowrap">(s.period_start ? new Date(s.period_start).toLocaleDateString() : s.title || '-')</td>
+                    <td className="px-4 py-3 whitespace-nowrap"><Badge status={s.status} /></td>
                     <td className="px-4 py-3 whitespace-nowrap"><div className="flex items-center gap-2"><Link to={`/president/statements/${s.id}`}>View</Link>
-                      <Button size="sm" onClick={() => { setDecisionMode('approve'); setDecisionNote(''); setConfirmTarget({ type: 'statement', item: s }); }} className="shrink-0 whitespace-nowrap bg-green-600 hover:bg-green-700 text-white border-green-600">Approve</Button>
-                      <Button size="sm" onClick={() => { setDecisionMode('reject'); setDecisionNote(''); setConfirmTarget({ type: 'statement', item: s }); }} className="shrink-0 whitespace-nowrap bg-red-600 hover:bg-red-700 text-white border-red-600">Reject</Button>
-                      <Button size="sm" onClick={() => { setDecisionMode('correction_requested'); setDecisionNote(''); setConfirmTarget({ type: 'statement', item: s }); }} className="shrink-0 whitespace-nowrap bg-amber-500 hover:bg-amber-600 text-white border-amber-500">Correction</Button></div></td>
+                      <Button size="sm" onClick={() => { setDecisionMode('approve'); setDecisionNote(''); setConfirmTarget({ type: 'statement', item: s }); }} className="bg-green-600 hover:bg-green-700 text-white border-green-600 shrink-0 whitespace-nowrap">Approve</Button>
+                      <Button size="sm" onClick={() => { setDecisionMode('reject'); setDecisionNote(''); setConfirmTarget({ type: 'statement', item: s }); }} className="bg-red-600 hover:bg-red-700 text-white border-red-600 shrink-0 whitespace-nowrap">Reject</Button>
+                      <Button size="sm" onClick={() => { setDecisionMode('correction_requested'); setDecisionNote(''); setConfirmTarget({ type: 'statement', item: s }); }} className="bg-amber-500 hover:bg-amber-600 text-white border-amber-500 shrink-0 whitespace-nowrap">Correction</Button></div></td>
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+            </table></div>
           <div className="flex items-center justify-between mt-4 text-sm text-gray-500">
             <span>Page {stmtPaged.safePage} of {stmtPaged.totalPages}</span>
             <div className="flex gap-2">
