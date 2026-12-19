@@ -126,12 +126,10 @@ export function PresidentPendingPage() {
                     <td>{formatPaymentMethod(d.payment_method)}</td>
                     <td>{d.reference_number || '-'}</td>
                     <td><Badge status={d.status} /></td>
-                    <td>
-                      <Link to={`/president/donations/${d.id}`}>View</Link>
-                      <Button size="sm" onClick={() => { setDecisionMode('approve'); setDecisionNote(''); setConfirmTarget({ type: 'donation', item: d }); }} className="bg-green-600 hover:bg-green-700 text-white border-green-600">Approve</Button>
-                      <Button size="sm" onClick={() => { setDecisionMode('reject'); setDecisionNote(''); setConfirmTarget({ type: 'donation', item: d }); }} className="bg-red-600 hover:bg-red-700 text-white border-red-600">Reject</Button>
-                      <Button size="sm" onClick={() => { setDecisionMode('correction_requested'); setDecisionNote(''); setConfirmTarget({ type: 'donation', item: d }); }} className="bg-amber-500 hover:bg-amber-600 text-white border-amber-500">Correction</Button>
-                    </td>
+                    <td className="shrink-0 whitespace-nowrap px-4 py-3 whitespace-nowrap"><div className="flex items-center gap-2"><Link to={`/president/donations/${d.id}`}>View</Link>
+                      <Button size="sm" onClick={() => { setDecisionMode('approve'); setDecisionNote(''); setConfirmTarget({ type: 'donation', item: d }); }} className="shrink-0 whitespace-nowrap bg-green-600 hover:bg-green-700 text-white border-green-600">Approve</Button>
+                      <Button size="sm" onClick={() => { setDecisionMode('reject'); setDecisionNote(''); setConfirmTarget({ type: 'donation', item: d }); }} className="shrink-0 whitespace-nowrap bg-red-600 hover:bg-red-700 text-white border-red-600">Reject</Button>
+                      <Button size="sm" onClick={() => { setDecisionMode('correction_requested'); setDecisionNote(''); setConfirmTarget({ type: 'donation', item: d }); }} className="shrink-0 whitespace-nowrap bg-amber-500 hover:bg-amber-600 text-white border-amber-500">Correction</Button></div></td>
                   </tr>
                 ))}
               </tbody>
@@ -141,7 +139,7 @@ export function PresidentPendingPage() {
             <span>Page {donPaged.safePage} of {donPaged.totalPages}</span>
             <div>
               <Button size="sm" disabled={donationPage <= 1} onClick={() => setDonationPage(p => p - 1)}>Previous</Button>
-              <Button size="sm" disabled={donationPage >= donPaged.totalPages} onClick={() => setDonationPage(p => p + 1)}>Next</Button>
+              <Button size="sm" className="shrink-0 whitespace-nowrap shrink-0 whitespace-nowrap" disabled={donationPage >= donPaged.totalPages} onClick={() => setDonationPage(p => p + 1)}>Next</Button>
             </div>
           </div>
         </CardContent>
@@ -162,12 +160,10 @@ export function PresidentPendingPage() {
                     <td>{formatCurrency(a.amount)}</td>
                     <td>{formatPaymentMethod(a.payment_method)}</td>
                     <td><Badge status={a.status} /></td>
-                    <td>
-                      <Link to={`/president/aid/${a.id}`}>View</Link>
-                      <Button size="sm" onClick={() => { setDecisionMode('approve'); setDecisionNote(''); setConfirmTarget({ type: 'aid', item: a }); }} className="bg-green-600 hover:bg-green-700 text-white border-green-600">Approve</Button>
-                      <Button size="sm" onClick={() => { setDecisionMode('reject'); setDecisionNote(''); setConfirmTarget({ type: 'aid', item: a }); }} className="bg-red-600 hover:bg-red-700 text-white border-red-600">Reject</Button>
-                      <Button size="sm" onClick={() => { setDecisionMode('correction_requested'); setDecisionNote(''); setConfirmTarget({ type: 'aid', item: a }); }} className="bg-amber-500 hover:bg-amber-600 text-white border-amber-500">Correction</Button>
-                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap"><div className="flex items-center gap-2"><Link to={`/president/aid/${a.id}`}>View</Link>
+                      <Button size="sm" onClick={() => { setDecisionMode('approve'); setDecisionNote(''); setConfirmTarget({ type: 'aid', item: a }); }} className="shrink-0 whitespace-nowrap bg-green-600 hover:bg-green-700 text-white border-green-600">Approve</Button>
+                      <Button size="sm" onClick={() => { setDecisionMode('reject'); setDecisionNote(''); setConfirmTarget({ type: 'aid', item: a }); }} className="shrink-0 whitespace-nowrap bg-red-600 hover:bg-red-700 text-white border-red-600">Reject</Button>
+                      <Button size="sm" onClick={() => { setDecisionMode('correction_requested'); setDecisionNote(''); setConfirmTarget({ type: 'aid', item: a }); }} className="shrink-0 whitespace-nowrap bg-amber-500 hover:bg-amber-600 text-white border-amber-500">Correction</Button></div></td>
                   </tr>
                 ))}
               </tbody>
@@ -177,7 +173,7 @@ export function PresidentPendingPage() {
             <span>Page {aidPaged.safePage} of {aidPaged.totalPages}</span>
             <div>
               <Button size="sm" disabled={aidPage <= 1} onClick={() => setAidPage(p => p - 1)}>Previous</Button>
-              <Button size="sm" disabled={aidPage >= aidPaged.totalPages} onClick={() => setAidPage(p => p + 1)}>Next</Button>
+              <Button size="sm" className="shrink-0 whitespace-nowrap shrink-0 whitespace-nowrap" disabled={aidPage >= aidPaged.totalPages} onClick={() => setAidPage(p => p + 1)}>Next</Button>
             </div>
           </div>
         </CardContent>
@@ -195,12 +191,10 @@ export function PresidentPendingPage() {
                     <td>{s.statement_number || s.id}</td>
                     <td>(s.period_start ? new Date(s.period_start).toLocaleDateString() : s.title || '-')</td>
                     <td><Badge status={s.status} /></td>
-                    <td>
-                      <Link to={`/president/statements/${s.id}`}>View</Link>
-                      <Button size="sm" onClick={() => { setDecisionMode('approve'); setDecisionNote(''); setConfirmTarget({ type: 'statement', item: s }); }} className="bg-green-600 hover:bg-green-700 text-white border-green-600">Approve</Button>
-                      <Button size="sm" onClick={() => { setDecisionMode('reject'); setDecisionNote(''); setConfirmTarget({ type: 'statement', item: s }); }} className="bg-red-600 hover:bg-red-700 text-white border-red-600">Reject</Button>
-                      <Button size="sm" onClick={() => { setDecisionMode('correction_requested'); setDecisionNote(''); setConfirmTarget({ type: 'statement', item: s }); }} className="bg-amber-500 hover:bg-amber-600 text-white border-amber-500">Correction</Button>
-                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap"><div className="flex items-center gap-2"><Link to={`/president/statements/${s.id}`}>View</Link>
+                      <Button size="sm" onClick={() => { setDecisionMode('approve'); setDecisionNote(''); setConfirmTarget({ type: 'statement', item: s }); }} className="shrink-0 whitespace-nowrap bg-green-600 hover:bg-green-700 text-white border-green-600">Approve</Button>
+                      <Button size="sm" onClick={() => { setDecisionMode('reject'); setDecisionNote(''); setConfirmTarget({ type: 'statement', item: s }); }} className="shrink-0 whitespace-nowrap bg-red-600 hover:bg-red-700 text-white border-red-600">Reject</Button>
+                      <Button size="sm" onClick={() => { setDecisionMode('correction_requested'); setDecisionNote(''); setConfirmTarget({ type: 'statement', item: s }); }} className="shrink-0 whitespace-nowrap bg-amber-500 hover:bg-amber-600 text-white border-amber-500">Correction</Button></div></td>
                   </tr>
                 ))}
               </tbody>
@@ -226,7 +220,7 @@ export function PresidentPendingPage() {
             </p>
             <div className="flex justify-end gap-2">
               <Button variant="outline" size="sm" disabled={submitting} onClick={() => setConfirmTarget(null)}>Cancel</Button>
-              <Button size="sm" disabled={submitting} className={decisionMode === 'approve' ? 'bg-green-600 hover:bg-green-700 text-white border-green-600' : decisionMode === 'reject' ? 'bg-red-600 hover:bg-red-700 text-white border-red-600' : 'bg-amber-500 hover:bg-amber-600 text-white border-amber-500'} onClick={() => void handleConfirmApprove()}>
+              <Button size="sm" disabled={submitting} className={`shrink-0 whitespace-nowrap ${decisionMode === 'approve' ? 'bg-green-600 hover:bg-green-700 text-white border-green-600' : decisionMode === 'reject' ? 'bg-red-600 hover:bg-red-700 text-white border-red-600' : 'bg-amber-500 hover:bg-amber-600 text-white border-amber-500'}`} onClick={() => void handleConfirmApprove()}>
   {submitting ? 'Saving...' : decisionMode === 'approve' ? 'Confirm Approve' : decisionMode === 'reject' ? 'Confirm Reject' : 'Confirm Correction'}
 </Button>
             </div>
