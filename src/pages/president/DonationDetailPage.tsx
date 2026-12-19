@@ -109,7 +109,7 @@ export function PresidentDonationDetailPage() {
           <Badge status={donation.status} />
         </CardHeader>
         <CardContent className="space-y-6">
-          <div className="grid grid-cols-2 gap-4 bg-gray-50 p-4 rounded-lg">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-gray-50 p-4 rounded-lg">
             <div>
               <p className="text-sm text-gray-500">Received Date</p>
               <p className="font-semibold text-gray-900">{formatDate(donation.received_date)}</p>

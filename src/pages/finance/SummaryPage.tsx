@@ -246,7 +246,7 @@ export function FinanceSummaryPage() {
           {loading ? (
             <div className="py-8 text-center text-gray-500">Loading approved donations...</div>
           ) : (
-            <div className="table-container">
+            <div className="table-container w-full max-w-full overflow-x-auto">
               <table className="table">
                 <thead>
                   <tr>
@@ -295,7 +295,7 @@ export function FinanceSummaryPage() {
           {loading ? (
             <div className="py-8 text-center text-gray-500">Loading approved welfare aid...</div>
           ) : (
-            <div className="table-container">
+            <div className="table-container w-full max-w-full overflow-x-auto">
               <table className="table">
                 <thead>
                   <tr>

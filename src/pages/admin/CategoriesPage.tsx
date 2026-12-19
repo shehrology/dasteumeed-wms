@@ -164,7 +164,7 @@ export function AdminCategoriesPage() {
           {categories.length === 0 ? (
             <p className="text-gray-500">No categories found.</p>
           ) : (
-            <div className="table-container">
+            <div className="table-container w-full max-w-full overflow-x-auto">
               <table className="table">
                 <thead>
                   <tr>

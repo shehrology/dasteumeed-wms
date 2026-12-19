@@ -284,7 +284,7 @@ export function AdminSettingsPage() {
           <CardTitle>System Status</CardTitle>
         </CardHeader>
         <CardContent className="py-4">
-          <div className="grid grid-cols-2 gap-4 text-center">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-center">
             <div>
               <p className="text-sm text-gray-500">Last Audit Check</p>
               <p className="text-2xl font-bold text-green-600">2 hours ago</p>

@@ -243,7 +243,7 @@ export function AdminMembersPage() {
           ) : persons.length === 0 ? (
             <div className="py-8 text-center text-gray-500">No members registered yet.</div>
           ) : (
-            <div className="table-container">
+            <div className="table-container w-full max-w-full overflow-x-auto">
               <table className="table">
                 <thead>
                   <tr>

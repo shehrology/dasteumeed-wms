@@ -172,7 +172,7 @@ export function HomePage() {
           </Button>
         </CardHeader>
         <CardContent>
-          <div className="table-container">
+          <div className="table-container w-full max-w-full overflow-x-auto">
             <table className="table">
               <thead>
                 <tr>
@@ -203,7 +203,7 @@ export function HomePage() {
           <CardTitle>Approved Welfare Aid</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="table-container">
+          <div className="table-container w-full max-w-full overflow-x-auto">
             <table className="table">
               <thead>
                 <tr>
