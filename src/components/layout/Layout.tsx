@@ -389,6 +389,10 @@ const formatNotifSender = (n: any) => {
                                   {t.isCorrection ? 'Correction' : t.isApproved ? 'Approved' : 'Review'}
                                 </span>
                               </div>
+                                <div className="flex items-center justify-between gap-2 text-[11px] text-gray-500">
+                                  <span className="truncate">From: <strong className="font-medium text-gray-700">{formatNotifSender(n)}</strong></span>
+                                  <span className="shrink-0">{formatNotifTimestamp(n?.created_at)}</span>
+                                </div>
                               {isPresident && !t.isApproved && t.href && (
                                 <div className="flex items-center gap-1.5 pt-0.5" onClick={(e) => e.stopPropagation()}>
                                   <button type="button" onClick={() => { setNotifOpen(false); navigate(`${t.href}?action=approve`); }} className="rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-emerald-700">Approve</button>
