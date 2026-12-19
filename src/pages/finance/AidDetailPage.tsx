@@ -132,7 +132,8 @@ export function FinanceAidDetailPage() {
             noteLower.includes(`[${b.beneficiary_code.toLowerCase()}]`) ||
             noteLower.includes(b.name.trim().toLowerCase())
         ) || null;
-        const byId = (data as any)?.beneficiary || (matchedBeneficiary && (data as any)?.beneficiary_id === matchedBeneficiary.id ? matchedBeneficiary : null);
+        const benId = (data as any)?.beneficiary_id;
+        const byId = (data as any)?.beneficiary || (benId ? (bens || []).find((b: any) => b.id === benId) || null : null);
 setMatchedBeneficiary(byId || foundBen);
 
         if (data.receipt_url) {
