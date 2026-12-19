@@ -102,25 +102,20 @@ export function FinanceStatementsPage() {
       alert('No uploaded PDF found for this statement.');
       return;
     }
-    const win = window.open('', '_blank', 'noopener,noreferrer');
     try {
       const url = await resolveStatementUrl(stmt, false);
       if (!url) {
-        if (win && !win.closed) win.close();
         alert('Unable to load PDF file from storage.');
         return;
       }
-      if (win && !win.closed) {
-        win.location.replace(url);
-      } else {
-        window.open(url, '_blank', 'noopener,noreferrer');
+      const opened = window.open(url, '_blank', 'noopener,noreferrer');
+      if (!opened) {
+        window.location.assign(url);
       }
     } catch {
-      if (win && !win.closed) win.close();
       alert('Unable to load PDF file from storage.');
     }
   };
-
   const handleDownloadPdf = async (stmt: Statement) => {
     if (!stmt.file_url) {
       alert('No uploaded PDF found for this statement.');
@@ -175,7 +170,7 @@ export function FinanceStatementsPage() {
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => { void handleViewPdf(s); }}
+            onClick={(e) => { e.preventDefault(); e.stopPropagation(); void handleViewPdf(s); }}
           >
             <Eye className="h-3.5 w-3.5 mr-1" /> View PDF
           </Button>
