@@ -239,6 +239,10 @@ export function FinanceAidFormPage() {
         village_area: villageVal,
         contact_number: formData.beneficiary_contact.trim() || null,
       });
+      if (!resolvedBeneficiary?.id) {
+        alert('Beneficiary ID is missing after saving beneficiary. Please check beneficiaries permissions.');
+        return;
+      }
     }
 
     const missingFiles: string[] = [];
@@ -316,7 +320,7 @@ export function FinanceAidFormPage() {
           receipt_url: receiptPath,
           distribution_photo_url: photoPath,
           additional_proof_url: additionalProofPath,
-          beneficiary_id: resolvedBeneficiary?.id ?? null,
+          beneficiary_id: resolvedBeneficiary!.id,
           status: 'pending',
           rejection_reason: null,
         } as never);
@@ -337,13 +341,17 @@ export function FinanceAidFormPage() {
         receipt_url: receiptPath,
         distribution_photo_url: photoPath,
         additional_proof_url: additionalProofPath,
-        beneficiary_id: resolvedBeneficiary?.id ?? null,
+        beneficiary_id: resolvedBeneficiary!.id,
         status: 'pending',
         created_by: user.id,
         approved_by: null,
         rejection_reason: null,
       });
 
+      if (createdAid && !createdAid.beneficiary_id) {
+        console.warn("Saved welfare_aid without beneficiary_id:", createdAid.id, "expected:", resolvedBeneficiary?.id);
+        alert("Warning: Aid saved, but beneficiary_id returned null from database. Check Supabase RLS/triggers.");
+      }
       if (createdAid?.id && selectedDeliveryIds.length > 0) {
         await linkMembersToAid(createdAid.id, selectedDeliveryIds);
       }
