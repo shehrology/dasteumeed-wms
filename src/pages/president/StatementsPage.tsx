@@ -10,6 +10,20 @@ import { Statement } from '../../types';
 import { formatNumber, cn } from '../../lib/utils/helpers';
 import { Search, ChevronLeft, ChevronRight } from 'lucide-react';
 
+async function triggerDirectDownload(url: string, filename: string) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('Download failed');
+  const blob = await res.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = objectUrl;
+  a.download = filename.endsWith('.pdf') ? filename : `${filename}.pdf`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 2000);
+}
+
 export function PresidentStatementsPage() {
   const [data, setData] = useState<Statement[]>([]);
   const [loading, setLoading] = useState(true);
