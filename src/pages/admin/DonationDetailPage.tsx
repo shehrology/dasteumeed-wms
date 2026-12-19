@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { resolveBackTarget } from '../../lib/navigation/smartBack';
 import { useAuth } from '../../contexts/AuthContext';
 import { getDonation, updateDonation } from '../../lib/supabase/queries';
 import { Button } from '../../components/ui/Button';
@@ -13,6 +14,9 @@ import { ArrowLeft, Edit, Trash2 } from 'lucide-react';
 export function AdminDonationDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const backTarget = resolveBackTarget(location.pathname, (location.state as { from?: string } | null)?.from);
+  const handleSmartBack = () => navigate(backTarget);
   const { user } = useAuth();
   const [donation, setDonation] = useState<Donation | null>(null);
   const [loading, setLoading] = useState(true);
@@ -63,7 +67,7 @@ export function AdminDonationDetailPage() {
         <div className="text-sm mt-1">This record has been soft-deleted and excluded from totals.</div>
       </div>
       <div className="flex items-center justify-between">
-        <Button variant="outline" onClick={() => navigate(-1)}>
+        <Button variant="outline" onClick={handleSmartBack}>
           <ArrowLeft className="h-4 w-4 mr-2" /> Back
         </Button>
         <Badge>{(donation as { deleted_at?: string | null })?.deleted_at ? 'deleted' : String(donation.status || 'pending')}</Badge>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { resolveBackTarget } from '../../lib/navigation/smartBack';
 import {
   getWelfareAidById,
   getBeneficiaries,
@@ -107,6 +108,9 @@ export function FinanceAidDetailPage() {
   const profile = authCtx.profile;
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const backTarget = resolveBackTarget(location.pathname, (location.state as { from?: string } | null)?.from);
+  const handleSmartBack = () => navigate(backTarget);
   const [aid, setAid] = useState<WelfareAid | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -335,7 +339,7 @@ setMatchedBeneficiary(byId || foundBen);
     return (
       <div className="max-w-2xl mx-auto py-12 text-center space-y-4">
         <p className="text-red-600 font-medium">{errorMsg}</p>
-        <Button variant="outline" onClick={() => navigate('/finance/aid')}>
+        <Button variant="outline" onClick={handleSmartBack}>
           <ArrowLeft className="h-4 w-4 mr-2" /> Back to Welfare Aid
         </Button>
       </div>
@@ -346,7 +350,7 @@ setMatchedBeneficiary(byId || foundBen);
     return (
       <div className="max-w-2xl mx-auto py-12 text-center space-y-4">
         <p className="text-gray-700 font-medium">Aid record not found.</p>
-        <Button variant="outline" onClick={() => navigate('/finance/aid')}>
+        <Button variant="outline" onClick={handleSmartBack}>
           <ArrowLeft className="h-4 w-4 mr-2" /> Back to Welfare Aid
         </Button>
       </div>
@@ -369,7 +373,7 @@ setMatchedBeneficiary(byId || foundBen);
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Button variant="outline" onClick={() => navigate('/finance/aid')}>
+        <Button variant="outline" onClick={handleSmartBack}>
           <ArrowLeft className="h-4 w-4 mr-2" /> Back to Welfare Aid
         </Button>
         <Button onClick={handleDownloadPdf}>

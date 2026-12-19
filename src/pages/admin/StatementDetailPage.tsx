@@ -1,7 +1,8 @@
 import { downloadPdfDirect } from '../../lib/utils/downloadPdf';
 import { formatStatementType, formatDateTime } from "../../lib/utils/helpers";;
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate , Link} from 'react-router-dom';
+import { useParams, useNavigate, Link, useLocation } from 'react-router-dom';
+import { resolveBackTarget } from '../../lib/navigation/smartBack';
 import { useAuth } from '../../contexts/AuthContext';
 import { getStatement, updateStatement } from '../../lib/supabase/queries';
 import { createSignedUrl } from '../../lib/supabase/client';
@@ -32,6 +33,9 @@ async function forcePdfDownload(url: string, filename: string) {
 export function AdminStatementDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const backTarget = resolveBackTarget(location.pathname, (location.state as { from?: string } | null)?.from);
+  const handleSmartBack = () => navigate(backTarget);
   const { user } = useAuth();
   const [statement, setStatement] = useState<Statement | null>(null);
   const [loading, setLoading] = useState(true);
@@ -96,7 +100,7 @@ export function AdminStatementDetailPage() {
         </div>
       )}
       <div className="flex items-center justify-between">
-        <Button variant="outline" onClick={() => navigate(-1)}>
+        <Button variant="outline" onClick={handleSmartBack}>
           <ArrowLeft className="h-4 w-4 mr-2" /> Back
         </Button>
         <Badge>{(statement as { deleted_at?: string | null })?.deleted_at ? 'deleted' : String(statement.status || 'pending')}</Badge>

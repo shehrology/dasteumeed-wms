@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { resolveBackTarget } from '../../lib/navigation/smartBack';
 import { useAuth } from '../../contexts/AuthContext';
 import { getDonation, updateDonation } from '../../lib/supabase/queries';
 import { Button } from '../../components/ui/Button';
@@ -13,6 +14,9 @@ import { ArrowLeft, Eye } from 'lucide-react';
 export function FinanceDonationDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const backTarget = resolveBackTarget(location.pathname, (location.state as { from?: string } | null)?.from);
+  const handleSmartBack = () => navigate(backTarget);
   const { user } = useAuth();
   const [donation, setDonation] = useState<Donation | null>(null);
   const [loading, setLoading] = useState(true);
@@ -42,7 +46,7 @@ export function FinanceDonationDetailPage() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
-      <Button variant="outline" onClick={() => navigate('/finance/donations')}>
+      <Button variant="outline" onClick={handleSmartBack}>
         <ArrowLeft className="h-4 w-4 mr-2" /> Back to Donations
       </Button>
 

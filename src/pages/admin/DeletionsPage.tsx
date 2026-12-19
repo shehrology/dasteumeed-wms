@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
+import { recordOriginPath } from '../../lib/navigation/smartBack';
 import { ExternalLink, RefreshCw, Search } from 'lucide-react';
 import { supabase } from '../../lib/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
@@ -35,6 +37,7 @@ function getDetailRoute(entityType: string, id: string): string | null {
 
 export function AdminDeletionsPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [rows, setRows] = useState<DeletionLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -218,7 +221,7 @@ export function AdminDeletionsPage() {
       cell: (r) => {
         const detailPath = getDetailRoute(r.entity_type, r.id);
         return detailPath ? (
-          <Button variant="outline" size="sm" onClick={() => navigate(detailPath)}>
+          <Button variant="outline" size="sm" onClick={() => (() => { const origin = `${location.pathname}${location.search}`; recordOriginPath(location.pathname, location.search); navigate(detailPath, { state: { from: origin } }); })()}>
             <ExternalLink className="h-4 w-4 mr-1" /> Detail
           </Button>
         ) : (
