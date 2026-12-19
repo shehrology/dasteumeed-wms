@@ -22,6 +22,7 @@ import { AdminAidDetailPage } from './pages/admin/AidDetailPage';
 import { AdminStatementsPage } from './pages/admin/StatementsPage';
 import { AdminStatementDetailPage } from './pages/admin/StatementDetailPage';
 import { AdminPendingApprovalsPage } from './pages/admin/PendingApprovalsPage';
+import { AdminSummaryPage } from './pages/admin/SummaryPage';
 import { FinanceDonationsPage } from './pages/finance/DonationsPage';
 import { FinanceDonationFormPage } from './pages/finance/DonationFormPage';
 import { FinanceAidPage } from './pages/finance/AidPage';
@@ -135,6 +136,7 @@ function AdminRoutes() {
           <Route path="welfare-aid" element={<AdminAidPage />} />
           <Route path="welfare-aid/:id" element={<AdminAidDetailPage />} />
           <Route path="statements" element={<AdminStatementsPage />} />
+      <Route path="summary" element={<AdminSummaryPage />} />
           <Route path="statements/:id" element={<AdminStatementDetailPage />} />
           <Route path="pending-approvals" element={<AdminPendingApprovalsPage />} />
           <Route path="profile" element={<ProfilePage />} />
