@@ -154,7 +154,7 @@ export function PresidentDashboard() {
       </div>
 
             {/* Main Metric Cards */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           title="Total Donations"
           value={formatCurrency(donationStats?.total || 0)}
@@ -181,33 +181,29 @@ export function PresidentDashboard() {
           iconColor="bg-purple-100 text-purple-600"
           trend={(financial?.balance ?? ((donationStats?.total || 0) - (aidStats?.total || 0))) >= 0 ? "up" : "down"}
         />
-      </div>
 
-      {/* Pending Your Review (Isolated light-red + slow bulb fade) */}
-      <div
-        data-pending-alert={totalPending > 0 ? "true" : "false"}
-        onClick={() => navigate('/president/pending')}
-        role="button"
-        tabIndex={0}
-        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigate('/president/pending'); }}
-        className={`cursor-pointer rounded-xl border p-5 transition-colors flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 ${totalPending > 0 ? 'bg-red-50 border-red-300 text-red-950' : 'bg-white border-gray-200 text-gray-900'}`}
-      >
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
+        <div
+          data-pending-alert={totalPending > 0 ? "true" : "false"}
+          onClick={() => navigate('/president/pending')}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigate('/president/pending'); }}
+          className={`cursor-pointer rounded-xl border p-5 transition-colors flex flex-col justify-between h-full ${totalPending > 0 ? 'bg-red-50 border-red-300 text-red-950' : 'bg-white border-gray-200 text-gray-900'}`}
+        >
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-sm font-medium text-gray-600">Pending Your Review</span>
             <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-yellow-100 text-yellow-700">
               <Clock className="h-4 w-4" />
             </span>
-            <h2 className="text-base font-semibold">Pending Your Review</h2>
           </div>
-          <p className="text-sm text-gray-700">
+          <div className="text-3xl font-bold mt-3">{formatNumber(totalPending)}</div>
+          <div className="text-xs text-gray-700 mt-2">
             {`Donations: ${pendingDonations} | Aid: ${pendingAid} | Statements: ${pendingStatements}`}
-          </p>
-        </div>
-        <div className="flex items-center gap-4">
-          <div className="text-3xl font-bold">{formatNumber(totalPending)}</div>
-          <span className="text-xs font-medium underline">Review Now</span>
+          </div>
         </div>
       </div>
+
+
 
       {/* Financial Statistics & Graphs */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">

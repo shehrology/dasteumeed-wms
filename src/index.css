@@ -88,7 +88,6 @@
 @media (prefers-reduced-motion: reduce) {
   
 }
-
 @keyframes presidentBulbFade {
   0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.22); }
   50% { opacity: 0.65; box-shadow: 0 0 18px 2px rgba(239, 68, 68, 0.14); }
