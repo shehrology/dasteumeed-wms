@@ -51,6 +51,11 @@ export function AdminUsersPage() {
       setError('Supabase Auth User UID is required.');
       return;
     }
+    const cleanUid = authUserId.trim();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cleanUid)) {
+      setError('Supabase Auth User UID must be a valid UUID (from Auth Users).');
+      return;
+    }
     if (!email.trim() || !fullName.trim()) {
       setError('Email and full name are required.');
       return;
@@ -82,7 +87,7 @@ export function AdminUsersPage() {
       setSuccess('User profile created and linked to Auth UID.');
       await loadUsers();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create user profile.');
+      setError((err as any)?.message || (err as any)?.details || 'Failed to create user profile.');
     } finally {
       setSubmitting(false);
     }
