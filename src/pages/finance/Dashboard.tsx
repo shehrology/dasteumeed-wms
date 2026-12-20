@@ -63,6 +63,7 @@ export function FinanceDashboard() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [correctionCount, setCorrectionCount] = useState(0);
+  const [corrBreakdown, setCorrBreakdown] = useState({ donations: 0, aid: 0, statements: 0 });
   const [pendingStatements, setPendingStatements] = useState(0);
 
   const fetchStats = async () => {
@@ -78,6 +79,10 @@ export function FinanceDashboard() {
       ]);
       const getTotal = (res: any) => Number(res?.count ?? res?.total ?? res?.total_count ?? res?.pagination?.total ?? (Array.isArray(res?.data) ? res.data.length : 0));
       const corrTotal = getTotal(donCorr) + getTotal(aidCorr) + getTotal(stmtCorr);
+      const donCorrCount = getTotal(donCorr);
+      const aidCorrCount = getTotal(aidCorr);
+      const stmtCorrCount = getTotal(stmtCorr);
+      setCorrBreakdown({ donations: donCorrCount, aid: aidCorrCount, statements: stmtCorrCount });
       setCorrectionCount(corrTotal);
       setPendingStatements(getTotal(stmtPend));
       setFinancial(fin);
