@@ -5,7 +5,7 @@ import { getFinancialSummary, getDonationStats, getWelfareAidStats, getDonations
 import { Button } from '../../components/ui/Button';
 import { RoleBadge } from '../../components/ui/Badge';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
-import { DashboardChart } from '../../components/ui/DashboardChart';
+import { FinancialStatisticsSection } from '../../components/FinancialStatisticsSection';
 import { cn, formatCurrency, formatNumber } from '../../lib/utils/helpers';
 import {
   DollarSign,
@@ -224,29 +224,7 @@ export function FinanceDashboard() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <DashboardChart
-          type="bar"
-          labels={monthLabels}
-          datasets={[{ label: 'Monthly Donations (PKR)', data: donSeries, backgroundColor: '#16a34a' }]}
-        />
-        <DashboardChart
-          type="doughnut"
-          labels={['Approved Donations (PKR)', 'Approved Welfare Aid (PKR)']}
-          datasets={[{ label: 'Amount (PKR)', data: [totalDonations, totalAid], backgroundColor: ['#16a34a', '#dc2626'] }]}
-        />
-        <DashboardChart
-          type="line"
-          labels={monthLabels}
-          datasets={[
-            { label: 'Monthly Donations (PKR)', data: donSeries, borderColor: '#16a34a', tension: 0.25 },
-            { label: 'Monthly Welfare Aid (PKR)', data: aidSeries, borderColor: '#dc2626', tension: 0.25 }
-          ]}
-        />
-        <DashboardChart
-          type="doughnut"
-          labels={['Approved Donations (PKR)', 'Approved Welfare Aid (PKR)']}
-          datasets={[{ label: 'Amount (PKR)', data: [totalDonations, totalAid], backgroundColor: ['#16a34a', '#dc2626'] }]}
-        />
+      <FinancialStatisticsSection />
       </div>
     </div>
   );
