@@ -157,11 +157,15 @@ export function PresidentDashboard() {
     if (/^https?:\/\//i.test(raw)) return raw;
 
     const cleanPath = raw.replace(/^\/+/, '');
+    const stmtType = String(details.statement_type || '').toLowerCase();
+    const preferred = stmtType === 'public' ? 'public-statements' : 'official-statements';
     const candidates = Array.from(
       new Set([
         details.storage_bucket,
         details.bucket_name,
-        'YOUR_BUCKET_NAME_HERE',
+        preferred,
+        stmtType === 'public' ? 'official-statements' : 'public-statements',
+        'statements',
       ].filter(Boolean))
     ) as string[];
 
@@ -172,7 +176,7 @@ export function PresidentDashboard() {
           return signed.signedUrl;
         }
       } catch {
-        // ignore
+        // try next bucket
       }
     }
     return null;
