@@ -94,6 +94,16 @@ function resolveBeneficiaryAddress(b: any, aid: any): string {
   }
   return 'Not recorded';
 }
+const dedupeDeletionRequests = (rows: any[] | null | undefined): any[] => {
+  const list = Array.isArray(rows) ? rows : [];
+  const seen = new Set<string>();
+  return list.filter((r: any) => {
+    const key = `${r?.entity_type || ''}:${r?.entity_id || r?.entity_ref || r?.id}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+};
 const formatPaymentMethodLabel = (val: unknown): string => {
   const key = String(val || '').trim().toLowerCase();
   const map: Record<string, string> = {
@@ -177,7 +187,7 @@ export function PresidentDashboard() {
       setFinancial(fin);
       try {
         const delReqs = await getPendingDeletionRequests();
-        setDeletionRequests(delReqs);
+        setDeletionRequests(dedupeDeletionRequests(delReqs || []));
       } catch {
         setDeletionRequests([]);
       }

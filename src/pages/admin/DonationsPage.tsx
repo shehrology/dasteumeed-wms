@@ -115,8 +115,10 @@ export function AdminDonationsPage() {
         setToastMsg('Deletion request sent to the President for authorization.');
       } catch (err) {
         console.error('Failed to request donation deletion:', err);
-        setToastVariant('error');
-        setToastMsg('Failed to send deletion request.');
+        const errMsg = String((err as any)?.message || '');
+      const isDup = (err as any)?.code === 'ALREADY_PENDING_DELETION' || /already has a pending deletion request|duplicate|already sent/i.test(errMsg);
+      setToastVariant('error');
+        setToastMsg(isDup ? 'This entry has already been sent to the President for deletion approval.' : 'Failed to send deletion request.');
       }
     };
 

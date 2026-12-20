@@ -41,47 +41,59 @@ export async function createDeletionRequest(params: {
   entityType: DeletionEntityType;
   entityId: string;
   entityRef?: string | null;
-  entitySummary?: string | null;
+  reason: string;
   requestedBy: string;
-  reason?: string | null;
+  snapshot?: Record<string, any> | null;
 }): Promise<DeletionRequestRecord> {
+  const { data: existingPending, error: dupErr } = await supabase
+    .from('deletion_requests')
+    .select('id, status')
+    .eq('entity_type', params.entityType)
+    .eq('entity_id', params.entityId)
+    .eq('status', 'pending')
+    .limit(1);
+
+  if (!dupErr && Array.isArray(existingPending) && existingPending.length > 0) {
+    const e: any = new Error('This entry already has a pending deletion request sent to the President for authorization.');
+    e.code = 'ALREADY_PENDING_DELETION';
+    throw e;
+  }
+
   const { data, error } = await supabase
     .from('deletion_requests')
     .insert({
       entity_type: params.entityType,
       entity_id: params.entityId,
       entity_ref: params.entityRef ?? null,
-      entity_summary: params.entitySummary ?? null,
+      reason: params.reason,
       requested_by: params.requestedBy,
-      reason: params.reason?.trim() || 'Requested by Administrator',
       status: 'pending',
+      snapshot: params.snapshot ?? null,
     })
-    .select()
+    .select('*')
     .single();
 
-  if (error) throw error;
+  if (error || !data) {
+    throw error || new Error('Failed to create deletion request.');
+  }
 
   try {
-    const presidentIds = await getUserIdsByRoles(['president']);
-    if (presidentIds.length > 0) {
-      await dispatchBatchedNotification({
-        recipientIds: presidentIds,
-        actorId: params.requestedBy,
-        eventType: 'deletion_request',
-        title: 'Deletion Authorization Required',
-        message: `The Administrator has requested to delete ${params.entityType.replace('_', ' ')} ${params.entityRef || params.entityId}. Do you want to approve this request?`,
-        entityType: params.entityType,
-        title_ref: undefined,
-        link: '/president/dashboard',
-      } as any);
-    }
-  } catch (err) {
-    console.warn('Deletion request notification failed:', err);
+    await supabase.rpc('notify_finance_and_president', {
+      eventType: 'deletion_request',
+      title: 'Deletion Authorization Required',
+      message: `The Administrator has requested to delete ${params.entityType.replace('_', ' ')} ${params.entityRef || params.entityId}. Do you want to approve this request?`,
+      entityType: params.entityType,
+      entityId: params.entityId,
+      entityRef: params.entityRef ?? null,
+      title_ref: undefined,
+      link: '/president/dashboard',
+    });
+  } catch {
+    // keep request creation succeeding even if notification RPC fails
   }
 
   return data as DeletionRequestRecord;
 }
-
 export async function getPendingDeletionRequests(): Promise<DeletionRequestRecord[]> {
   const { data, error } = await supabase
     .from('deletion_requests')
