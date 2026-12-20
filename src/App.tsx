@@ -1,6 +1,8 @@
 import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './contexts/AuthContext';
+import { UndoProvider } from './contexts/UndoContext';
+import { UndoToast } from './components/ui/UndoToast';
 import { LoginPage } from './pages/login/LoginPage';
 import { HomePage } from './pages/public/HomePage';
 import { DonationsPublicPage } from './pages/public/DonationsPublicPage';
@@ -221,6 +223,7 @@ function AppRoutes() {
   const rolePath = user ? getRoleDashboardPath(profile?.role) : null;
 
   return (
+    <UndoProvider>
     <Routes>
       <Route path="/" element={<HomePage />} />
       <Route path="/donations" element={<DonationsPublicPage />} />
@@ -243,6 +246,8 @@ function AppRoutes() {
       <Route path="/notifications" element={<RequireAuth><RoleLayout allowedRoles={['admin', 'finance', 'president']} title="Notification History"><NotificationHistory /></RoleLayout></RequireAuth>} />
       <Route path="*" element={<HomePage />} />
     </Routes>
+  <UndoToast />
+  </UndoProvider>
   );
 }
 
