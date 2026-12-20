@@ -29,10 +29,7 @@ export function NotificationHistory() {
   const [filter, setFilter] = useState<'all' | 'unread' | 'read'>('all');
 
   const loadAll = async () => {
-    if (!user?.id) {
-      setLoading(false);
-      return;
-    }
+    if (!user?.id) { setLoading(false); return; }
     setLoading(true);
     try {
       const { data, error } = await supabase
@@ -41,17 +38,11 @@ export function NotificationHistory() {
         .or(`recipient_id.eq.${user.id},user_id.eq.${user.id}`)
         .order('created_at', { ascending: false })
         .limit(200);
-      if (!error && Array.isArray(data)) {
-        setRows(data as HistoryRow[]);
-      }
-    } finally {
-      setLoading(false);
-    }
+      if (!error && Array.isArray(data)) setRows(data as HistoryRow[]);
+    } finally { setLoading(false); }
   };
 
-  useEffect(() => {
-    void loadAll();
-  }, [user?.id]);
+  useEffect(() => { void loadAll(); }, [user?.id]);
 
   const isRead = (r: HistoryRow) => Boolean(r.is_read ?? r.read ?? false);
   const getMsg = (r: HistoryRow) => r.message ?? r.description ?? '';
@@ -105,52 +96,27 @@ export function NotificationHistory() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <Button variant="outline" size="sm" onClick={() => navigate(-1)}>
-            <ArrowLeft className="mr-1 h-4 w-4" /> Back
-          </Button>
+          <Button variant="outline" size="sm" onClick={() => navigate(-1)}><ArrowLeft className="mr-1 h-4 w-4" /> Back</Button>
           <div>
             <h1 className="text-2xl font-bold text-gray-900">Notification History</h1>
-            <p className="text-sm text-gray-600">
-              Complete log of recent and older notifications ({rows.length} total, {unreadCount} unread)
-            </p>
+            <p className="text-sm text-gray-600">Complete log of recent and older notifications ({rows.length} total, {unreadCount} unread)</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => void loadAll()}>
-            <RefreshCw className="mr-1 h-4 w-4" /> Refresh
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => void handleMarkAll()} disabled={unreadCount === 0}>
-            <CheckCheck className="mr-1 h-4 w-4" /> Mark All as Read
-          </Button>
+          <Button variant="outline" size="sm" onClick={() => void loadAll()}><RefreshCw className="mr-1 h-4 w-4" /> Refresh</Button>
+          <Button variant="outline" size="sm" onClick={() => void handleMarkAll()} disabled={unreadCount === 0}><CheckCheck className="mr-1 h-4 w-4" /> Mark All as Read</Button>
         </div>
       </div>
-
       <Card>
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <CardTitle className="text-base">All Notifications</CardTitle>
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
               <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-gray-400" />
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search notifications..."
-                className="h-9 rounded-lg border border-gray-300 pl-8 pr-3 text-sm focus:border-blue-500 focus:outline-none"
-              />
+              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search notifications..." className="h-9 rounded-lg border border-gray-300 pl-8 pr-3 text-sm focus:border-blue-500 focus:outline-none" />
             </div>
             {(['all', 'unread', 'read'] as const).map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => setFilter(tab)}
-                className={`h-9 rounded-lg px-3 text-xs font-medium capitalize border ${
-                  filter === tab
-                    ? 'border-blue-600 bg-blue-600 text-white'
-                    : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
-                }`}
-              >
-                {tab}
-              </button>
+              <button key={tab} type="button" onClick={() => setFilter(tab)} className={`h-9 rounded-lg px-3 text-xs font-medium capitalize border ${filter === tab ? 'border-blue-600 bg-blue-600 text-white' : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'}`}>{tab}</button>
             ))}
           </div>
         </CardHeader>
@@ -162,33 +128,16 @@ export function NotificationHistory() {
           ) : (
             filtered.map((r) => {
               const read = isRead(r);
-              const dt = r.created_at
-                ? new Date(r.created_at).toLocaleString(undefined, {
-                    day: '2-digit',
-                    month: 'short',
-                    year: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })
-                : 'Time unavailable';
+              const dt = r.created_at ? new Date(r.created_at).toLocaleString(undefined, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Time unavailable';
               const badge = r.metadata?.status || r.event_type || r.type || null;
               return (
-                <button
-                  key={String(r.id)}
-                  type="button"
-                  onClick={() => void handleOpen(r)}
-                  className={`w-full px-4 py-4 text-left transition hover:bg-gray-50 ${!read ? 'bg-blue-50/40' : ''}`}
-                >
+                <button key={String(r.id)} type="button" onClick={() => void handleOpen(r)} className={`w-full px-4 py-4 text-left transition hover:bg-gray-50 ${!read ? 'bg-blue-50/40' : ''}`}>
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-semibold text-gray-900 break-words">{r.title}</span>
                         {!read && <span className="h-2 w-2 rounded-full bg-blue-600" />}
-                        {badge && (
-                          <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-700">
-                            {badge}
-                          </span>
-                        )}
+                        {badge && <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-700">{badge}</span>}
                       </div>
                       <p className="mt-1 text-xs text-gray-600 break-words whitespace-normal">{getMsg(r)}</p>
                     </div>
