@@ -5,6 +5,7 @@ import { LoginPage } from './pages/login/LoginPage';
 import { HomePage } from './pages/public/HomePage';
 import { DonationsPublicPage } from './pages/public/DonationsPublicPage';
 import { ProfilePage } from './pages/ProfilePage';
+import { NotificationHistory } from './pages/NotificationHistory';
 import { AdminDashboard } from './pages/admin/Dashboard';
 import { FinanceDashboard } from './pages/finance/Dashboard';
 import { PresidentDashboard } from './pages/president/Dashboard';
@@ -140,6 +141,7 @@ function AdminRoutes() {
           <Route path="statements/:id" element={<AdminStatementDetailPage />} />
           <Route path="pending-approvals" element={<AdminPendingApprovalsPage />} />
           <Route path="profile" element={<ProfilePage />} />
+          <Route path="notifications" element={<NotificationHistory />} />
           <Route path="" element={<Navigate to="dashboard" replace />} />
           <Route path="*" element={<Navigate to="dashboard" replace />} />
         </Routes>
@@ -168,6 +170,7 @@ function FinanceRoutes() {
           <Route path="summary" element={<FinanceSummaryPage />} />
           <Route path="pending" element={<FinancePendingPage />} />
           <Route path="profile" element={<ProfilePage />} />
+          <Route path="notifications" element={<NotificationHistory />} />
           <Route path="" element={<Navigate to="dashboard" replace />} />
           <Route path="*" element={<Navigate to="dashboard" replace />} />
         </Routes>
@@ -192,6 +195,7 @@ function PresidentRoutes() {
           <Route path="summary" element={<PresidentSummaryPage />} />
           <Route path="audit" element={<PresidentAuditPage />} />
           <Route path="profile" element={<ProfilePage />} />
+          <Route path="notifications" element={<NotificationHistory />} />
           <Route path="" element={<Navigate to="dashboard" replace />} />
           <Route path="*" element={<Navigate to="dashboard" replace />} />
         </Routes>
@@ -229,6 +233,7 @@ function AppRoutes() {
           </RequireAuth>
         }
       />
+      <Route path="/notifications" element={<RequireAuth><RoleLayout allowedRoles={['admin', 'finance', 'president']} title="Notification History"><NotificationHistory /></RoleLayout></RequireAuth>} />
       <Route path="*" element={<HomePage />} />
     </Routes>
   );
