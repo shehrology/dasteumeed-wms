@@ -10,11 +10,10 @@ import { useAuth } from '../../contexts/AuthContext';
 import { getStatements, updateStatement } from '../../lib/supabase/queries';
 import { DataTable, Column } from '../../components/ui/DataTable';
 import { Button } from '../../components/ui/Button';
-import { Badge } from '../../components/ui/Badge';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { Statement } from '../../types';
 import { formatNumber, cn } from '../../lib/utils/helpers';
-import { Search, ChevronLeft, ChevronRight, Edit, Trash2, FileText, Download, Eye } from 'lucide-react';
+import { Search, ChevronLeft, ChevronRight, Trash2, Download, Eye } from 'lucide-react';
 
 async function triggerDirectDownload(url: string, filename: string) {
   const res = await fetch(url);
@@ -189,28 +188,66 @@ export function AdminStatementsPage() {
       sortKey: 'statement_type'
     },
     {
-      header: 'Status',
-      accessorKey: 'status',
-      cell: (s: Statement) => <Badge status={s.status} />,
-      sortable: true,
-      sortKey: 'status'
-    },
-    {
       header: 'Actions',
-      cell: (s: Statement) => (
-        <div className="flex items-center gap-1">
-          <Link to={`/admin/statements/${s.id}`} state={{ from: `${location.pathname}${location.search}` }} onClick={(e) => { e.stopPropagation(); recordOriginPath(location.pathname, location.search); }} className="inline-flex items-center justify-center rounded-md text-sm font-medium border border-gray-300 bg-white px-3 py-1.5 text-gray-700 hover:bg-gray-50"><FileText className="h-4 w-4" /></Link>
-          <Link to={`/admin/statements/${s.id}/view`} state={{ from: `${location.pathname}${location.search}` }} onClick={(e) => { e.stopPropagation(); recordOriginPath(location.pathname, location.search); }} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center rounded-md text-sm font-medium border border-gray-300 bg-white px-3 py-1.5 text-gray-700 hover:bg-gray-50"><Eye className="h-4 w-4" /></Link>
-          {s.status !== 'approved' && (
-            <Button variant="outline" size="sm" onClick={() => handleRequestCorrection(s.id)}>
-              <Edit className="h-4 w-4" />
+      cell: (s: Statement) => {
+        const pdfUrl = (s as any).pdf_url || (s as any).file_url || (s as any).statement_url || (s as any).document_url || (s as any).url || '';
+        return (
+          <div className="flex items-center gap-1.5">
+            {pdfUrl ? (
+              <a
+                href={pdfUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="View PDF"
+                onClick={(e) => e.stopPropagation()}
+                className="inline-flex items-center gap-1 rounded-md border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50"
+              >
+                <Eye className="h-3.5 w-3.5" /> View PDF
+              </a>
+            ) : (
+              <Link
+                to={`/admin/statements/${s.id}/view`}
+                state={{ from: `${location.pathname}${location.search}` }}
+                onClick={(e) => { e.stopPropagation(); recordOriginPath(location.pathname, location.search); }}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="View PDF"
+                className="inline-flex items-center gap-1 rounded-md border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50"
+              >
+                <Eye className="h-3.5 w-3.5" /> View PDF
+              </Link>
+            )}
+            <Button
+              variant="outline"
+              size="sm"
+              title="Download PDF"
+              disabled={!pdfUrl}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (!pdfUrl) return;
+                void forcePdfDownload(pdfUrl, s.statement_number || 'statement').catch(() => {
+                  window.open(pdfUrl, '_blank', 'noopener,noreferrer');
+                });
+              }}
+              className="text-emerald-700 border-emerald-200 hover:bg-emerald-50"
+            >
+              <Download className="h-3.5 w-3.5 mr-1" /> Download
             </Button>
-          )}
-          <Button variant="outline" size="sm" className="text-red-600 hover:bg-red-50" onClick={() => setShowDeleteConfirm({ id: s.id, number: s.statement_number })}>
-            <Trash2 className="h-4 w-4" />
-          </Button>
-        </div>
-      ),
+            <Button
+              variant="outline"
+              size="sm"
+              title="Delete"
+              className="text-red-600 hover:bg-red-50"
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowDeleteConfirm({ id: s.id, number: s.statement_number });
+              }}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+        );
+      },
       sortable: false
     },
   ], []);
@@ -252,7 +289,7 @@ export function AdminStatementsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Statements</h1>
-          <p className="text-gray-600">View all uploaded statements in every status</p>
+          <p className="text-gray-600">View President-approved statements</p>
         </div>
       </div>
 
@@ -261,24 +298,12 @@ export function AdminStatementsPage() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
           <input
             type="text"
-            placeholder="Search by ID, Type, Month, Status..."
+            placeholder="Search by ID, Type, Month..."
             value={search}
             onChange={e => { setSearch(e.target.value); setPage(1); }}
             className="input pl-10"
           />
         </div>
-        <Select
-          label="Status"
-          options={[
-            { value: '', label: 'All Statuses' },
-            { value: 'pending', label: 'Pending' },
-            { value: 'approved', label: 'Approved' },
-            { value: 'rejected', label: 'Rejected' },
-            { value: 'correction_requested', label: 'Correction Requested' },
-          ]}
-          value={statusFilter}
-          onChange={() => setPage(1)}
-        />
         <Select
           label="Type"
           options={[
