@@ -189,7 +189,109 @@ export function PresidentDashboard() {
     setShowPdfViewer(false);
     try {
       const details = await getDeletionRequestEntityDetails(req);
-      setEntityDetails(details);
+      let enrichedDetails: Record<string, any> | null = details ? { ...details } : null;
+
+      if (req.entity_type === 'welfare_aid') {
+        try {
+          const aidId = details?.id || req.entity_id;
+          let aidRow: Record<string, any> | null = enrichedDetails;
+          if (aidId) {
+            const { data: freshAid } = await supabase
+              .from('welfare_aid')
+              .select('*')
+              .eq('id', aidId)
+              .maybeSingle();
+            if (freshAid) aidRow = { ...aidRow, ...freshAid };
+          }
+          if (aidRow) {
+            const benIds: string[] = Array.isArray(aidRow.beneficiary_ids)
+              ? aidRow.beneficiary_ids.filter(Boolean)
+              : aidRow.beneficiary_id
+              ? [aidRow.beneficiary_id]
+              : [];
+            let beneficiaries: any[] = Array.isArray(aidRow.beneficiaries) ? aidRow.beneficiaries : [];
+            if (beneficiaries.length === 0 && benIds.length > 0) {
+              const { data: benRows } = await supabase
+                .from('beneficiaries')
+                .select('*')
+                .in('id', benIds);
+              if (Array.isArray(benRows)) beneficiaries = benRows;
+            }
+
+            const dpIds: string[] = Array.isArray(aidRow.delivery_person_ids)
+              ? aidRow.delivery_person_ids.filter(Boolean)
+              : aidRow.delivery_person_id
+              ? [aidRow.delivery_person_id]
+              : [];
+            let deliveryPersons: any[] = Array.isArray(aidRow.delivery_persons) ? aidRow.delivery_persons : [];
+            if (deliveryPersons.length === 0 && dpIds.length > 0) {
+              const { data: dpRows } = await supabase
+                .from('delivery_persons')
+                .select('*')
+                .in('id', dpIds);
+              if (Array.isArray(dpRows)) deliveryPersons = dpRows;
+            }
+
+            const profileIds = Array.from(
+              new Set(
+                [aidRow.submitted_by, aidRow.created_by, aidRow.approved_by, aidRow.reviewed_by].filter(Boolean)
+              )
+            ) as string[];
+            let profilesMap: Record<string, any> = {};
+            if (profileIds.length > 0) {
+              const { data: profs } = await supabase
+                .from('profiles')
+                .select('id, full_name, role')
+                .in('id', profileIds);
+              if (Array.isArray(profs)) {
+                profilesMap = Object.fromEntries(profs.map((pr: any) => [pr.id, pr]));
+              }
+            }
+
+            const signIfPath = async (val: unknown, buckets: string[]): Promise<string | null> => {
+              const raw = String(val || '').trim();
+              if (!raw) return null;
+              if (/^https?:\/\//i.test(raw)) return raw;
+              const cleanPath = raw.replace(/^\/+/, '');
+              for (const b of buckets) {
+                try {
+                  const { data: signed, error } = await supabase.storage.from(b).createSignedUrl(cleanPath, 300);
+                  if (!error && signed?.signedUrl) return signed.signedUrl;
+                } catch {}
+              }
+              return null;
+            };
+
+            const receiptUrl = await signIfPath(
+              aidRow.receipt_url || aidRow.original_receipt_url || aidRow.receipt_path,
+              ['aid-receipts', 'donation-receipts', 'statements']
+            );
+            const photoUrl = await signIfPath(
+              aidRow.distribution_photo_url || aidRow.photo_url || aidRow.distribution_photo_path,
+              ['aid-photos', 'aid-receipts']
+            );
+            const proofUrl = await signIfPath(
+              aidRow.additional_proof_url || aidRow.proof_url || aidRow.additional_proof_path,
+              ['aid-photos', 'aid-receipts', 'statements']
+            );
+
+            enrichedDetails = {
+              ...aidRow,
+              _beneficiaries: beneficiaries,
+              _deliveryPersons: deliveryPersons,
+              _submittedBy: profilesMap[aidRow.submitted_by || aidRow.created_by] || null,
+              _approvedBy: profilesMap[aidRow.approved_by || aidRow.reviewed_by] || null,
+              _receiptUrl: receiptUrl,
+              _photoUrl: photoUrl,
+              _proofUrl: proofUrl,
+              _enrichedAidDetails: true,
+            };
+          }
+        } catch {
+          // keep base details
+        }
+      }
+      setEntityDetails(enrichedDetails);
       if (req.entity_type === 'statement') {
         const resolved = await resolveStatementPdfUrl(details);
         setPdfPreviewUrl(resolved);
@@ -408,16 +510,155 @@ export function PresidentDashboard() {
                         { label: 'Status', value: String(entityDetails.status || '—') },
                         { label: 'Reason', value: String(selectedDeletionReq.reason || 'Requested by Administrator') },
                       ]
-                    : [
-                        { label: 'Aid Number', value: String(entityDetails.aid_number || entityDetails.reference_number || selectedDeletionReq.entity_ref || '—') },
-                        { label: 'Amount', value: entityDetails.amount != null ? formatCurrency(Number(entityDetails.amount)) : '—' },
-                        { label: 'Category', value: String(entityDetails.category || entityDetails.aid_type || '—') },
-                        { label: 'Distribution Date', value: entityDetails.distribution_date || entityDetails.aid_date ? formatDate(entityDetails.distribution_date || entityDetails.aid_date) : '—' },
-                        { label: 'Payment Method', value: String(entityDetails.payment_method || '—') },
-                        { label: 'Description', value: String(entityDetails.description || entityDetails.note || '—') },
-                        { label: 'Status', value: String(entityDetails.status || '—') },
-                        { label: 'Reason', value: String(selectedDeletionReq.reason || 'Requested by Administrator') },
-                      ];
+                    : (() => {
+                        const aidDateRaw =
+                          entityDetails.distribution_date ||
+                          entityDetails.aid_date ||
+                          entityDetails.distributed_date ||
+                          entityDetails.date ||
+                          entityDetails.created_at;
+                        const aidCategory =
+                          entityDetails.category ||
+                          entityDetails.aid_category ||
+                          entityDetails.aid_type ||
+                          entityDetails.type ||
+                          '—';
+                        const aidDesc =
+                          entityDetails.description ||
+                          entityDetails.note ||
+                          entityDetails.remarks ||
+                          '—';
+                        const aidRef =
+                          entityDetails.reference_number ||
+                          entityDetails.ref_number ||
+                          entityDetails.transaction_ref ||
+                          '—';
+                        const aidMethod =
+                          entityDetails.payment_method ||
+                          entityDetails.method ||
+                          '—';
+                        const aidStatus = String(entityDetails.status || '—');
+                        const aidReason = String(selectedDeletionReq.reason || 'Requested by Administrator');
+
+                        return [
+                          { label: 'Welfare Aid ID', value: String(entityDetails.aid_number || selectedDeletionReq.entity_ref || '—') },
+                          { label: 'Date', value: aidDateRaw ? formatDate(aidDateRaw) : '—' },
+                          { label: 'Category', value: String(aidCategory) },
+                          { label: 'Amount', value: entityDetails.amount != null ? formatCurrency(Number(entityDetails.amount)) : '—' },
+                          { label: 'Payment Method', value: String(aidMethod) },
+                          { label: 'Reference Number', value: String(aidRef) },
+                          { label: 'Description', value: String(aidDesc) },
+                          { label: 'Status', value: aidStatus },
+                          { label: 'Reason', value: aidReason },
+                        ];
+                      })();
+
+                const bens: any[] = Array.isArray(entityDetails._beneficiaries) ? entityDetails._beneficiaries : [];
+                const dps: any[] = Array.isArray(entityDetails._deliveryPersons) ? entityDetails._deliveryPersons : [];
+                const subBy = entityDetails._submittedBy;
+                const appBy = entityDetails._approvedBy;
+                const proofs: Array<{ label: string; url: string | null }> = [
+                  { label: 'Original Receipt', url: entityDetails._receiptUrl || null },
+                  { label: 'Distribution Photo', url: entityDetails._photoUrl || null },
+                  { label: 'Additional Proof', url: entityDetails._proofUrl || null },
+                ];
+
+                if (type !== 'statement' && type !== 'donation') {
+                  return (
+                    <div className="space-y-4 text-sm">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {rows.map((item) => (
+                          <div key={item.label} className="rounded-lg bg-gray-50 p-3 border border-gray-100">
+                            <div className="text-[11px] font-semibold uppercase text-gray-500">{item.label}</div>
+                            <div className="mt-0.5 font-medium text-gray-900 break-words">{item.value}</div>
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="rounded-xl border border-gray-200 bg-white p-3.5 space-y-2">
+                        <div className="text-xs font-semibold uppercase tracking-wide text-gray-600">Beneficiary Details</div>
+                        {bens.length > 0 ? (
+                          <div className="space-y-2">
+                            {bens.map((b: any, i: number) => (
+                              <div key={b.id || i} className="rounded-lg bg-gray-50 p-2.5 border border-gray-100 space-y-0.5">
+                                {b.beneficiary_code && <div><span className="text-gray-500">Beneficiary ID:</span> <span className="font-medium text-gray-900">{b.beneficiary_code}</span></div>}
+                                <div><span className="text-gray-500">Name:</span> <span className="font-medium text-gray-900">{b.full_name || b.name || '—'}</span></div>
+                                {(b.address || b.village) && <div><span className="text-gray-500">Address:</span> <span className="font-medium text-gray-900">{b.address || b.village}</span></div>}
+                                {(b.phone || b.contact) && <div><span className="text-gray-500">Contact:</span> <span className="font-medium text-gray-900">{b.phone || b.contact}</span></div>}
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="text-xs text-gray-500">No beneficiary linked.</div>
+                        )}
+                      </div>
+
+                      <div className="rounded-xl border border-gray-200 bg-white p-3.5 space-y-2">
+                        <div className="text-xs font-semibold uppercase tracking-wide text-gray-600">Delivery Person Details</div>
+                        {dps.length > 0 ? (
+                          <ul className="space-y-1.5">
+                            {dps.map((d: any, i: number) => (
+                              <li key={d.id || i} className="rounded-lg bg-gray-50 p-2.5 border border-gray-100">
+                                <div className="font-medium text-gray-900">
+                                  - {d.full_name || d.name || '—'} {d.member_code ? `(${d.member_code})` : ''}
+                                </div>
+                                {d.father_name && <div className="text-xs text-gray-600">- Father Name: {d.father_name}</div>}
+                                {(d.phone || d.mobile) && <div className="text-xs text-gray-600">- Mobile: {d.phone || d.mobile}</div>}
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <div className="text-xs text-gray-500">No delivery person linked.</div>
+                        )}
+                      </div>
+
+                      <div className="rounded-xl border border-gray-200 bg-white p-3.5 space-y-2">
+                        <div className="text-xs font-semibold uppercase tracking-wide text-gray-600">Attachments & Proofs</div>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                          {proofs.map((pr) => (
+                            <div key={pr.label} className="flex items-center justify-between rounded-lg border border-gray-100 bg-gray-50 px-3 py-2">
+                              <span className="text-xs font-medium text-gray-800">{pr.label}</span>
+                              {pr.url ? (
+                                <a
+                                  href={pr.url}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="text-xs font-semibold text-blue-600 underline"
+                                >
+                                  Open
+                                </a>
+                              ) : (
+                                <span className="text-[11px] text-gray-400">None</span>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {(subBy || appBy || entityDetails.submitted_at || entityDetails.approved_at) && (
+                        <div className="rounded-xl border border-gray-200 bg-gray-50 p-3.5 space-y-1 text-xs text-gray-700">
+                          <div className="font-semibold uppercase tracking-wide text-gray-600 mb-1">
+                            Submission Information & Approval History
+                          </div>
+                          {(subBy || entityDetails.submitted_at) && (
+                            <div>
+                              Submitted by: <span className="font-medium text-gray-900">{subBy?.full_name || '—'}</span>
+                              {subBy?.role ? ` (${subBy.role})` : ''}
+                              {entityDetails.submitted_at ? ` on ${formatDate(entityDetails.submitted_at)}` : ''}
+                            </div>
+                          )}
+                          {(appBy || entityDetails.approved_at) && (
+                            <div>
+                              Reviewed / Approved by: <span className="font-medium text-gray-900">{appBy?.full_name || '—'}</span>
+                              {appBy?.role ? ` (${appBy.role})` : ''}
+                              {entityDetails.approved_at ? ` on ${formatDate(entityDetails.approved_at)}` : ''}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                }
 
                 return (
                   <div className="space-y-4">
