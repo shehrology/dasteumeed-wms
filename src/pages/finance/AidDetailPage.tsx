@@ -319,7 +319,8 @@ setMatchedBeneficiary(byId || foundBen);
             <div class="val">Submitted By: ${submittedBy} on ${formatDate(aid.created_at)} | Reviewer / Approver: ${reviewedBy}${aid.approved_at ? ` (${formatDate(aid.approved_at)})` : ''}</div>
             <table>
               <thead>
-                <tr><th>Date</th><th>Action</th><th>User</th><th>Notes / Reason</th></tr>
+                <tr>
+                <th>#</th><th>Date</th><th>Action</th><th>User</th><th>Notes / Reason</th></tr>
               </thead>
               <tbody>${historyRowsHtml}</tbody>
             </table>

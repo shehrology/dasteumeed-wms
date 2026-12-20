@@ -247,6 +247,7 @@ export function AdminMembersPage() {
               <table className="table">
                 <thead>
                   <tr>
+                <th>#</th>
                     <th>ID</th>
                     <th>Name</th>
                     <th>Father's Name</th>
@@ -256,8 +257,9 @@ export function AdminMembersPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {persons.map(dp => (
+                  {persons.map((dp, __i) => (
                     <tr key={dp.id}>
+                    <td>{__i + 1}</td>
                       <td>{dp.member_code}</td>
                       <td>{dp.name}</td>
                       <td>{dp.father_name}</td>

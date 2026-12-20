@@ -201,6 +201,7 @@ export function AdminUsersPage() {
           <table className="min-w-[640px] w-full divide-y divide-gray-200 text-sm">
             <thead>
               <tr className="text-left text-gray-500">
+                <th>#</th>
                 <th className="py-2 pr-4">Name / Email</th>
                 <th className="py-2 pr-4">Mobile</th>
                 <th className="py-2 pr-4">Role</th>
@@ -209,8 +210,9 @@ export function AdminUsersPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {profiles.map((p) => (
+              {profiles.map((p, __i) => (
                 <tr key={p.id}>
+                    <td>{__i + 1}</td>
                   <td className="py-3 pr-4">
                     <div className="font-medium text-gray-900">{p.full_name}</div>
                     <div className="text-xs text-gray-500">{p.email}</div>

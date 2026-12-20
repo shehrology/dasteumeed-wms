@@ -232,11 +232,13 @@ export function FinanceDonationsPage() {
             </div>
             <table>
               <thead>
-                <tr><th>ID</th><th>Date</th><th>Amount</th><th>Method</th><th>Reference Number</th><th>Status</th></tr>
+                <tr>
+                <th>#</th><th>ID</th><th>Date</th><th>Amount</th><th>Method</th><th>Reference Number</th><th>Status</th></tr>
               </thead>
               <tbody>
-                ${records.map(d => `
+                ${records.map((d, __i) => `
                   <tr>
+                    <td>{__i + 1}</td>
                     <td>${d.donation_number}</td>
                     <td>${formatDate(d.received_date)}</td>
                     <td>${formatCurrency(d.amount)}</td>
@@ -491,6 +493,7 @@ export function FinanceDonationsPage() {
                 <table className="table">
                   <thead>
                     <tr>
+                <th>#</th>
                       <th>ID</th>
                       <th>Date</th>
                       <th>Description</th>

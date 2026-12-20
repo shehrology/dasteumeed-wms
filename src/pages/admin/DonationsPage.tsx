@@ -185,7 +185,8 @@ export function AdminDonationsPage() {
       <style>body{font-family:Arial,sans-serif;padding:20px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ddd;padding:8px;text-align:left;font-size:12px}th{background:#f4f4f5}</style>
       </head><body>
       <h2>Approved Donations</h2>
-      <table><thead><tr><th>ID</th><th>Date</th><th>Amount</th><th>Method</th><th>Reference Number</th><th>Status</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+      <table><thead><tr>
+                <th>#</th><th>ID</th><th>Date</th><th>Amount</th><th>Method</th><th>Reference Number</th><th>Status</th></tr></thead><tbody>${rowsHtml}</tbody></table>
       <script>window.onload=function(){window.print();}</script>
       </body></html>
     `);

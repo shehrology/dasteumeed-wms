@@ -168,6 +168,7 @@ export function AdminCategoriesPage() {
               <table className="table">
                 <thead>
                   <tr>
+                <th>#</th>
                     <th>Name</th>
                     <th>English Name</th>
                     <th>Description</th>
@@ -176,8 +177,9 @@ export function AdminCategoriesPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {categories.map((cat) => (
+                  {categories.map((cat, __i) => (
                     <tr key={cat.id}>
+                    <td>{__i + 1}</td>
                       <td className="font-medium text-gray-900">{cat.name}</td>
                       <td className="text-sm text-gray-500">{cat.name_en}</td>
                       <td className="text-sm text-gray-500">{cat.description || '-'}</td>

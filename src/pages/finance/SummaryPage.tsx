@@ -69,8 +69,10 @@ function openPrintReport(title: string, headers: string[], rows: string[][], tot
           <button onclick="window.print()" style="padding:8px 14px;cursor:pointer;">Print / Save PDF</button>
         </div>
         <table>
-          <thead><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead>
-          <tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>
+          <thead><tr>
+                <th>#</th>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead>
+          <tbody>${rows.map((r, __i) => `<tr>
+                    <td>{__i + 1}</td>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>
         </table>
         <div class="total">${totalLabel}</div>
       </body>
@@ -260,6 +262,7 @@ export function FinanceSummaryPage() {
               <table className="table">
                 <thead>
                   <tr>
+                <th>#</th>
                     <th>ID</th>
                     <th>Date</th>
                     <th>Amount</th>
@@ -268,8 +271,9 @@ export function FinanceSummaryPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredDonations.map(d => (
+                  {filteredDonations.map((d, __i) => (
                     <tr key={d.id}>
+                    <td>{__i + 1}</td>
                       <td>{d.donation_number}</td>
                       <td>{formatDate(d.received_date)}</td>
                       <td>{formatCurrency(d.amount)}</td>
@@ -309,6 +313,7 @@ export function FinanceSummaryPage() {
               <table className="table">
                 <thead>
                   <tr>
+                <th>#</th>
                     <th>ID</th>
                     <th>Date</th>
                     <th>Description</th>
@@ -318,8 +323,9 @@ export function FinanceSummaryPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredAid.map(a => (
+                  {filteredAid.map((a, __i) => (
                     <tr key={a.id}>
+                    <td>{__i + 1}</td>
                       <td>{a.aid_number}</td>
                       <td>{formatDate(a.date)}</td>
                       <td>{a.description}</td>
