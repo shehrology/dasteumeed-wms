@@ -310,9 +310,26 @@ export function FinanceStatementFormPage() {
                 className={`input mt-1 ${fileError ? 'input-error' : ''}`}
               />
               {isEdit && existingStatement?.file_url && (
-                <div className="mt-2 rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-700 flex items-center justify-between">
-                  <span>Current file: <strong>{existingStatement.file_url}</strong></span>
-                  {existingPdfUrl && <a href={existingPdfUrl} target="_blank" rel="noreferrer" className="text-primary-600 underline">Open current PDF</a>}
+                <div className="mt-2 rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 text-xs text-emerald-900 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold">Previously Uploaded Statement PDF</span>
+                    <div className="flex items-center gap-2">
+                      {existingPdfUrl && (
+                        <>
+                          <a href={existingPdfUrl} target="_blank" rel="noopener noreferrer" className="rounded-md border border-emerald-300 bg-white px-2.5 py-1 font-medium text-emerald-800 hover:bg-emerald-50">
+                            View PDF
+                          </a>
+                          <a href={existingPdfUrl} download className="rounded-md bg-emerald-600 px-2.5 py-1 font-medium text-white hover:bg-emerald-700">
+                            Download
+                          </a>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-emerald-700 break-all">{existingStatement.file_url}</p>
+                  <p className="text-[11px] text-emerald-700">
+                    This PDF is preserved automatically. You can resubmit without uploading a new file or changing any field.
+                  </p>
                 </div>
               )}
               {fileError && (
@@ -332,7 +349,7 @@ export function FinanceStatementFormPage() {
                 Cancel
               </Button>
               <Button type="submit" loading={loading}>
-                Submit Statement
+                {isEdit ? 'Resubmit for Approval' : 'Submit Statement'}
               </Button>
             </div>
           </form>
