@@ -68,6 +68,35 @@ const formatDate = (val: string) => {
     ? String(val)
     : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 };
+const formatPaymentMethodLabel = (val: unknown): string => {
+  const key = String(val || '').trim().toLowerCase();
+  const map: Record<string, string> = {
+    bank_transfer: 'Bank Transfer',
+    jazzcash: 'JazzCash',
+    easypaisa: 'EasyPaisa',
+    cash: 'Cash',
+    cheque: 'Cheque',
+    check: 'Cheque',
+    card: 'Card',
+    online: 'Online Transfer',
+  };
+  if (!key) return '—';
+  if (map[key]) return map[key];
+  return key.replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+};
+
+const toEnglishCategoryLabel = (cat: any, rawName: unknown): string => {
+  const fromObj = cat && (cat.name_en || cat.english_name || cat.label_en || cat.code);
+  const candidate = String(fromObj || rawName || '').trim();
+  if (!candidate) return '—';
+  const urMap: Record<string, string> = {
+    'راشن': 'Ration',
+    'طبی امداد': 'Medical Aid',
+    'تعلیم': 'Education',
+    'نقد امداد': 'Cash Assistance',
+  };
+  return urMap[candidate] || candidate;
+};
 export function PresidentDashboard() {
   const navigate = useNavigate();
   const { profile } = useAuth();
@@ -486,7 +515,7 @@ export function PresidentDashboard() {
                           entityDetails.distributed_date ||
                           entityDetails.date ||
                           entityDetails.created_at;
-                        const aidCategory = entityDetails._categoryName || (typeof entityDetails.category === 'object' ? entityDetails.category?.name : entityDetails.category) || '—';
+                        const aidCategory = toEnglishCategoryLabel(entityDetails.category, entityDetails._categoryName || entityDetails.category_name || entityDetails.aid_type || entityDetails.type);
                         const aidDesc =
                           entityDetails.description ||
                           entityDetails.note ||
@@ -509,7 +538,7 @@ export function PresidentDashboard() {
                           { label: 'Date', value: aidDateRaw ? formatDate(aidDateRaw) : '—' },
                           { label: 'Category', value: String(aidCategory) },
                           { label: 'Amount', value: entityDetails.amount != null ? formatCurrency(Number(entityDetails.amount)) : '—' },
-                          { label: 'Payment Method', value: String(aidMethod) },
+                          { label: 'Payment Method', value: formatPaymentMethodLabel(aidMethod) },
                           { label: 'Reference Number', value: String(aidRef) },
                           { label: 'Description', value: String(aidDesc) },
                           { label: 'Status', value: aidStatus },
@@ -545,10 +574,10 @@ export function PresidentDashboard() {
                           <div className="space-y-2">
                             {bens.map((b: any, i: number) => (
                               <div key={b.id || i} className="rounded-lg bg-gray-50 p-2.5 border border-gray-100 space-y-0.5">
-                                {b.beneficiary_code && <div><span className="text-gray-500">Beneficiary ID:</span> <span className="font-medium text-gray-900">{b.beneficiary_code}</span></div>}
+                                <div><span className="text-gray-500">Beneficiary ID:</span> <span className="font-medium text-gray-900">{b.beneficiary_code || b.beneficiary_id || '—'}</span></div>
                                 <div><span className="text-gray-500">Name:</span> <span className="font-medium text-gray-900">{b.full_name || b.name || '—'}</span></div>
-                                {(b.address || b.village) && <div><span className="text-gray-500">Address:</span> <span className="font-medium text-gray-900">{b.address || b.village}</span></div>}
-                                {(b.phone || b.contact) && <div><span className="text-gray-500">Contact:</span> <span className="font-medium text-gray-900">{b.phone || b.contact}</span></div>}
+                                <div><span className="text-gray-500">Address:</span> <span className="font-medium text-gray-900">{b.address || b.village || b.mohalla || b.area || 'Not recorded'}</span></div>
+                                <div><span className="text-gray-500">Contact:</span> <span className="font-medium text-gray-900">{b.phone || b.contact || b.mobile || b.contact_number || 'Not recorded'}</span></div>
                               </div>
                             ))}
                           </div>
@@ -562,12 +591,12 @@ export function PresidentDashboard() {
                         {dps.length > 0 ? (
                           <ul className="space-y-1.5">
                             {dps.map((d: any, i: number) => (
-                              <li key={d.id || i} className="rounded-lg bg-gray-50 p-2.5 border border-gray-100">
+                              <li key={d.id || i} className="rounded-lg bg-gray-50 p-2.5 border border-gray-100 space-y-0.5">
                                 <div className="font-medium text-gray-900">
-                                  - {d.full_name || d.name || '—'} {d.member_code ? `(${d.member_code})` : ''}
+                                  {d.full_name || d.name || '—'} {d.member_code ? `(${d.member_code})` : ''}
                                 </div>
-                                {d.father_name && <div className="text-xs text-gray-600">- Father Name: {d.father_name}</div>}
-                                {(d.phone || d.mobile) && <div className="text-xs text-gray-600">- Mobile: {d.phone || d.mobile}</div>}
+                                <div className="text-xs text-gray-600">Father Name: {d.father_name || d.parentage || d.guardian_name || 'Not recorded'}</div>
+                                <div className="text-xs text-gray-600">Mobile: {d.phone || d.mobile || d.contact || d.contact_number || 'Not recorded'}</div>
                               </li>
                             ))}
                           </ul>
