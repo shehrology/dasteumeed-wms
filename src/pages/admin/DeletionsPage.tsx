@@ -195,7 +195,8 @@ export function AdminDeletionsPage() {
   );
 
   const columns: Column<DeletionLog>[] = [
-    {
+    { header: '#', cell: (_row: any, idx?: number) => (idx ?? 0) + 1 },
+      {
       header: 'Date & Time',
       accessorKey: 'created_at',
       cell: (r) => (r.created_at ? new Date(r.created_at).toLocaleString() : '-'),

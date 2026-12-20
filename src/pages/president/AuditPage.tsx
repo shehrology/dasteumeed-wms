@@ -112,7 +112,8 @@ export function PresidentAuditPage() {
   };
 
   const columns: Column<AuditLog>[] = useMemo(() => [
-    {
+    { header: '#', cell: (_row: any, idx?: number) => (idx ?? 0) + 1 },
+      {
       header: 'Date & Time',
       accessorKey: 'created_at',
       cell: (l: any) => formatDateTime(l.created_at),

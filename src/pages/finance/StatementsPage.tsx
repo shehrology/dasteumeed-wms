@@ -132,7 +132,8 @@ export function FinanceStatementsPage() {
   };
 
   const columns: Column<Statement>[] = useMemo(() => [
-    {
+    { header: '#', cell: (_row: any, idx?: number) => (idx ?? 0) + 1 },
+      {
       header: 'ID',
       accessorKey: 'statement_number',
       sortable: true,

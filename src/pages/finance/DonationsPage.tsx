@@ -263,7 +263,8 @@ export function FinanceDonationsPage() {
   };
 
   const columns: Column<Donation>[] = useMemo(() => [
-    {
+    { header: '#', cell: (_row: any, idx?: number) => (idx ?? 0) + 1 },
+      {
       header: 'ID',
       accessorKey: 'donation_number',
       sortable: true,

@@ -49,7 +49,8 @@ export function FinanceAidPage() {
   }, [page, pageSize]);
 
   const columns: Column<WelfareAid>[] = useMemo(() => [
-    {
+    { header: '#', cell: (_row: any, idx?: number) => (idx ?? 0) + 1 },
+      {
       header: 'ID',
       accessorKey: 'aid_number',
       sortable: true,

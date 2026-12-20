@@ -315,6 +315,7 @@ export function AdminSummaryPage() {
                   filteredDonations.map((d, i) => (
                     <tr key={d.id}>
                     <td>{i + 1}</td>
+                    <td>{i + 1}</td>
                       <td>{i + 1}</td>
                       <td>{d.donation_number}</td>
                       <td>{formatDate(d.received_date)}</td>
@@ -352,6 +353,7 @@ export function AdminSummaryPage() {
                 ) : (
                   filteredAid.map((a, i) => (
                     <tr key={a.id}>
+                    <td>{i + 1}</td>
                     <td>{i + 1}</td>
                       <td>{i + 1}</td>
                       <td>{a.aid_number}</td>
@@ -404,6 +406,7 @@ export function AdminSummaryPage() {
                       : (st.title || '-');
                     return (
                       <tr key={st.id}>
+                    <td>{i + 1}</td>
                     <td>{i + 1}</td>
                         <td>{i + 1}</td>
                         <td>{st.statement_number || st.id}</td>

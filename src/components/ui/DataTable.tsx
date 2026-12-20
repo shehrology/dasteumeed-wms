@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, ArrowUpDown } from 'lucide-react';
 export interface Column<T> {
   header: string;
   accessorKey?: keyof T;
-  cell?: (item: T) => React.ReactNode;
+  cell?: (item: T, index?: number) => React.ReactNode;
   sortable?: boolean;
 }
 

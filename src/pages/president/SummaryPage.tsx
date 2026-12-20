@@ -143,11 +143,13 @@ export function PresidentSummaryPage() {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between"><CardTitle>Donations ({periodLabel})</CardTitle><div className="flex gap-2"><Button variant="outline" size="sm" onClick={() => exportPdf('donations')}><FileText className="h-4 w-4 mr-1" />PDF</Button><Button variant="outline" size="sm" onClick={() => exportCsv('donations')}><FileSpreadsheet className="h-4 w-4 mr-1" />Excel</Button></div></CardHeader>
         <CardContent><div className="table-container w-full max-w-full overflow-x-auto"><table className="table"><thead><tr><th>#</th><th>ID</th><th>Date</th><th>Amount</th><th>Method</th><th>Reference Number</th></tr></thead><tbody>{loading ? <tr><td colSpan={6} className="text-center py-6 text-gray-500">Loading...</td></tr> : filteredDonations.length === 0 ? <tr><td colSpan={6} className="text-center py-6 text-gray-500">No approved donations for this period.</td></tr> : filteredDonations.map((d, i) => <tr key={d.id}>
+                    <td>{i + 1}</td>
                     <td>{i + 1}</td><td>{i+1}</td><td>{d.donation_number}</td><td>{formatDate(d.received_date)}</td><td>{formatCurrency(d.amount)}</td><td>{formatPaymentMethod(d.payment_method)}</td><td>{d.reference_number || "-"}</td></tr>)}</tbody></table></div></CardContent>
       </Card>
       <Card>
         <CardHeader className="flex flex-row items-center justify-between"><CardTitle>Welfare Aid ({periodLabel})</CardTitle></CardHeader>
         <CardContent><div className="table-container w-full max-w-full overflow-x-auto"><table className="table"><thead><tr><th>#</th><th>ID</th><th>Date</th><th>Description</th><th>Amount</th><th>Payment Method</th><th>Reference</th><th>Action</th></tr></thead><tbody>{loading ? <tr><td colSpan={6} className="text-center py-6 text-gray-500">Loading...</td></tr> : filteredAid.length === 0 ? <tr><td colSpan={8} className="text-center py-6 text-gray-500">No approved welfare aid for this period.</td></tr> : filteredAid.map((a, i) => <tr key={a.id}>
+                    <td>{i + 1}</td>
                     <td>{i + 1}</td><td>{i+1}</td><td>{a.aid_number}</td><td>{formatDate(a.date)}</td><td>{a.description}</td><td>{formatCurrency(a.amount)}</td><td>{formatPaymentMethod(a.payment_method)}</td><td>{(a as any).reference_number || "-"}</td><td><a href={`/president/aid/${a.id}`} className="inline-flex items-center rounded-md border border-gray-300 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50">View</a></td></tr>)}</tbody></table></div></CardContent>
       </Card>
       <Card>
@@ -158,6 +160,7 @@ export function PresidentSummaryPage() {
   const periodLabelRow = st.period_start ? new Date(st.period_start).toLocaleDateString("en-GB", { month: "short", year: "numeric" }) : (st.title || "-");
   return (
     <tr key={st.id}>
+                    <td>{i + 1}</td>
                     <td>{i + 1}</td>
       <td>{i + 1}</td>
       <td>{st.statement_number || st.id}</td>
