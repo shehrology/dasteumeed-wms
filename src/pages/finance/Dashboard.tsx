@@ -78,12 +78,13 @@ export function FinanceDashboard() {
         getStatements({ page: 1, page_size: 500, start_date: null, end_date: null, month: null, year: null, status: 'pending' }),
       ]);
       const getTotal = (res: any) => Number(res?.count ?? res?.total ?? res?.total_count ?? res?.pagination?.total ?? (Array.isArray(res?.data) ? res.data.length : 0));
-      const corrTotal = getTotal(donCorr) + getTotal(aidCorr) + getTotal(stmtCorr);
       const donCorrCount = getTotal(donCorr);
       const aidCorrCount = getTotal(aidCorr);
       const stmtCorrCount = getTotal(stmtCorr);
       setCorrBreakdown({ donations: donCorrCount, aid: aidCorrCount, statements: stmtCorrCount });
+      const corrTotal = donCorrCount + aidCorrCount + stmtCorrCount;
       setCorrectionCount(corrTotal);
+      setPendingStatements(getTotal(stmtPend));
       setPendingStatements(getTotal(stmtPend));
       setFinancial(fin);
       setDonationStats(donations);
@@ -108,6 +109,7 @@ export function FinanceDashboard() {
   if (loading) {
     return (
     <div className="space-y-6">
+      <style>{`@keyframes finance-bulb-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(220,38,38,0.16), 0 0 10px rgba(220,38,38,0.22); } 50% { box-shadow: 0 0 0 4px rgba(220,38,38,0.25), 0 0 28px rgba(220,38,38,0.58); } } .finance-pending-bulb { animation: finance-bulb-pulse 2.2s ease-in-out infinite; border-radius: 0.75rem; }`}</style>
       <style>{`@keyframes finance-bulb-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(220,38,38,0.18), 0 0 8px rgba(220,38,38,0.18); border-color: rgba(248,113,113,0.75); background-color: #fef2f2; } 50% { box-shadow: 0 0 0 4px rgba(220,38,38,0.22), 0 0 26px rgba(220,38,38,0.55); border-color: #dc2626; background-color: #fee2e2; } } .finance-pending-bulb { animation: finance-bulb-pulse 2.2s ease-in-out infinite; border-width: 2px !important; border-style: solid !important; } .finance-pending-bulb > div, .finance-pending-bulb > div > div { background-color: transparent !important; border-color: transparent !important; box-shadow: none !important; }`}</style>
         
       {correctionCount > 0 && (
@@ -174,6 +176,7 @@ export function FinanceDashboard() {
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
 
+
         <StatCard
           title="Total Donations"
           value={formatCurrency(totalDonations)}
@@ -199,6 +202,14 @@ export function FinanceDashboard() {
           iconColor="bg-purple-100 text-purple-600"
         />
 
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <DashboardChart type="bar" labels={["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]} datasets={[{ label: 'Monthly Donations (PKR)', data: ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].map((_, k) => Number((donationStats as any)?.monthlySeries?.[k] ?? (k === new Date().getMonth() ? (donationStats?.monthly || 0) : 0))), backgroundColor: '#16a34a' }]} />
+        <DashboardChart type="doughnut" labels={['Approved Donations (PKR)','Approved Welfare Aid (PKR)']} datasets={[{ label: 'Amount (PKR)', data: [Number(donationStats?.total || 0), Number(aidStats?.total || 0)], backgroundColor: ['#16a34a','#dc2626'] }]} />
+        <DashboardChart type="line" labels={["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]} datasets={[{ label: 'Monthly Donations (PKR)', data: ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].map((_, k) => Number((donationStats as any)?.monthlySeries?.[k] ?? (k === new Date().getMonth() ? (donationStats?.monthly || 0) : 0))), borderColor: '#16a34a', fill: false }, { label: 'Monthly Welfare Aid (PKR)', data: ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].map((_, k) => Number((aidStats as any)?.monthlySeries?.[k] ?? (k === new Date().getMonth() ? (aidStats?.monthly || 0) : 0))), borderColor: '#dc2626', fill: false }]} />
+        <DashboardChart type="doughnut" labels={['Approved Donations (PKR)','Approved Welfare Aid (PKR)']} datasets={[{ label: 'Amount (PKR)', data: [Number(donationStats?.total || 0), Number(aidStats?.total || 0)], backgroundColor: ['#16a34a','#dc2626'] }]} />
+      </div>
+<div className={correctionCount > 0 ? 'finance-pending-bulb border-2 border-red-500 bg-red-50/70' : ''} style={correctionCount > 0 ? { borderColor: '#ef4444', backgroundColor: '#fef2f2' } : undefined}>
+          
         <div
           style={pendingCount > 0 ? { backgroundColor: '#fef2f2', borderColor: '#fecaca', borderWidth: '1px', borderStyle: 'solid', borderRadius: '0.75rem' } : undefined}
           className={correctionCount > 0 ? 'rounded-xl finance-bulb-alert' : ''}
@@ -214,14 +225,8 @@ export function FinanceDashboard() {
           />
         </div>
                   </div>
-
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <DashboardChart type="bar" labels={["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]} datasets={[{ label: 'Monthly Donations (PKR)', data: ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].map((_, k) => Number((donationStats as any)?.monthlySeries?.[k] ?? (k === new Date().getMonth() ? (donationStats?.monthly || 0) : 0))), backgroundColor: '#16a34a' }]} />
-        <DashboardChart type="doughnut" labels={['Approved Donations (PKR)','Approved Welfare Aid (PKR)']} datasets={[{ label: 'Amount (PKR)', data: [Number(donationStats?.total || 0), Number(aidStats?.total || 0)], backgroundColor: ['#16a34a','#dc2626'] }]} />
-        <DashboardChart type="line" labels={["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]} datasets={[{ label: 'Monthly Donations (PKR)', data: ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].map((_, k) => Number((donationStats as any)?.monthlySeries?.[k] ?? (k === new Date().getMonth() ? (donationStats?.monthly || 0) : 0))), borderColor: '#16a34a', fill: false }, { label: 'Monthly Welfare Aid (PKR)', data: ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].map((_, k) => Number((aidStats as any)?.monthlySeries?.[k] ?? (k === new Date().getMonth() ? (aidStats?.monthly || 0) : 0))), borderColor: '#dc2626', fill: false }]} />
-        <DashboardChart type="doughnut" labels={['Approved Donations (PKR)','Approved Welfare Aid (PKR)']} datasets={[{ label: 'Amount (PKR)', data: [Number(donationStats?.total || 0), Number(aidStats?.total || 0)], backgroundColor: ['#16a34a','#dc2626'] }]} />
-      </div>
-    </div>
+        </div>
+          </div>
       </div>
 
   );
