@@ -198,53 +198,21 @@ export function PresidentDashboard() {
           if (aidId) {
             const { data: freshAid } = await supabase
               .from('welfare_aid')
-              .select('*')
+              .select('*, category:expense_categories(*), created_by_profile:profiles!welfare_aid_created_by_fkey(*), approved_by_profile:profiles!welfare_aid_approved_by_fkey(*), beneficiary:beneficiaries(*)')
               .eq('id', aidId)
               .maybeSingle();
             if (freshAid) aidRow = { ...aidRow, ...freshAid };
           }
           if (aidRow) {
-            const benIds: string[] = Array.isArray(aidRow.beneficiary_ids)
-              ? aidRow.beneficiary_ids.filter(Boolean)
-              : aidRow.beneficiary_id
-              ? [aidRow.beneficiary_id]
-              : [];
-            let beneficiaries: any[] = Array.isArray(aidRow.beneficiaries) ? aidRow.beneficiaries : [];
-            if (beneficiaries.length === 0 && benIds.length > 0) {
-              const { data: benRows } = await supabase
-                .from('beneficiaries')
-                .select('*')
-                .in('id', benIds);
-              if (Array.isArray(benRows)) beneficiaries = benRows;
-            }
-
-            const dpIds: string[] = Array.isArray(aidRow.delivery_person_ids)
-              ? aidRow.delivery_person_ids.filter(Boolean)
-              : aidRow.delivery_person_id
-              ? [aidRow.delivery_person_id]
-              : [];
-            let deliveryPersons: any[] = Array.isArray(aidRow.delivery_persons) ? aidRow.delivery_persons : [];
-            if (deliveryPersons.length === 0 && dpIds.length > 0) {
-              const { data: dpRows } = await supabase
-                .from('delivery_persons')
-                .select('*')
-                .in('id', dpIds);
-              if (Array.isArray(dpRows)) deliveryPersons = dpRows;
-            }
-
-            const profileIds = Array.from(
-              new Set(
-                [aidRow.submitted_by, aidRow.created_by, aidRow.approved_by, aidRow.reviewed_by].filter(Boolean)
-              )
-            ) as string[];
-            let profilesMap: Record<string, any> = {};
-            if (profileIds.length > 0) {
-              const { data: profs } = await supabase
-                .from('profiles')
-                .select('id, full_name, role')
-                .in('id', profileIds);
-              if (Array.isArray(profs)) {
-                profilesMap = Object.fromEntries(profs.map((pr: any) => [pr.id, pr]));
+            const beneficiaries = aidRow.beneficiary ? [aidRow.beneficiary] : [];
+            let deliveryPersons: any[] = [];
+            if (aidId) {
+              const { data: memberLinks } = await supabase
+                .from('welfare_aid_members')
+                .select('member:members(*)')
+                .eq('welfare_aid_id', aidId);
+              if (Array.isArray(memberLinks)) {
+                deliveryPersons = memberLinks.map((l: any) => l.member).filter(Boolean);
               }
             }
 
@@ -277,10 +245,11 @@ export function PresidentDashboard() {
 
             enrichedDetails = {
               ...aidRow,
+              _categoryName: aidRow.category?.name || aidRow.category_name || (typeof aidRow.category === 'string' ? aidRow.category : ''),
               _beneficiaries: beneficiaries,
               _deliveryPersons: deliveryPersons,
-              _submittedBy: profilesMap[aidRow.submitted_by || aidRow.created_by] || null,
-              _approvedBy: profilesMap[aidRow.approved_by || aidRow.reviewed_by] || null,
+              _submittedBy: aidRow.created_by_profile || null,
+              _approvedBy: aidRow.approved_by_profile || null,
               _receiptUrl: receiptUrl,
               _photoUrl: photoUrl,
               _proofUrl: proofUrl,
@@ -517,12 +486,7 @@ export function PresidentDashboard() {
                           entityDetails.distributed_date ||
                           entityDetails.date ||
                           entityDetails.created_at;
-                        const aidCategory =
-                          entityDetails.category ||
-                          entityDetails.aid_category ||
-                          entityDetails.aid_type ||
-                          entityDetails.type ||
-                          '—';
+                        const aidCategory = entityDetails._categoryName || (typeof entityDetails.category === 'object' ? entityDetails.category?.name : entityDetails.category) || '—';
                         const aidDesc =
                           entityDetails.description ||
                           entityDetails.note ||
