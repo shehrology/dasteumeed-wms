@@ -71,16 +71,15 @@ export function FinanceDashboard() {
         getFinancialSummary(),
         getDonationStats(),
         getWelfareAidStats(),
-        getDonations({ page: 1, page_size: 1, start_date: null, end_date: null, month: null, year: null, status: 'correction_requested', created_by: undefined }),
-        getWelfareAid({ page: 1, page_size: 1, start_date: null, end_date: null, month: null, year: null, status: 'correction_requested', created_by: undefined, category_id: undefined }),
-        getStatements({ page: 1, page_size: 1, start_date: null, end_date: null, month: null, year: null, status: 'correction_requested' }),
-        getStatements({ page: 1, page_size: 1, start_date: null, end_date: null, month: null, year: null, status: 'pending' }),
+        getDonations({ page: 1, page_size: 500, start_date: null, end_date: null, month: null, year: null, status: 'correction_requested', created_by: undefined }),
+        getWelfareAid({ page: 1, page_size: 500, start_date: null, end_date: null, month: null, year: null, status: 'correction_requested', created_by: undefined, category_id: undefined }),
+        getStatements({ page: 1, page_size: 500, start_date: null, end_date: null, month: null, year: null, status: 'correction_requested' }),
+        getStatements({ page: 1, page_size: 500, start_date: null, end_date: null, month: null, year: null, status: 'pending' }),
       ]);
-      const corrTotal =
-        Number((donCorr as any)?.total ?? (donCorr as any)?.pagination?.total ?? (donCorr as any)?.data?.length ?? 0) +
-        Number((aidCorr as any)?.total ?? (aidCorr as any)?.pagination?.total ?? (aidCorr as any)?.data?.length ?? 0) +
-        Number((stmtCorr as any)?.total ?? (stmtCorr as any)?.pagination?.total ?? (stmtCorr as any)?.data?.length ?? 0);
+      const getTotal = (res: any) => Number(res?.count ?? res?.total ?? res?.total_count ?? res?.pagination?.total ?? (Array.isArray(res?.data) ? res.data.length : 0));
+      const corrTotal = getTotal(donCorr) + getTotal(aidCorr) + getTotal(stmtCorr);
       setCorrectionCount(corrTotal);
+      setPendingStatements(getTotal(stmtPend));
       setFinancial(fin);
       setDonationStats(donations);
       setAidStats(aid);
@@ -107,7 +106,7 @@ export function FinanceDashboard() {
         
       {correctionCount > 0 && (
         <div className="flex items-center justify-between rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          <span><strong>Corrections Requested:</strong> {formatNumber(correctionCount)} entry/entries need editing and resubmission.</span>
+          <span><strong>Corrections Requested:</strong> {formatNumber(correctionCount)} {correctionCount === 1 ? 'entry needs' : 'entries need'} editing and resubmission.</span>
           <Button size="sm" variant="outline" onClick={() => navigate('/finance/pending')}>Review in Pending</Button>
         </div>
       )}<div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -149,7 +148,7 @@ export function FinanceDashboard() {
       
       {correctionCount > 0 && (
         <div className="flex items-center justify-between rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          <span><strong>Corrections Requested:</strong> {formatNumber(correctionCount)} entry/entries need editing and resubmission.</span>
+          <span><strong>Corrections Requested:</strong> {formatNumber(correctionCount)} {correctionCount === 1 ? 'entry needs' : 'entries need'} editing and resubmission.</span>
           <Button size="sm" variant="outline" onClick={() => navigate('/finance/pending')}>Review in Pending</Button>
         </div>
       )}<div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
