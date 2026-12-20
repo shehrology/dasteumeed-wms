@@ -12,7 +12,6 @@ import {
   FileText,
   Clock,
   ArrowUpRight,
-  BarChart2,
   Shield,
   TrendingDown,
   RefreshCw
@@ -26,14 +25,16 @@ interface StatCardProps {
   iconColor: string;
   trend?: 'up' | 'down' | 'neutral';
   onClick?: () => void;
+  className?: string;
 }
 
-function StatCard({ title, value, subValue, icon, iconColor, trend = 'up', onClick }: StatCardProps) {
+function StatCard({ title, value, subValue, icon, iconColor, trend = 'up', onClick, className }: StatCardProps) {
   return (
     <Card
       className={cn(
         'hover:shadow-md transition-shadow',
-        onClick && 'cursor-pointer hover:border-yellow-400'
+        onClick && 'cursor-pointer hover:border-yellow-400',
+        className
       )}
       onClick={onClick}
     >
@@ -77,14 +78,13 @@ export function FinanceDashboard() {
         getStatements({ page: 1, page_size: 500, start_date: null, end_date: null, month: null, year: null, status: 'correction_requested' }),
         getStatements({ page: 1, page_size: 500, start_date: null, end_date: null, month: null, year: null, status: 'pending' }),
       ]);
-      const getTotal = (res: any) => Number(res?.count ?? res?.total ?? res?.total_count ?? res?.pagination?.total ?? (Array.isArray(res?.data) ? res.data.length : 0));
+      const getTotal = (res: any) =>
+        Number(res?.count ?? res?.total ?? res?.total_count ?? res?.pagination?.total ?? (Array.isArray(res?.data) ? res.data.length : 0));
       const donCorrCount = getTotal(donCorr);
       const aidCorrCount = getTotal(aidCorr);
       const stmtCorrCount = getTotal(stmtCorr);
       setCorrBreakdown({ donations: donCorrCount, aid: aidCorrCount, statements: stmtCorrCount });
-      const corrTotal = donCorrCount + aidCorrCount + stmtCorrCount;
-      setCorrectionCount(corrTotal);
-      setPendingStatements(getTotal(stmtPend));
+      setCorrectionCount(donCorrCount + aidCorrCount + stmtCorrCount);
       setPendingStatements(getTotal(stmtPend));
       setFinancial(fin);
       setDonationStats(donations);
@@ -106,17 +106,27 @@ export function FinanceDashboard() {
     void fetchStats();
   };
 
+  const bulbStyle = (
+    <style>{`
+      @keyframes finance-bulb-pulse {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.16), 0 0 10px rgba(220, 38, 38, 0.24); }
+        50% { box-shadow: 0 0 0 5px rgba(220, 38, 38, 0.34), 0 0 28px rgba(220, 38, 38, 0.68); }
+      }
+      .finance-pending-bulb {
+        animation: finance-bulb-pulse 2.2s ease-in-out infinite;
+        border: 2px solid #ef4444 !important;
+        background-color: #fef2f2 !important;
+        border-radius: 0.75rem;
+      }
+    `}</style>
+  );
+
   if (loading) {
     return (
-    <div className="space-y-6">
-      <style>{`@keyframes finance-bulb-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(220,38,38,0.16), 0 0 10px rgba(220,38,38,0.22); } 50% { box-shadow: 0 0 0 4px rgba(220,38,38,0.28), 0 0 28px rgba(220,38,38,0.62); } } .finance-pending-bulb { animation: finance-bulb-pulse 2.2s ease-in-out infinite; border: 2px solid #ef4444 !important; background-color: #fef2f2 !important; border-radius: 0.75rem; }`}</style>
-      {correctionCount > 0 && (
-        <div className="flex items-center justify-between rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          <span><strong>Corrections Requested:</strong> {formatNumber(correctionCount)} {correctionCount === 1 ? 'entry needs' : 'entries need'} editing and resubmission.</span>
-          <Button size="sm" variant="outline" onClick={() => navigate('/finance/pending')}>Review in Pending</Button>
-        </div>
-      )}<div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {[1, 2, 3, 4].map(i => (
+      <div className="space-y-6">
+        {bulbStyle}
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          {[1, 2, 3, 4].map((i) => (
             <Card key={i} className="animate-pulse">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Loading...</CardTitle>
@@ -128,67 +138,116 @@ export function FinanceDashboard() {
             </Card>
           ))}
         </div>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      </div>
+    );
+  }
+
+  const totalDonations = Number(financial?.total_donations || 0);
+  const totalAid = Number(financial?.total_aid || 0);
+  const balance = Number(financial?.balance || 0);
+  const donationCount = Number(donationStats?.total || 0);
+  const aidCount = Number(aidStats?.total || 0);
+  const pendingDonations = Number(donationStats?.pending || 0);
+  const pendingAid = Number(aidStats?.pending || 0);
+  const pendingCount = pendingDonations + pendingAid + pendingStatements;
+  const pendingDisplayCount = pendingCount + correctionCount;
+
+  const monthLabels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const donSeries = Array.from({ length: 12 }, (_, i) => (i === 11 ? totalDonations : 0));
+  const aidSeries = Array.from({ length: 12 }, (_, i) => (i === 11 ? totalAid : 0));
+
+  return (
+    <div className="space-y-6">
+      {bulbStyle}
+
+      {correctionCount > 0 && (
+        <div className="flex items-center justify-between rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <span>
+            <strong>Corrections Requested:</strong> {formatNumber(correctionCount)}{' '}
+            {correctionCount === 1 ? 'entry needs' : 'entries need'} editing and resubmission.
+          </span>
+          <Button size="sm" variant="outline" onClick={() => navigate('/finance/pending')}>
+            Review in Pending
+          </Button>
+        </div>
+      )}
+
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-3">
+            <OrgLogo className="h-9 w-9 rounded-md" />
+            <h1 className="text-2xl font-bold text-gray-900">Welcome, Finance</h1>
+          </div>
+          <p className="text-gray-600">Finance Dashboard - Manage donations and welfare aid entries</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <RoleBadge role="finance" />
+          <Button variant="outline" size="sm" onClick={handleRefresh} loading={refreshing}>
+            <RefreshCw className={cn('h-4 w-4 mr-1', refreshing && 'animate-spin')} />
+            Refresh
+          </Button>
+        </div>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <StatCard
           title="Total Donations"
-          value={formatCurrency(Number(financial?.total_donations || 0))}
-          subValue={`${formatNumber(Number(donationStats?.total || 0))} transactions`}
+          value={formatCurrency(totalDonations)}
+          subValue={`${formatNumber(donationCount)} transactions`}
           icon={<DollarSign className="h-5 w-5" />}
-          iconColor="text-emerald-600"
+          iconColor="bg-emerald-50 text-emerald-600"
         />
         <StatCard
           title="Total Aid Distributed"
-          value={formatCurrency(Number(financial?.total_aid || 0))}
-          subValue={`${formatNumber(Number(aidStats?.total || 0))} ${Number(aidStats?.total || 0) === 1 ? 'Aid Distribution' : 'Aid Distributions'}`}
+          value={formatCurrency(totalAid)}
+          subValue={`${formatNumber(aidCount)} ${aidCount === 1 ? 'Aid Distribution' : 'Aid Distributions'}`}
           icon={<FileText className="h-5 w-5" />}
-          iconColor="text-blue-600"
+          iconColor="bg-blue-50 text-blue-600"
         />
         <StatCard
           title="Available Balance"
-          value={formatCurrency(Number(financial?.balance || 0))}
-          subValue={Number(financial?.balance || 0) >= 0 ? 'Positive' : 'Negative'}
-          trend={Number(financial?.balance || 0) >= 0 ? 'up' : 'down'}
+          value={formatCurrency(balance)}
+          subValue={balance >= 0 ? 'Positive' : 'Negative'}
+          trend={balance >= 0 ? 'up' : 'down'}
           icon={<Shield className="h-5 w-5" />}
-          iconColor="text-purple-600"
+          iconColor="bg-purple-50 text-purple-600"
         />
-        <div className={correctionCount > 0 ? 'finance-pending-bulb' : ''}>
-          <StatCard
-            title="Pending Approvals"
-            value={formatNumber(Number(donationStats?.pending || 0) + Number(aidStats?.pending || 0) + pendingStatements + correctionCount)}
-            subValue={`Donations: ${formatNumber(corrBreakdown.donations)} | Aid: ${formatNumber(corrBreakdown.aid)} | Statements: ${formatNumber(corrBreakdown.statements)}`}
-            icon={<Clock className="h-5 w-5" />}
-            iconColor={correctionCount > 0 ? 'text-red-600 animate-pulse' : ((Number(donationStats?.pending || 0) + Number(aidStats?.pending || 0) + pendingStatements) > 0 ? 'text-amber-600' : 'text-blue-600')}
-            onClick={() => navigate('/finance/pending')}
-          />
-        </div>
+        <StatCard
+          title="Pending Approvals"
+          value={formatNumber(pendingDisplayCount)}
+          subValue={`Donations: ${formatNumber(corrBreakdown.donations)} | Aid: ${formatNumber(corrBreakdown.aid)} | Statements: ${formatNumber(corrBreakdown.statements)}`}
+          icon={<Clock className="h-5 w-5" />}
+          iconColor={correctionCount > 0 ? 'bg-red-100 text-red-600 animate-pulse' : (pendingCount > 0 ? 'bg-amber-50 text-amber-600' : 'bg-blue-50 text-blue-600')}
+          onClick={() => navigate('/finance/pending')}
+          className={correctionCount > 0 ? 'finance-pending-bulb' : ''}
+        />
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <DashboardChart
           type="bar"
-          labels={['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']}
-          datasets={[{ label: 'Monthly Donations (PKR)', data: Array.from({ length: 12 }, (_, i) => i === 11 ? Number(financial?.total_donations || 0) : 0), backgroundColor: '#16a34a' }]}
+          labels={monthLabels}
+          datasets={[{ label: 'Monthly Donations (PKR)', data: donSeries, backgroundColor: '#16a34a' }]}
         />
         <DashboardChart
           type="doughnut"
-          labels={['Approved Donations (PKR)','Approved Welfare Aid (PKR)']}
-          datasets={[{ label: 'Amount (PKR)', data: [Number(financial?.total_donations || 0), Number(financial?.total_aid || 0)], backgroundColor: ['#16a34a','#dc2626'] }]}
+          labels={['Approved Donations (PKR)', 'Approved Welfare Aid (PKR)']}
+          datasets={[{ label: 'Amount (PKR)', data: [totalDonations, totalAid], backgroundColor: ['#16a34a', '#dc2626'] }]}
         />
         <DashboardChart
           type="line"
-          labels={['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']}
+          labels={monthLabels}
           datasets={[
-            { label: 'Monthly Donations (PKR)', data: Array.from({ length: 12 }, (_, i) => i === 11 ? Number(financial?.total_donations || 0) : 0), borderColor: '#16a34a', tension: 0.25 },
-            { label: 'Monthly Welfare Aid (PKR)', data: Array.from({ length: 12 }, (_, i) => i === 11 ? Number(financial?.total_aid || 0) : 0), borderColor: '#dc2626', tension: 0.25 }
+            { label: 'Monthly Donations (PKR)', data: donSeries, borderColor: '#16a34a', tension: 0.25 },
+            { label: 'Monthly Welfare Aid (PKR)', data: aidSeries, borderColor: '#dc2626', tension: 0.25 }
           ]}
         />
         <DashboardChart
           type="doughnut"
-          labels={['Approved Donations (PKR)','Approved Welfare Aid (PKR)']}
-          datasets={[{ label: 'Amount (PKR)', data: [Number(financial?.total_donations || 0), Number(financial?.total_aid || 0)], backgroundColor: ['#16a34a','#dc2626'] }]}
+          labels={['Approved Donations (PKR)', 'Approved Welfare Aid (PKR)']}
+          datasets={[{ label: 'Amount (PKR)', data: [totalDonations, totalAid], backgroundColor: ['#16a34a', '#dc2626'] }]}
         />
       </div>
     </div>
   );
-}
 }
