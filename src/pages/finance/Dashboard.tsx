@@ -108,7 +108,7 @@ export function FinanceDashboard() {
   if (loading) {
     return (
     <div className="space-y-6">
-      <style>{`@keyframes finance-red-bulb { 0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.12), inset 0 0 0 1px rgba(248,113,113,0.45); background-color: rgba(254,242,242,0.55); } 50% { box-shadow: 0 0 22px 4px rgba(239,68,68,0.34), inset 0 0 0 2px rgba(239,68,68,0.85); background-color: rgba(254,226,226,0.95); } } .finance-bulb-alert { animation: finance-red-bulb 2.4s ease-in-out infinite; }`}</style>
+      <style>{`@keyframes finance-red-bulb { 0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.12), inset 0 0 0 1px rgba(248,113,113,0.45); background-color: rgba(254,242,242,0.55); } 50% { box-shadow: 0 0 22px 4px rgba(239,68,68,0.34), inset 0 0 0 2px rgba(239,68,68,0.85); background-color: rgba(254,226,226,0.95); } } .finance-bulb-alert { border: 2px solid #ef4444 !important; border-radius: 0.75rem !important; animation: finance-red-bulb 2.2s ease-in-out infinite !important; } .finance-bulb-alert > div { background-color: transparent !important; border-color: transparent !important; }`}</style>
         
       {correctionCount > 0 && (
         <div className="flex items-center justify-between rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900">
