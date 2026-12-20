@@ -59,7 +59,7 @@ export const ToastBanner: React.FC<ToastBannerProps> = ({
 
           <div className="flex-1 min-w-0 pt-0.5">
             <h4 className="text-sm font-semibold text-slate-900">
-              {isError ? 'Already Pending Approval' : 'Request Sent'}
+              {isError ? (/already/i.test(message) ? 'Already Pending Approval' : 'Action Failed') : 'Request Sent'}
             </h4>
             <p className="mt-1 text-sm text-slate-600 leading-relaxed">
               {message}

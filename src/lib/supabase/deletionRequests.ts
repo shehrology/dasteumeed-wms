@@ -41,9 +41,9 @@ export async function createDeletionRequest(params: {
   entityType: DeletionEntityType;
   entityId: string;
   entityRef?: string | null;
+  entitySummary?: string | null;
   reason: string;
   requestedBy: string;
-  snapshot?: Record<string, any> | null;
 }): Promise<DeletionRequestRecord> {
   const { data: existingPending, error: dupErr } = await supabase
     .from('deletion_requests')
@@ -65,10 +65,10 @@ export async function createDeletionRequest(params: {
       entity_type: params.entityType,
       entity_id: params.entityId,
       entity_ref: params.entityRef ?? null,
+      entity_summary: params.entitySummary ?? null,
       reason: params.reason,
       requested_by: params.requestedBy,
       status: 'pending',
-      snapshot: params.snapshot ?? null,
     })
     .select('*')
     .single();
@@ -78,18 +78,20 @@ export async function createDeletionRequest(params: {
   }
 
   try {
-    await supabase.rpc('notify_finance_and_president', {
-      eventType: 'deletion_request',
-      title: 'Deletion Authorization Required',
-      message: `The Administrator has requested to delete ${params.entityType.replace('_', ' ')} ${params.entityRef || params.entityId}. Do you want to approve this request?`,
-      entityType: params.entityType,
-      entityId: params.entityId,
-      entityRef: params.entityRef ?? null,
-      title_ref: undefined,
-      link: '/president/dashboard',
-    });
+    const presidentIds = await getUserIdsByRoles(['president']);
+    if (presidentIds.length > 0) {
+      await dispatchBatchedNotification({
+        recipientIds: presidentIds,
+        actorId: params.requestedBy,
+        eventType: 'deletion_request',
+        title: 'Deletion Authorization Required',
+        message: `The Administrator has requested to delete ${params.entityType.replace('_', ' ')} ${params.entityRef || params.entityId}. Do you want to approve this request?`,
+        entityType: params.entityType,
+        link: '/president/dashboard',
+      });
+    }
   } catch {
-    // keep request creation succeeding even if notification RPC fails
+    // keep request creation succeeding even if notification dispatch fails
   }
 
   return data as DeletionRequestRecord;
