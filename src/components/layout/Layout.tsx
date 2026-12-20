@@ -372,15 +372,15 @@ const formatNotifSender = (n: any) => {
                 {notifOpen && (
                   <>
                     <div className="fixed inset-0 z-40" onClick={() => setNotifOpen(false)} aria-hidden="true" />
-                    <div className="absolute right-0 mt-2 z-50 w-96 max-w-[calc(100vw-2rem)] rounded-2xl border border-gray-200 bg-white shadow-xl overflow-hidden">
+                    <div className="fixed inset-x-3 top-16 z-50 flex max-h-[78vh] w-auto max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-96 sm:max-w-none sm:max-h-[32rem]">
                       <div className="flex items-center justify-between border-b border-gray-100 bg-gray-50/80 px-4 py-3">
                         <div className="flex items-center gap-2">
-                          <span className="text-sm font-semibold text-gray-900">Notifications</span>
+                          <button type="button" onClick={() => { setNotifOpen(false); const r = (profile as any)?.role; navigate(r === "admin" ? "/admin/notifications" : r === "finance" ? "/finance/notifications" : r === "president" ? "/president/notifications" : "/notifications"); }} className="text-sm font-semibold text-gray-900 hover:text-emerald-700 hover:underline cursor-pointer text-left" title="View complete notification history">Notifications</button>
                           <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-800">{notifications.length}</span>
                         </div>
                         <button type="button" onClick={() => { void handleMarkAllRead?.(); }} className="text-xs font-medium text-emerald-700 hover:text-emerald-800">Mark all read</button>
                       </div>
-                      <div className="max-h-[420px] divide-y divide-gray-100 overflow-y-auto">
+                      <div className="min-h-0 flex-1 divide-y divide-gray-100 overflow-y-auto overflow-x-hidden overscroll-contain">
                         {notifications.length === 0 ? (
                           <p className="px-4 py-8 text-xs text-gray-500 text-center">No notifications yet.</p>
                         ) : notifications.map((n: any, idx: number) => {
