@@ -28,32 +28,67 @@ export const ToastBanner: React.FC<ToastBannerProps> = ({
   const isError = resolvedVariant === 'error';
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 pointer-events-none">
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/15 backdrop-blur-[2px]"
+      onClick={onClose}
+    >
       <div
         role="status"
         aria-live="polite"
-        className={`pointer-events-auto w-full max-w-md rounded-2xl border-2 px-5 py-4 shadow-2xl ring-4 flex items-start gap-3.5 transition-all ${
-          isError
-            ? 'bg-red-600 text-white border-red-700 ring-red-500/30'
-            : 'bg-emerald-600 text-white border-emerald-700 ring-emerald-500/30'
+        onClick={(e) => e.stopPropagation()}
+        className={`relative w-full max-w-md overflow-hidden rounded-2xl bg-white border shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] ${
+          isError ? 'border-red-200/80' : 'border-emerald-200/80'
         }`}
       >
-        {isError ? (
-          <AlertCircle className="h-6 w-6 text-white shrink-0 mt-0.5" />
-        ) : (
-          <CheckCircle2 className="h-6 w-6 text-white shrink-0 mt-0.5" />
-        )}
-        <div className="text-sm sm:text-base font-semibold leading-snug flex-1">
-          {message}
+        <div
+          className={`h-1 w-full ${isError ? 'bg-red-500' : 'bg-emerald-500'}`}
+        />
+
+        <div className="p-5 flex items-start gap-4">
+          <div
+            className={`shrink-0 flex h-11 w-11 items-center justify-center rounded-full ${
+              isError ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-600'
+            }`}
+          >
+            {isError ? (
+              <AlertCircle className="h-5 w-5" />
+            ) : (
+              <CheckCircle2 className="h-5 w-5" />
+            )}
+          </div>
+
+          <div className="flex-1 min-w-0 pt-0.5">
+            <h4 className="text-sm font-semibold text-slate-900">
+              {isError ? 'Already Pending Approval' : 'Request Sent'}
+            </h4>
+            <p className="mt-1 text-sm text-slate-600 leading-relaxed">
+              {message}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close notification"
+            className="shrink-0 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors"
+          >
+            <X className="h-4 w-4" />
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close notification"
-          className="rounded-lg p-1 text-white/85 hover:bg-white/15 hover:text-white transition-colors"
-        >
-          <X className="h-4 w-4" />
-        </button>
+
+        <div className="px-5 pb-4 flex justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            className={`px-4 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+              isError
+                ? 'bg-red-600 hover:bg-red-700 text-white'
+                : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+            }`}
+          >
+            OK
+          </button>
+        </div>
       </div>
     </div>
   );
