@@ -23,6 +23,20 @@ const ENTITY_TABLE_MAP: Record<DeletionEntityType, 'donations' | 'welfare_aid' |
   statement: 'statements',
 };
 
+export async function getDeletionRequestEntityDetails(
+  request: DeletionRequestRecord
+): Promise<Record<string, any> | null> {
+  const table = ENTITY_TABLE_MAP[request.entity_type];
+  const { data, error } = await supabase
+    .from(table)
+    .select('*')
+    .eq('id', request.entity_id)
+    .maybeSingle();
+
+  if (error) throw error;
+  return (data as Record<string, any> | null) ?? null;
+}
+
 export async function createDeletionRequest(params: {
   entityType: DeletionEntityType;
   entityId: string;
@@ -57,8 +71,9 @@ export async function createDeletionRequest(params: {
         title: 'Deletion Authorization Required',
         message: `The Administrator has requested to delete ${params.entityType.replace('_', ' ')} ${params.entityRef || params.entityId}. Do you want to approve this request?`,
         entityType: params.entityType,
+        title_ref: undefined,
         link: '/president/dashboard',
-      });
+      } as any);
     }
   } catch (err) {
     console.warn('Deletion request notification failed:', err);
