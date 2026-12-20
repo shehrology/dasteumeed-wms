@@ -329,7 +329,8 @@ export function FinanceAidFormPage() {
       const combinedNote = formData.note.trim() || null;
 
       if (isEdit && id) {
-        await updateWelfareAid(id, {
+        const uuidReEdit = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+        const updatedAid = await updateWelfareAid(id, {
           date: formData.date,
           month,
           year,
@@ -346,6 +347,11 @@ export function FinanceAidFormPage() {
           status: 'pending',
           rejection_reason: null,
         } as never);
+        const targetAidId = updatedAid?.id || existingAid?.id || id;
+        const validDeliveryIds = (selectedDeliveryIds || []).filter((mid) => uuidReEdit.test(String(mid || '')));
+        if (uuidReEdit.test(String(targetAidId || ''))) {
+          await linkMembersToAid(String(targetAidId), validDeliveryIds);
+        }
         navigate('/finance/pending');
         return;
       }
