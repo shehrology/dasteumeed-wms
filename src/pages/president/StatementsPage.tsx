@@ -1,4 +1,5 @@
 import { formatMonth, formatStatementType } from '../../lib/utils/helpers';
+import { Select } from '../../components/ui/Select';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { recordOriginPath } from '../../lib/navigation/smartBack';
@@ -43,6 +44,7 @@ async function forcePdfDownload(url: string, filename: string) {
 
 export function PresidentStatementsPage() {
   const [data, setData] = useState<Statement[]>([]);
+  const [typeFilter, setTypeFilter] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -61,7 +63,7 @@ export function PresidentStatementsPage() {
         start_date: null,
         end_date: null,
         status: statusFilter || undefined,
-        statement_type: undefined,
+        statement_type: typeFilter || undefined,
         uploaded_by: undefined,
         month: null,
         year: null
@@ -78,7 +80,7 @@ export function PresidentStatementsPage() {
 
   useEffect(() => {
     void fetchData();
-  }, [page, pageSize, statusFilter]);
+  }, [page, pageSize, statusFilter, typeFilter]);
 
   const handleSort = (key: string) => {
     setSortConfig(current => ({

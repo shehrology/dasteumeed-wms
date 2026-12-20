@@ -1,4 +1,5 @@
 import { downloadPdfDirect } from '../../lib/utils/downloadPdf';
+import { Select } from '../../components/ui/Select';
 ﻿import { formatMonth, formatStatementType } from '../../lib/utils/helpers';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
@@ -30,6 +31,7 @@ async function forcePdfDownload(url: string, filename: string) {
 
 export function FinanceStatementsPage() {
   const [data, setData] = useState<Statement[]>([]);
+  const [typeFilter, setTypeFilter] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -52,7 +54,7 @@ export function FinanceStatementsPage() {
         start_date: null,
         end_date: null,
         status: 'approved',
-        statement_type: undefined,
+        statement_type: typeFilter || undefined,
         uploaded_by: undefined,
         month: null,
         year: null
@@ -69,7 +71,7 @@ export function FinanceStatementsPage() {
 
   useEffect(() => {
     void fetchData();
-  }, [page, pageSize]);
+  }, [page, pageSize, typeFilter]);
 
   const resolveStatementUrl = async (stmt: Statement, forDownload = false): Promise<string | null> => {
     const rawUrl = stmt.file_url;

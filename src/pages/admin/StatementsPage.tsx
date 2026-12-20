@@ -344,7 +344,7 @@ export function AdminStatementsPage() {
         <Select
           label="Type"
           options={[
-            { value: '', label: 'All Types' },
+            { value: '', label: 'All Type' },
             { value: 'official', label: 'Official (Private)' },
             { value: 'public', label: 'Public' },
           ]}
