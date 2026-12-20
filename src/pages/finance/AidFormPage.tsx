@@ -32,6 +32,14 @@ import { AlertCircle, CheckCircle, Search, X } from 'lucide-react';
 const MAX_FILE_SIZE = 1 * 1024 * 1024; // 1 MB
 const ALLOWED_FILE_TYPES = ['image/jpeg', 'image/png', 'application/pdf'];
 
+let __aidUndoDraft: {
+  formData: any;
+  files: any;
+  selectedMembers?: any;
+  selectedDeliveryIds?: any;
+  resolvedBeneficiary?: any;
+} | null = null;
+
 export function FinanceAidFormPage() {
   const navigate = useNavigate();
   const { id } = useParams<{ id?: string }>();
@@ -77,6 +85,16 @@ export function FinanceAidFormPage() {
   }>({ receipt: null, photo: null, additional_proof: null });
 
   const [fileErrors, setFileErrors] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (!isEdit && __aidUndoDraft) {
+      const d = __aidUndoDraft;
+      __aidUndoDraft = null;
+      if (d.formData) setFormData(d.formData);
+      if (d.files) setFiles(d.files);
+      if (Array.isArray(d.selectedDeliveryIds)) setSelectedDeliveryIds(d.selectedDeliveryIds);
+    }
+  }, [isEdit]);
 
   useEffect(() => {
     const initFormData = async () => {
@@ -405,15 +423,23 @@ export function FinanceAidFormPage() {
         approved_by: null,
         rejection_reason: null,
       };
+      __aidUndoDraft = {
+        formData: { ...formData },
+        files: { ...files },
+        selectedMembers: [...selectedMembers],
+        selectedDeliveryIds: [...selectedDeliveryIds],
+        resolvedBeneficiary,
+      };
       showUndo({
         title: 'Welfare Aid Scheduled',
         message: 'Will be submitted to President in 5s. Click Undo to cancel.',
         variant: 'success',
         durationMs: 5000,
         onUndo: () => {
-          navigate('/finance/aid/new');
+          navigate('/finance/aid/new', { state: { restoreAidDraft: true } });
         },
         onCommit: async () => {
+          __aidUndoDraft = null;
           const createdAid = await createWelfareAid(aidPayload);
           if (createdAid?.id && validDeliveryIds.length > 0) {
             await linkMembersToAid(createdAid.id, validDeliveryIds);
