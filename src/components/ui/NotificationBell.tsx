@@ -113,14 +113,14 @@ export function NotificationBell() {
         )}
       </button>
       {open && (
-        <div className="absolute right-0 z-50 mt-2 w-80 sm:w-96 rounded-xl border border-gray-200 bg-white shadow-lg overflow-hidden">
+        <div className="fixed inset-x-3 top-16 z-50 flex max-h-[78vh] w-auto max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-96 sm:max-w-none sm:max-h-[32rem]">
           <div className="flex items-center justify-between border-b px-4 py-3">
             <span className="text-sm font-semibold text-gray-900">Notifications</span>
             <button type="button" onClick={() => void handleMarkAllRead()} className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:underline">
               <CheckCheck className="h-3.5 w-3.5" /> Mark All as Read
             </button>
           </div>
-          <div className="max-h-96 overflow-y-auto divide-y">
+          <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain divide-y">
             {items.length === 0 ? (
               <div className="px-4 py-8 text-center text-sm text-gray-500">No notifications yet.</div>
             ) : (
@@ -132,10 +132,10 @@ export function NotificationBell() {
                   className={`w-full text-left px-4 py-3 hover:bg-gray-50 transition ${!n.resolvedRead ? 'bg-blue-50/50' : ''}`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <p className="text-sm font-medium text-gray-900">{n.title}</p>
+                    <p className="min-w-0 break-words whitespace-normal text-sm font-medium text-gray-900">{n.title}</p>
                     {!n.resolvedRead && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-blue-600" />}
                   </div>
-                  <p className="text-xs text-gray-600 mt-0.5">{n.resolvedMessage}</p>
+                  <p className="min-w-0 break-words whitespace-normal text-xs text-gray-600 mt-0.5">{n.resolvedMessage}</p>
                   <p className="text-[11px] text-gray-400 mt-1">{formatDate(n.created_at)}</p>
                 </button>
               ))
