@@ -321,9 +321,9 @@ const formatNotifSender = (n: any) => {
 
           <div className="p-4 border-t border-gray-200">
             <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-full bg-primary-100 flex items-center justify-center text-primary-700 font-medium">
+              {(profile as any)?.avatar_url ? (<img src={(profile as any).avatar_url} alt={profile?.full_name || 'User'} className="h-10 w-10 rounded-full bg-primary-100 object-cover text-primary-700 font-medium" />) : (<div className="h-10 w-10 rounded-full bg-primary-100 flex items-center justify-center text-primary-700 font-medium">
                 {getInitials(profile?.full_name || '')}
-              </div>
+              </div>)}
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-gray-900 truncate">{profile?.full_name}</p>
                 <p className="text-xs text-gray-500 truncate">{profile?.email}</p>

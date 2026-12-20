@@ -1,13 +1,13 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { supabase } from '../lib/supabase/client';
+import { supabase, STORAGE_BUCKETS } from '../lib/supabase/client';
 import { updateProfile } from '../lib/supabase/queries';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { RoleBadge } from '../components/ui/Badge';
 import { formatDate, getInitials, isValidMobile } from '../lib/utils/helpers';
-import { Shield, Lock } from 'lucide-react';
+import { Shield, Lock, Camera, Trash2 } from 'lucide-react';
 
 export function ProfilePage() {
   const { profile, user, refreshProfile } = useAuth();
@@ -16,6 +16,9 @@ export function ProfilePage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string>('');
+  const [avatarSaving, setAvatarSaving] = useState(false);
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -30,6 +33,91 @@ export function ProfilePage() {
       setMobile(profile.mobile || '');
     }
   }, [profile]);
+
+  const currentAvatarUrl = ((profile as any)?.avatar_url || '') as string;
+
+  useEffect(() => {
+    return () => {
+      if (avatarPreview && avatarPreview.startsWith('blob:')) {
+        URL.revokeObjectURL(avatarPreview);
+      }
+    };
+  }, [avatarPreview]);
+
+  const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setError('');
+    setSuccess('');
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setError('Please select a valid image file (JPG, PNG, or WEBP).');
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      setError('Profile picture must be 2 MB or smaller.');
+      return;
+    }
+    if (avatarPreview && avatarPreview.startsWith('blob:')) {
+      URL.revokeObjectURL(avatarPreview);
+    }
+    setAvatarFile(file);
+    setAvatarPreview(URL.createObjectURL(file));
+  };
+
+  const handleAvatarUpload = async () => {
+    setError('');
+    setSuccess('');
+    if (!user?.id) {
+      setError('User session not found.');
+      return;
+    }
+    if (!avatarFile) {
+      setError('Please choose an image first.');
+      return;
+    }
+    setAvatarSaving(true);
+    try {
+      const ext = (avatarFile.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+      const filePath = `${user.id}/avatar.${ext}`;
+      const { error: uploadError } = await supabase.storage
+        .from(STORAGE_BUCKETS.AVATARS)
+        .upload(filePath, avatarFile, { upsert: true, contentType: avatarFile.type });
+      if (uploadError) throw uploadError;
+
+      const { data: pubData } = supabase.storage
+        .from(STORAGE_BUCKETS.AVATARS)
+        .getPublicUrl(filePath);
+      const publicUrl = `${pubData.publicUrl}?t=${Date.now()}`;
+
+      await updateProfile(user.id, { avatar_url: publicUrl } as any);
+      await refreshProfile();
+      setAvatarFile(null);
+      setAvatarPreview('');
+      setSuccess('Profile picture updated successfully.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to upload profile picture.');
+    } finally {
+      setAvatarSaving(false);
+    }
+  };
+
+  const handleAvatarRemove = async () => {
+    setError('');
+    setSuccess('');
+    if (!user?.id) return;
+    setAvatarSaving(true);
+    try {
+      await updateProfile(user.id, { avatar_url: null } as any);
+      await refreshProfile();
+      setAvatarFile(null);
+      setAvatarPreview('');
+      setSuccess('Profile picture removed.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to remove profile picture.');
+    } finally {
+      setAvatarSaving(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -118,16 +206,44 @@ export function ProfilePage() {
       {success && <div className="p-3 rounded-lg bg-green-50 text-green-700 text-sm border border-green-200">{success}</div>}
 
       <Card>
-        <CardHeader className="flex flex-row items-center gap-4">
-          <div className="h-12 w-12 rounded-full bg-primary-100 text-primary-700 flex items-center justify-center font-bold">
-            {getInitials(profile?.full_name || user?.email || 'U')}
-          </div>
-          <div>
-            <CardTitle className="text-base">{profile?.full_name || 'User Profile'}</CardTitle>
-            <div className="flex items-center gap-2 mt-1">
-              <span className="text-xs text-gray-500">{profile?.email || user?.email}</span>
-              {profile?.role && <RoleBadge role={profile.role} />}
+        <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="flex items-center gap-4">
+            {(avatarPreview || currentAvatarUrl) ? (
+              <img
+                src={avatarPreview || currentAvatarUrl}
+                alt={profile?.full_name || 'Profile avatar'}
+                className="h-16 w-16 rounded-full object-cover border border-gray-200"
+              />
+            ) : (
+              <div className="h-16 w-16 rounded-full bg-primary-100 text-primary-700 flex items-center justify-center font-bold text-lg">
+                {getInitials(profile?.full_name || user?.email || 'U')}
+              </div>
+            )}
+            <div>
+              <CardTitle className="text-base">{profile?.full_name || 'User Profile'}</CardTitle>
+              <div className="flex flex-wrap items-center gap-2 mt-1">
+                <span className="text-xs text-gray-500">{profile?.email || user?.email}</span>
+                {profile?.role && <RoleBadge role={profile.role} />}
+              </div>
             </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-300 text-xs font-medium text-gray-700 hover:bg-gray-50 cursor-pointer">
+              <Camera className="h-3.5 w-3.5" />
+              <span>Choose Photo</span>
+              <input type="file" accept="image/*" onChange={handleAvatarChange} className="hidden" />
+            </label>
+            {avatarFile && (
+              <Button type="button" size="sm" onClick={handleAvatarUpload} disabled={avatarSaving}>
+                {avatarSaving ? 'Uploading...' : 'Save Photo'}
+              </Button>
+            )}
+            {currentAvatarUrl && !avatarFile && (
+              <Button type="button" variant="outline" size="sm" onClick={handleAvatarRemove} disabled={avatarSaving}>
+                <Trash2 className="h-3.5 w-3.5 mr-1" />
+                Remove
+              </Button>
+            )}
           </div>
         </CardHeader>
         <CardContent>
