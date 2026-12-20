@@ -155,12 +155,33 @@ export function PresidentDashboard() {
     ).trim();
     if (!raw) return null;
     if (/^https?:\/\//i.test(raw)) return raw;
-    const bucket = String(details.storage_bucket || 'statements');
+
     const cleanPath = raw.replace(/^\/+/, '');
-    const { data: signed } = await supabase.storage.from(bucket).createSignedUrl(cleanPath, 300);
-    if (signed?.signedUrl) return signed.signedUrl;
-    const { data: pub } = supabase.storage.from(bucket).getPublicUrl(cleanPath);
-    return pub?.publicUrl || null;
+    const buckets = Array.from(
+      new Set([
+        details.storage_bucket,
+        details.bucket_name,
+        'financial-statements',
+        'statement-pdfs',
+        'statements',
+        'documents',
+        'uploads',
+        'public',
+      ].filter(Boolean))
+    ) as string[];
+
+    for (const bucket of buckets) {
+      try {
+        const { data: signed, error } = await supabase.storage.from(bucket).createSignedUrl(cleanPath, 300);
+        if (!error && signed?.signedUrl) {
+          const res = await fetch(signed.signedUrl, { method: 'HEAD' }).catch(() => null);
+          if (!res || res.ok) return signed.signedUrl;
+        }
+      } catch {
+        // try next bucket
+      }
+    }
+    return null;
   };
 
   const openDeletionDetails = async (req: DeletionRequestRecord) => {
@@ -338,9 +359,6 @@ export function PresidentDashboard() {
                 <h3 className="text-lg font-bold text-gray-900">
                   {selectedDeletionReq.entity_type.replace('_', ' ').toUpperCase()} — {selectedDeletionReq.entity_ref || selectedDeletionReq.entity_id}
                 </h3>
-                <p className="text-xs text-gray-500 mt-0.5">
-                  Reason: {selectedDeletionReq.reason || 'Requested by Administrator'}
-                </p>
               </div>
               <button
                 type="button"
@@ -428,18 +446,9 @@ export function PresidentDashboard() {
                               >
                                 {showPdfViewer ? 'Hide PDF' : 'View PDF'}
                               </button>
-                              <a
-                                href={pdfPreviewUrl}
-                                download={`${stmtNum}.pdf`}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="rounded-lg border border-blue-300 bg-white px-3 py-1.5 text-xs font-semibold text-blue-800 hover:bg-blue-100"
-                              >
-                                Download PDF
-                              </a>
-                            </div>
+</div>
                           ) : (
-                            <span className="text-xs text-blue-800">PDF unavailable</span>
+                            <span className="text-xs text-blue-800">PDF not available in storage</span>
                           )}
                         </div>
                         {showPdfViewer && pdfPreviewUrl && (
