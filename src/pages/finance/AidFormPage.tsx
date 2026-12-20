@@ -12,6 +12,7 @@ import {
   getNextBeneficiaryCode,
   getMembers,
   linkMembersToAid,
+  getWelfareAidLinkedMembers,
   getWelfareAid,
   BeneficiaryRecord,
   MemberRecord,
@@ -130,7 +131,11 @@ export function FinanceAidFormPage() {
               setBeneficiaries(prev => prev.some((b: any) => b.id === rec.beneficiary_id) ? prev : allBeneficiariesRef.current.filter((b: any) => b.id === rec.beneficiary_id));
               setBeneficiaryMode('existing');
             }
-            if (Array.isArray(rec.member_ids) && rec.member_ids.length > 0) {
+            const linkedRows = await getWelfareAidLinkedMembers(aidRecord.id || id).catch(() => []);
+            const linkedIds = (linkedRows || []).map((m: any) => m.id).filter(Boolean);
+            if (linkedIds.length > 0) {
+              setSelectedDeliveryIds(linkedIds);
+            } else if (Array.isArray(rec.member_ids) && rec.member_ids.length > 0) {
               setSelectedDeliveryIds(rec.member_ids);
             } else {
               const noteDeliveryMatch = String(rec.note || '').match(/Delivery Persons:\s*([^|\n]+)/i);
@@ -349,7 +354,7 @@ export function FinanceAidFormPage() {
         } as never);
         const targetAidId = updatedAid?.id || existingAid?.id || id;
         const validDeliveryIds = (selectedDeliveryIds || []).filter((mid) => uuidReEdit.test(String(mid || '')));
-        if (uuidReEdit.test(String(targetAidId || ''))) {
+        if (uuidReEdit.test(String(targetAidId || '')) && validDeliveryIds.length > 0) {
           await linkMembersToAid(String(targetAidId), validDeliveryIds);
         }
         navigate('/finance/pending');
