@@ -68,6 +68,32 @@ const formatDate = (val: string) => {
     ? String(val)
     : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 };
+function resolveBeneficiaryAddress(b: any, aid: any): string {
+  const direct = [
+    b?.address,
+    b?.full_address,
+    b?.residential_address,
+    b?.home_address,
+    b?.street_address,
+    b?.village,
+    b?.mohalla,
+    b?.area,
+    b?.location,
+    aid?.beneficiary_address,
+    aid?.address,
+  ];
+  for (const v of direct) {
+    if (typeof v === 'string' && v.trim()) return v.trim();
+  }
+  if (b && typeof b === 'object') {
+    for (const [k, v] of Object.entries(b)) {
+      if (/addr|loc|vill|moh|area|street|city|tehsil|district/i.test(k) && typeof v === 'string' && v.trim()) {
+        return v.trim();
+      }
+    }
+  }
+  return 'Not recorded';
+}
 const formatPaymentMethodLabel = (val: unknown): string => {
   const key = String(val || '').trim().toLowerCase();
   const map: Record<string, string> = {
@@ -229,7 +255,12 @@ export function PresidentDashboard() {
             if (fullAid) aidRow = { ...aidRow, ...fullAid };
           }
           if (aidRow) {
-            const benObj = aidRow.beneficiary || (Array.isArray(aidRow.beneficiaries) ? aidRow.beneficiaries[0] : null);
+            let benObj = aidRow.beneficiary || (Array.isArray(aidRow.beneficiaries) ? aidRow.beneficiaries[0] : null);
+            const benLookupId = benObj?.id || aidRow.beneficiary_id;
+            if (benLookupId && (!benObj || !benObj.address)) {
+              const { data: fullBen } = await supabase.from('beneficiaries').select('*').eq('id', benLookupId).maybeSingle();
+              if (fullBen) benObj = { ...(benObj || {}), ...fullBen };
+            }
             const beneficiaries = benObj ? [benObj] : [];
 
             let deliveryPersons: any[] = Array.isArray(aidRow.members)
@@ -579,7 +610,7 @@ export function PresidentDashboard() {
                               <div key={b.id || i} className="rounded-lg bg-gray-50 p-2.5 border border-gray-100 space-y-0.5">
                                 <div><span className="text-gray-500">Beneficiary ID:</span> <span className="font-medium text-gray-900">{b.beneficiary_code || b.beneficiary_id || '—'}</span></div>
                                 <div><span className="text-gray-500">Name:</span> <span className="font-medium text-gray-900">{b.full_name || b.name || '—'}</span></div>
-                                <div><span className="text-gray-500">Address:</span> <span className="font-medium text-gray-900">{b.address || b.full_address || b.residential_address || b.village || b.mohalla || b.area || 'Not recorded'}</span></div>
+                                <div><span className="text-gray-500">Address:</span> <span className="font-medium text-gray-900">{resolveBeneficiaryAddress(b, entityDetails)}</span></div>
                                 <div><span className="text-gray-500">Contact:</span> <span className="font-medium text-gray-900">{b.phone || b.contact || b.mobile || b.mobile_number || b.phone_number || b.contact_number || 'Not recorded'}</span></div>
                               </div>
                             ))}
