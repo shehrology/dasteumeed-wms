@@ -2,7 +2,6 @@ import { useLocation } from 'react-router-dom';
 import { recordOriginPath } from '../../lib/navigation/smartBack';
 import { dispatchBatchedNotification, getUserIdsByRoles } from '../../lib/supabase/notifications';
 import { supabase } from '../../lib/supabase/client';
-import { Select } from '../../components/ui/Select';
 import { formatPaymentMethod } from '../../lib/utils/helpers';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
@@ -14,7 +13,7 @@ import { Badge } from '../../components/ui/Badge';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { WelfareAid } from '../../types';
 import { formatCurrency, formatDate, formatNumber } from '../../lib/utils/helpers';
-import { Search, ChevronLeft, ChevronRight, Edit, Trash2, FileText, FileSpreadsheet, Image } from 'lucide-react';
+import { Search, ChevronLeft, ChevronRight, Trash2, Image } from 'lucide-react';
 
 async function notifyFinanceAndPresidentOnDelete(
   entityType: 'donation' | 'welfare_aid' | 'statement',
@@ -276,24 +275,12 @@ export function AdminAidPage() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
           <input
             type="text"
-            placeholder="Search by ID, Description, Payment Method, Status..."
+            placeholder="Search by ID, Description, Payment Method..."
             value={search}
             onChange={e => { setSearch(e.target.value); setPage(1); }}
             className="input pl-10"
           />
         </div>
-        <Select
-          label="Status"
-          options={[
-            { value: '', label: 'All Statuses' },
-            { value: 'pending', label: 'Pending' },
-            { value: 'approved', label: 'Approved' },
-            { value: 'rejected', label: 'Rejected' },
-            { value: 'correction_requested', label: 'Correction Requested' },
-          ]}
-          value={statusFilter}
-          onChange={() => setPage(1)}
-        />
       </div>
 
       <Card>
@@ -339,14 +326,6 @@ export function AdminAidPage() {
                 <ChevronRight className="h-4 w-4" />
               </Button>
             </div>
-                  <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={handleExportPdf}>
-            <FileText className="h-4 w-4 mr-2" /> PDF
-          </Button>
-          <Button variant="outline" size="sm" onClick={handleExportExcel}>
-            <FileSpreadsheet className="h-4 w-4 mr-2" /> Excel
-          </Button>
-        </div>
       </div>
         </CardContent>
       </Card>
