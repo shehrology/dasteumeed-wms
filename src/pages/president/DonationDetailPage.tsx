@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { goSmartBack, resolveBackTarget } from '../../lib/navigation/smartBack';
 import { useAuth } from '../../contexts/AuthContext';
+import { useUndo } from '../../contexts/UndoContext';
 import { getDonation, updateDonation } from '../../lib/supabase/queries';
 import { Button } from '../../components/ui/Button';
 import { Textarea } from '../../components/ui/Textarea';
@@ -37,6 +38,7 @@ export function PresidentDonationDetailPage() {
   const backTarget = resolveBackTarget(location.pathname, (location.state as { from?: string } | null)?.from);
   const handleSmartBack = () => goSmartBack(navigate, location.pathname, (location.state as { from?: string } | null)?.from);
   const { user } = useAuth();
+  const { showUndo } = useUndo();
   const [donation, setDonation] = useState<Donation | null>(null);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
@@ -65,28 +67,44 @@ export function PresidentDonationDetailPage() {
       return;
     }
 
-    setActionLoading(true);
-    try {
-      await updateDonation(id, {
-        status,
-        approved_by: status === 'approved' ? user.id : null,
-        approved_at: status === 'approved' ? new Date().toISOString() : null,
-        rejection_reason: status !== 'approved' ? rejectionReason : null,
-      });
-      navigate('/president/pending');
-    } catch (err: unknown) {
-      console.error('Failed to update donation status:', err);
-      const supaErr = err as { message?: string; code?: string; details?: string };
-      const message =
-        err instanceof Error
-          ? err.message
-          : supaErr?.message
-            ? `${supaErr.code ? `[${supaErr.code}] ` : ''}${supaErr.message}${supaErr.details ? ` (${supaErr.details})` : ''}`
-            : 'Failed to update status. Please try again.';
-      alert(message);
-    } finally {
-      setActionLoading(false);
-    }
+    const reasonText = rejectionReason.trim();
+    const targetId = id;
+    const statusLabel =
+      status === 'approved' ? 'Approved' : status === 'rejected' ? 'Rejected' : 'Correction Requested';
+
+    showUndo({
+      title: `Donation ${statusLabel}`,
+      message: 'Will be finalized in 5s. Click Undo to keep it Pending.',
+      variant: status === 'rejected' ? 'danger' : status === 'correction_requested' ? 'warning' : 'success',
+      durationMs: 5000,
+      onUndo: () => {
+        navigate(`/president/donations/${targetId}`);
+      },
+      onCommit: async () => {
+        setActionLoading(true);
+        try {
+          await updateDonation(targetId, {
+            status,
+            approved_by: status === 'approved' ? user.id : null,
+            approved_at: status === 'approved' ? new Date().toISOString() : null,
+            rejection_reason: status !== 'approved' ? reasonText : null,
+          });
+        } catch (err: unknown) {
+          console.error('Failed to update donation status:', err);
+          const supaErr = err as { message?: string; code?: string; details?: string };
+          const message =
+            err instanceof Error
+              ? err.message
+              : supaErr?.message
+                ? `${supaErr.code ? `[${supaErr.code}] ` : ''}${supaErr.message}${supaErr.details ? ` (${supaErr.details})` : ''}`
+                : 'Failed to update status. Please try again.';
+          alert(message);
+        } finally {
+          setActionLoading(false);
+        }
+      },
+    });
+    navigate('/president/pending');
   };
 
   if (loading) {

@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link, useLocation } from 'react-router-dom';
 import { goSmartBack, resolveBackTarget } from '../../lib/navigation/smartBack';
 import { useAuth } from '../../contexts/AuthContext';
+import { useUndo } from '../../contexts/UndoContext';
 import { getStatement, updateStatement } from '../../lib/supabase/queries';
 import { createSignedUrl } from '../../lib/supabase/client';
 import { Button } from '../../components/ui/Button';
@@ -37,6 +38,7 @@ export function PresidentStatementDetailPage() {
   const backTarget = resolveBackTarget(location.pathname, (location.state as { from?: string } | null)?.from);
   const handleSmartBack = () => goSmartBack(navigate, location.pathname, (location.state as { from?: string } | null)?.from);
   const { user } = useAuth();
+  const { showUndo } = useUndo();
   const [statement, setStatement] = useState<Statement | null>(null);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
@@ -72,26 +74,41 @@ export function PresidentStatementDetailPage() {
       return;
     }
 
-    setActionLoading(true);
-    try {
-            const targetId = statement.id || id;
-      const payload: Record<string, unknown> = {
-        status,
-        rejection_reason: status === 'approved' ? null : rejectionReason.trim(),
-      };
-      if (status === 'approved') {
-        payload.approved_by = user.id;
-        payload.approved_at = new Date().toISOString();
-      }
-      await updateStatement(targetId, payload as never);
-      navigate('/president/pending');
-    } catch (err: any) {
-      console.error('Failed to update statement status:', err);
-      const detail = err?.message || err?.details || err?.hint || '';
-      alert(detail ? `Failed to update status (${detail})` : 'Failed to update status. Please try again.');
-    } finally {
-      setActionLoading(false);
-    }
+    const reasonText = rejectionReason.trim();
+    const targetId = statement.id || id;
+    const statusLabel =
+      status === 'approved' ? 'Approved' : status === 'rejected' ? 'Rejected' : 'Correction Requested';
+
+    showUndo({
+      title: `Statement ${statusLabel}`,
+      message: 'Will be finalized in 5s. Click Undo to keep it Pending.',
+      variant: status === 'rejected' ? 'danger' : status === 'correction_requested' ? 'warning' : 'success',
+      durationMs: 5000,
+      onUndo: () => {
+        navigate(`/president/statements/${targetId}`);
+      },
+      onCommit: async () => {
+        setActionLoading(true);
+        try {
+          const payload: Record<string, unknown> = {
+            status,
+            rejection_reason: status === 'approved' ? null : reasonText,
+          };
+          if (status === 'approved') {
+            payload.approved_by = user.id;
+            payload.approved_at = new Date().toISOString();
+          }
+          await updateStatement(targetId, payload as never);
+        } catch (err: any) {
+          console.error('Failed to update statement status:', err);
+          const detail = err?.message || err?.details || err?.hint || '';
+          alert(detail ? `Failed to update status (${detail})` : 'Failed to update status. Please try again.');
+        } finally {
+          setActionLoading(false);
+        }
+      },
+    });
+    navigate('/president/pending');
   };
 
   const formatStatementType = (type: string) => {
