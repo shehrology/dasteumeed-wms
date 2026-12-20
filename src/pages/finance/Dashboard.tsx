@@ -171,6 +171,20 @@ export function FinanceDashboard() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <div
+          style={pendingCount > 0 ? { backgroundColor: '#fef2f2', borderColor: '#fecaca', borderWidth: '1px', borderStyle: 'solid', borderRadius: '0.75rem' } : undefined}
+          className={correctionCount > 0 ? 'rounded-xl border-2 border-red-400 bg-red-50/70' : (pendingCount > 0 ? 'rounded-xl border border-amber-300 bg-amber-50/50' : '')}
+        >
+          <StatCard
+            title="Pending Approvals"
+            value={formatNumber(pendingCount)}
+            subValue={`Donations: ${formatNumber(corrBreakdown.donations)} | Aid: ${formatNumber(corrBreakdown.aid)} | Statements: ${formatNumber(corrBreakdown.statements)}`}
+            icon={<Clock className="h-5 w-5" />}
+            iconColor={correctionCount > 0 ? 'text-red-600' : (pendingCount > 0 ? 'text-amber-600' : 'text-blue-600')}
+            onClick={() => navigate('/finance/pending')}
+          />
+        </div>
+
         <StatCard
           title="Total Donations"
           value={formatCurrency(totalDonations)}
@@ -187,19 +201,6 @@ export function FinanceDashboard() {
           iconColor="bg-blue-100 text-blue-600"
           onClick={() => navigate('/finance/aid')}
         />
-        <div
-          style={pendingCount > 0 ? { backgroundColor: '#fef2f2', borderColor: '#fecaca', borderWidth: '1px', borderStyle: 'solid', borderRadius: '0.75rem' } : undefined}
-          className={pendingCount > 0 ? 'bg-red-50 border-red-200 rounded-xl' : ''}
-        >
-          <StatCard
-            title="Pending Approvals"
-            value={formatNumber(pendingCount)}
-            subValue={`Donations: ${formatNumber(pendingDonations)} | Aid: ${formatNumber(pendingAid)} | Statements: ${formatNumber(pendingStatements)}`}
-            icon={<Clock className="h-5 w-5" />}
-            iconColor={pendingCount > 0 ? 'bg-red-100 text-red-600' : 'bg-yellow-100 text-yellow-600'}
-            onClick={() => navigate('/finance/pending')}
-          />
-        </div>
         <StatCard
           title="Available Balance"
           value={formatCurrency(balance)}
@@ -208,7 +209,7 @@ export function FinanceDashboard() {
           icon={<Shield className="h-5 w-5" />}
           iconColor="bg-purple-100 text-purple-600"
         />
-      </div>
+            </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <DashboardChart type="bar" labels={["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]} datasets={[{ label: 'Monthly Donations (PKR)', data: ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].map((_, k) => Number((donationStats as any)?.monthlySeries?.[k] ?? (k === new Date().getMonth() ? (donationStats?.monthly || 0) : 0))), backgroundColor: '#16a34a' }]} />
