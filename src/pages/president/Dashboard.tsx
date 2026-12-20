@@ -10,7 +10,7 @@ import {
   getPendingDeletionRequests,
   rejectDeletionRequest,
 } from '../../lib/supabase/deletionRequests';
-import { getDonationStats, getWelfareAidStats, getFinancialSummary, getStatementStats , getStatements , getDonations, getWelfareAid} from '../../lib/supabase/queries';
+import { getDonationStats, getWelfareAidStats, getFinancialSummary, getStatementStats , getStatements , getDonations, getWelfareAid, getWelfareAidById } from '../../lib/supabase/queries';
 import { Button } from '../../components/ui/Button';
 import { ToastBanner } from '../../components/ui/ToastBanner';
 import { Badge, RoleBadge } from '../../components/ui/Badge';
@@ -222,26 +222,29 @@ export function PresidentDashboard() {
 
       if (req.entity_type === 'welfare_aid') {
         try {
-          const aidId = details?.id || req.entity_id;
+          const aidId = String(details?.id || req.entity_id || req.entity_ref || '');
           let aidRow: Record<string, any> | null = enrichedDetails;
           if (aidId) {
-            const { data: freshAid } = await supabase
-              .from('welfare_aid')
-              .select('*, category:expense_categories(*), created_by_profile:profiles!welfare_aid_created_by_fkey(*), approved_by_profile:profiles!welfare_aid_approved_by_fkey(*), beneficiary:beneficiaries(*)')
-              .eq('id', aidId)
-              .maybeSingle();
-            if (freshAid) aidRow = { ...aidRow, ...freshAid };
+            const fullAid: any = await getWelfareAidById(aidId).catch(() => null);
+            if (fullAid) aidRow = { ...aidRow, ...fullAid };
           }
           if (aidRow) {
-            const beneficiaries = aidRow.beneficiary ? [aidRow.beneficiary] : [];
-            let deliveryPersons: any[] = [];
-            if (aidId) {
-              const { data: memberLinks } = await supabase
+            const benObj = aidRow.beneficiary || (Array.isArray(aidRow.beneficiaries) ? aidRow.beneficiaries[0] : null);
+            const beneficiaries = benObj ? [benObj] : [];
+
+            let deliveryPersons: any[] = Array.isArray(aidRow.members)
+              ? aidRow.members
+              : Array.isArray(aidRow.delivery_persons)
+              ? aidRow.delivery_persons
+              : [];
+
+            if (deliveryPersons.length === 0 && aidRow.id) {
+              const { data: linkRows } = await supabase
                 .from('welfare_aid_members')
-                .select('member:members(*)')
-                .eq('welfare_aid_id', aidId);
-              if (Array.isArray(memberLinks)) {
-                deliveryPersons = memberLinks.map((l: any) => l.member).filter(Boolean);
+                .select('member_id, members(*)')
+                .eq('welfare_aid_id', aidRow.id);
+              if (Array.isArray(linkRows) && linkRows.length > 0) {
+                deliveryPersons = linkRows.map((r: any) => r.members || r.member).filter(Boolean);
               }
             }
 
@@ -277,7 +280,7 @@ export function PresidentDashboard() {
               _categoryName: aidRow.category?.name || aidRow.category_name || (typeof aidRow.category === 'string' ? aidRow.category : ''),
               _beneficiaries: beneficiaries,
               _deliveryPersons: deliveryPersons,
-              _submittedBy: aidRow.created_by_profile || null,
+              _submittedBy: aidRow.created_by_profile || aidRow.submitted_by_profile || null,
               _approvedBy: aidRow.approved_by_profile || null,
               _receiptUrl: receiptUrl,
               _photoUrl: photoUrl,
@@ -576,8 +579,8 @@ export function PresidentDashboard() {
                               <div key={b.id || i} className="rounded-lg bg-gray-50 p-2.5 border border-gray-100 space-y-0.5">
                                 <div><span className="text-gray-500">Beneficiary ID:</span> <span className="font-medium text-gray-900">{b.beneficiary_code || b.beneficiary_id || '—'}</span></div>
                                 <div><span className="text-gray-500">Name:</span> <span className="font-medium text-gray-900">{b.full_name || b.name || '—'}</span></div>
-                                <div><span className="text-gray-500">Address:</span> <span className="font-medium text-gray-900">{b.address || b.village || b.mohalla || b.area || 'Not recorded'}</span></div>
-                                <div><span className="text-gray-500">Contact:</span> <span className="font-medium text-gray-900">{b.phone || b.contact || b.mobile || b.contact_number || 'Not recorded'}</span></div>
+                                <div><span className="text-gray-500">Address:</span> <span className="font-medium text-gray-900">{b.address || b.full_address || b.residential_address || b.village || b.mohalla || b.area || 'Not recorded'}</span></div>
+                                <div><span className="text-gray-500">Contact:</span> <span className="font-medium text-gray-900">{b.phone || b.contact || b.mobile || b.mobile_number || b.phone_number || b.contact_number || 'Not recorded'}</span></div>
                               </div>
                             ))}
                           </div>
@@ -596,7 +599,7 @@ export function PresidentDashboard() {
                                   {d.full_name || d.name || '—'} {d.member_code ? `(${d.member_code})` : ''}
                                 </div>
                                 <div className="text-xs text-gray-600">Father Name: {d.father_name || d.parentage || d.guardian_name || 'Not recorded'}</div>
-                                <div className="text-xs text-gray-600">Mobile: {d.phone || d.mobile || d.contact || d.contact_number || 'Not recorded'}</div>
+                                <div className="text-xs text-gray-600">Mobile: {d.phone || d.mobile || d.mobile_number || d.phone_number || d.contact || d.contact_number || 'Not recorded'}</div>
                               </li>
                             ))}
                           </ul>
