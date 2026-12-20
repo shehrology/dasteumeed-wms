@@ -229,7 +229,7 @@ export function FinanceStatementFormPage() {
         return;
       }
 
-      const created = await createStatement({
+      const stmtPayload = {
         statement_number: statementNumber,
         statement_type: formData.statement_type,
         title: statementNumber,
@@ -242,21 +242,19 @@ export function FinanceStatementFormPage() {
         status: 'pending',
         uploaded_by: user.id,
         rejection_reason: null,
-      } as never);
-
-      if (created?.id) {
-        showUndo({
-          title: 'Statement Submitted',
-          message: 'Uploaded for President approval. Click Undo within 5s to revert.',
-          variant: 'success',
-          durationMs: 5000,
-          onUndo: async () => {
-            await supabase.from('statements').delete().eq('id', created.id);
-            navigate('/finance/statements/new');
-          },
-        });
-      }
-
+      };
+      showUndo({
+        title: 'Statement Scheduled',
+        message: 'Will be submitted to President in 5s. Click Undo to cancel.',
+        variant: 'success',
+        durationMs: 5000,
+        onUndo: () => {
+          navigate('/finance/statements/new');
+        },
+        onCommit: async () => {
+          await createStatement(stmtPayload as never);
+        },
+      });
       navigate('/finance/statements');
     } catch (err: any) {
       console.error('Failed to upload statement:', err);

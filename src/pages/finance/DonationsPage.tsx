@@ -95,59 +95,63 @@ export function FinanceDonationsPage() {
     e.preventDefault();
     if (!user || submitting) return;
     setFeedback(null);
-    setSubmitting(true);
-    try {
-      const parsedDate = new Date(formData.received_date);
-      const month = parsedDate.getMonth() + 1;
-      const year = parsedDate.getFullYear();
-
-      const created = await createDonation({
-        received_date: formData.received_date,
-        month,
-        year,
-        amount: parseFloat(formData.amount),
-        payment_method: formData.payment_method,
-        reference_number: formData.reference_number.trim() || null,
-        note: formData.note.trim() || null,
-        status: 'pending',
-        created_by: user.id,
-        approved_by: null,
-        rejection_reason: null,
-      });
-
-      setFormData({
-        received_date: new Date().toISOString().split('T')[0],
-        amount: '',
-        payment_method: 'jazzcash',
-        reference_number: '',
-        note: '',
-      });
-      setShowAddForm(false);
-      await fetchData();
-      setFeedback({
-        type: 'success',
-        message: 'Donation submitted for President approval (Status: Pending).',
-      });
-      if (created?.id) {
-        showUndo({
-          title: 'Donation Submitted',
-          message: 'Submitted for President approval. Click Undo within 5s to revert.',
-          variant: 'success',
-          durationMs: 5000,
-          onUndo: async () => {
-            await supabase.from('donations').delete().eq('id', created.id);
-            setFeedback({ type: 'success', message: 'Donation submission reverted.' });
-            await fetchData();
-          },
-        });
-      }
-    } catch (err: unknown) {
-      console.error('Failed to create donation:', err);
-      const message = err instanceof Error ? err.message : 'Failed to save donation. Please try again.';
-      setFeedback({ type: 'error', message });
-    } finally {
-      setSubmitting(false);
-    }
+    const parsedDate = new Date(formData.received_date);
+    const month = parsedDate.getMonth() + 1;
+    const year = parsedDate.getFullYear();
+    const payload = {
+      received_date: formData.received_date,
+      month,
+      year,
+      amount: parseFloat(formData.amount),
+      payment_method: formData.payment_method,
+      reference_number: formData.reference_number.trim() || null,
+      note: formData.note.trim() || null,
+      status: 'pending' as const,
+      created_by: user.id,
+      approved_by: null,
+      rejection_reason: null,
+    };
+    const draft = { ...formData };
+    setFormData({
+      received_date: new Date().toISOString().split('T')[0],
+      amount: '',
+      payment_method: 'jazzcash',
+      reference_number: '',
+      note: '',
+    });
+    setShowAddForm(false);
+    setFeedback({
+      type: 'success',
+      message: 'Donation scheduled. Click Undo within 5s to cancel.',
+    });
+    showUndo({
+      title: 'Donation Scheduled',
+      message: 'Will be submitted to President in 5s. Click Undo to cancel.',
+      variant: 'success',
+      durationMs: 5000,
+      onUndo: () => {
+        setFormData(draft);
+        setShowAddForm(true);
+        setFeedback({ type: 'success', message: 'Submission cancelled. Nothing was sent.' });
+      },
+      onCommit: async () => {
+        setSubmitting(true);
+        try {
+          await createDonation(payload);
+          await fetchData();
+          setFeedback({
+            type: 'success',
+            message: 'Donation submitted for President approval (Status: Pending).',
+          });
+        } catch (err: unknown) {
+          console.error('Failed to create donation:', err);
+          const message = err instanceof Error ? err.message : 'Failed to save donation. Please try again.';
+          setFeedback({ type: 'error', message });
+        } finally {
+          setSubmitting(false);
+        }
+      },
+    });
   };
 
   const fetchAllEligibleDonations = async (): Promise<Donation[]> => {
@@ -400,7 +404,7 @@ export function FinanceDonationsPage() {
               <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Payment Method</label>
               <select
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+              className="input py-1.5 text-sm"
               value={formData.payment_method}
               onChange={e => setFormData({ ...formData, payment_method: e.target.value })}
               >

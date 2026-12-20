@@ -260,7 +260,7 @@ export function AdminDeletionsPage() {
             />
           </div>
           <select
-            className="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white"
+            className="input py-1.5 text-sm"
             value={typeFilter}
             onChange={(e) => {
               setTypeFilter(e.target.value);
@@ -295,7 +295,7 @@ export function AdminDeletionsPage() {
             <div className="flex items-center gap-2">
               <span>Show</span>
               <select
-                className="border border-gray-300 rounded px-2 py-1"
+                className="input py-1.5 text-sm"
                 value={pageSize}
                 onChange={(e) => {
                   setPageSize(Number(e.target.value));
