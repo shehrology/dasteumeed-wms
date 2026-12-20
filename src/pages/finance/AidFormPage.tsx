@@ -35,9 +35,12 @@ const ALLOWED_FILE_TYPES = ['image/jpeg', 'image/png', 'application/pdf'];
 let __aidUndoDraft: {
   formData: any;
   files: any;
-  selectedMembers?: any;
+  existingPreviews?: { receipt?: string | null; photo?: string | null; proof?: string | null };
   selectedDeliveryIds?: any;
-  resolvedBeneficiary?: any;
+  beneficiaryMode?: 'existing' | 'new';
+  selectedBeneficiaryId?: string;
+  beneficiarySearch?: string;
+  generatedBeneficiaryCode?: string;
 } | null = null;
 
 export function FinanceAidFormPage() {
@@ -92,7 +95,12 @@ export function FinanceAidFormPage() {
       __aidUndoDraft = null;
       if (d.formData) setFormData(d.formData);
       if (d.files) setFiles(d.files);
+      if (d.existingPreviews) setExistingPreviews(d.existingPreviews);
       if (Array.isArray(d.selectedDeliveryIds)) setSelectedDeliveryIds(d.selectedDeliveryIds);
+      if (d.beneficiaryMode) setBeneficiaryMode(d.beneficiaryMode);
+      if (typeof d.selectedBeneficiaryId === 'string') setSelectedBeneficiaryId(d.selectedBeneficiaryId);
+      if (typeof d.beneficiarySearch === 'string') setBeneficiarySearch(d.beneficiarySearch);
+      if (typeof d.generatedBeneficiaryCode === 'string') setGeneratedBeneficiaryCode(d.generatedBeneficiaryCode);
     }
   }, [isEdit]);
 
@@ -426,9 +434,16 @@ export function FinanceAidFormPage() {
       __aidUndoDraft = {
         formData: { ...formData },
         files: { ...files },
-        selectedMembers: [...selectedMembers],
+        existingPreviews: {
+          receipt: existingPreviews.receipt || (files.receipt ? URL.createObjectURL(files.receipt) : null),
+          photo: existingPreviews.photo || (files.photo ? URL.createObjectURL(files.photo) : null),
+          proof: existingPreviews.proof || (files.additional_proof ? URL.createObjectURL(files.additional_proof) : null),
+        },
         selectedDeliveryIds: [...selectedDeliveryIds],
-        resolvedBeneficiary,
+        beneficiaryMode,
+        selectedBeneficiaryId,
+        beneficiarySearch,
+        generatedBeneficiaryCode,
       };
       showUndo({
         title: 'Welfare Aid Scheduled',
