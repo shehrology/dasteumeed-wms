@@ -157,44 +157,26 @@ export function PresidentDashboard() {
     if (/^https?:\/\//i.test(raw)) return raw;
 
     const cleanPath = raw.replace(/^\/+/, '');
-    const buckets = new Set<string>(
-      [
+    const candidates = Array.from(
+      new Set([
         details.storage_bucket,
         details.bucket_name,
-        'statements',
-        'statement-files',
-        'statement-pdfs',
-        'financial-statements',
-        'documents',
-        'uploads',
-        'public',
-      ].filter(Boolean)
-    );
+        'YOUR_BUCKET_NAME_HERE',
+      ].filter(Boolean))
+    ) as string[];
 
-    try {
-      const { data: listed } = await supabase.storage.listBuckets();
-      if (Array.isArray(listed)) {
-        for (const b of listed) {
-          if (b?.name) buckets.add(String(b.name));
-        }
-      }
-    } catch {
-      // Fallback to static bucket candidates
-    }
-
-    for (const bucket of buckets) {
+    for (const bucket of candidates) {
       try {
         const { data: signed, error } = await supabase.storage.from(bucket).createSignedUrl(cleanPath, 300);
         if (!error && signed?.signedUrl) {
           return signed.signedUrl;
         }
       } catch {
-        // Try next bucket
+        // ignore
       }
     }
     return null;
   };
-
   const openDeletionDetails = async (req: DeletionRequestRecord) => {
     setSelectedDeletionReq(req);
     setEntityDetails(null);
