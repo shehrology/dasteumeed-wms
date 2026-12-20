@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { useUndo } from '../../contexts/UndoContext';
 import { createStatement, getStatement, getStatements, updateStatement, uploadFile } from '../../lib/supabase/queries';
 import { createSignedUrl } from '../../lib/supabase/client';
 import { Button } from '../../components/ui/Button';
@@ -22,6 +23,7 @@ export function FinanceStatementFormPage() {
   const [existingStatement, setExistingStatement] = useState<Awaited<ReturnType<typeof getStatement>> | null>(null);
   const [existingPdfUrl, setExistingPdfUrl] = useState<string | null>(null);
   const { user } = useAuth();
+  const { showUndo } = useUndo();
   const now = new Date();
   const defaultStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
   const defaultEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().split('T')[0];
@@ -217,7 +219,7 @@ export function FinanceStatementFormPage() {
         return;
       }
 
-      await createStatement({
+      const created = await createStatement({
         statement_number: statementNumber,
         statement_type: formData.statement_type,
         title: statementNumber,
@@ -231,6 +233,19 @@ export function FinanceStatementFormPage() {
         uploaded_by: user.id,
         rejection_reason: null,
       } as never);
+
+      if (created?.id) {
+        showUndo({
+          title: 'Statement Submitted',
+          message: 'Uploaded for President approval. Click Undo within 5s to revert.',
+          variant: 'success',
+          durationMs: 5000,
+          onUndo: async () => {
+            await supabase.from('statements').delete().eq('id', created.id);
+            navigate('/finance/statements/new');
+          },
+        });
+      }
 
       navigate('/finance/statements');
     } catch (err: any) {
