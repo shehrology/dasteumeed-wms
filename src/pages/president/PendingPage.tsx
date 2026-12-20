@@ -52,106 +52,82 @@ export function PresidentPendingPage() {
 
   const handleConfirmDecision = async () => {
     if (!confirmTarget) return;
-    setSubmitting(true);
-    setFeedback(null);
-    try {
-      const nowIso = new Date().toISOString();
-      const nextStatus =
-        decisionMode === 'approve'
-          ? 'approved'
-          : decisionMode === 'reject'
-          ? 'rejected'
-          : 'correction_requested';
+    const target = confirmTarget;
+    const mode = decisionMode;
+    const note = decisionNote.trim();
+    const nowIso = new Date().toISOString();
+    const nextStatus =
+      mode === 'approve'
+        ? 'approved'
+        : mode === 'reject'
+        ? 'rejected'
+        : 'correction_requested';
+    const statusLabel =
+      nextStatus === 'approved'
+        ? 'Approved'
+        : nextStatus === 'rejected'
+        ? 'Rejected'
+        : 'Correction Requested';
 
-      if (confirmTarget.type === 'donation') {
-        const { data: cur, error: rErr } = await supabase
-          .from('donations')
-          .select('status, amount')
-          .eq('id', confirmTarget.item.id)
-          .single();
-        if (rErr) throw rErr;
-        if (cur.status !== 'pending' || Number(cur.amount) !== Number(confirmTarget.item.amount)) {
-          throw new Error('Record changed since you opened it. Refresh and review again.');
-        }
-        await updateDonation(confirmTarget.item.id, {
-          status: nextStatus,
-          ...(nextStatus === 'approved' ? { approved_by: user?.id ?? undefined, approved_at: nowIso } : {}),
-          ...(nextStatus !== 'approved' && decisionNote.trim() ? { rejection_reason: decisionNote.trim() } : {}),
-        } as Partial<Donation>);
-      } else if (confirmTarget.type === 'aid') {
-        const { data: cur, error: rErr } = await supabase
-          .from('welfare_aid')
-          .select('status, amount')
-          .eq('id', confirmTarget.item.id)
-          .single();
-        if (rErr) throw rErr;
-        if (cur.status !== 'pending' || Number(cur.amount) !== Number(confirmTarget.item.amount)) {
-          throw new Error('Record changed since you opened it. Refresh and review again.');
-        }
-        await updateWelfareAid(confirmTarget.item.id, {
-          status: nextStatus,
-          ...(nextStatus === 'approved' ? { approved_by: user?.id ?? undefined, approved_at: nowIso } : {}),
-          ...(nextStatus !== 'approved' && decisionNote.trim() ? { rejection_reason: decisionNote.trim() } : {}),
-        } as Partial<WelfareAid>);
-      } else {
-        const { data: cur, error: rErr } = await supabase
-          .from('statements')
-          .select('status')
-          .eq('id', confirmTarget.item.id)
-          .single();
-        if (rErr) throw rErr;
-        if (cur.status !== 'pending') {
-          throw new Error('Statement changed since you opened it. Refresh and review again.');
-        }
-        await updateStatement(confirmTarget.item.id, {
-          status: nextStatus,
-          ...(nextStatus === 'approved' ? { approved_by: user?.id ?? undefined, approved_at: nowIso } : {}),
-          ...(nextStatus !== 'approved' && decisionNote.trim() ? { rejection_reason: decisionNote.trim() } : {}),
-        } as Partial<Statement>);
-      }
+    // Remove optimistically from UI list right away
+    if (target.type === 'donation') {
+      setDonations((prev) => prev.filter((x) => x.id !== target.item.id));
+    } else if (target.type === 'aid') {
+      setAid((prev) => prev.filter((x) => x.id !== target.item.id));
+    } else {
+      setStatements((prev) => prev.filter((x) => x.id !== target.item.id));
+    }
+    setConfirmTarget(null);
+    setDecisionNote('');
+    setFeedback({ kind: 'success',
+      message: `Entry marked ${statusLabel}. Click Undo within 5s to revert.`,
+    });
 
-      const undoneTarget = confirmTarget;
-      const undoneStatusLabel =
-        nextStatus === 'approved' ? 'Approved' : nextStatus === 'rejected' ? 'Rejected' : 'Correction Requested';
-      showUndo({
-        title: `Entry ${undoneStatusLabel}`,
-        message: 'You have 5 seconds to undo this decision.',
-        variant: nextStatus === 'rejected' ? 'danger' : nextStatus === 'correction_requested' ? 'warning' : 'success',
-        durationMs: 5000,
-        onUndo: async () => {
-          const revertPayload = {
-            status: 'pending',
-            approved_by: null,
-            approved_at: null,
-            rejection_reason: null,
+    showUndo({
+      title: `Entry ${statusLabel}`,
+      message: 'Will be finalized in 5s. Click Undo to restore to Pending.',
+      variant:
+        nextStatus === 'rejected'
+          ? 'danger'
+          : nextStatus === 'correction_requested'
+          ? 'warning'
+          : 'success',
+      durationMs: 5000,
+      onUndo: () => {
+        if (target.type === 'donation') {
+          setDonations((prev) => [target.item as Donation, ...prev]);
+        } else if (target.type === 'aid') {
+          setAid((prev) => [target.item as WelfareAid, ...prev]);
+        } else {
+          setStatements((prev) => [target.item as Statement, ...prev]);
+        }
+        setFeedback({ kind: 'success', message: 'Decision cancelled. Record remains Pending.' });
+      },
+      onCommit: async () => {
+        setSubmitting(true);
+        try {
+          const payload = {
+            status: nextStatus,
+            ...(nextStatus === 'approved' ? { approved_by: user?.id ?? undefined, approved_at: nowIso } : {}),
+            ...(nextStatus !== 'approved' && note ? { rejection_reason: note } : {}),
           };
-          if (undoneTarget.type === 'donation') {
-            await updateDonation(undoneTarget.item.id, revertPayload as Partial<Donation>);
-          } else if (undoneTarget.type === 'aid') {
-            await updateWelfareAid(undoneTarget.item.id, revertPayload as Partial<WelfareAid>);
+          if (target.type === 'donation') {
+            await updateDonation(target.item.id, payload as Partial<Donation>);
+          } else if (target.type === 'aid') {
+            await updateWelfareAid(target.item.id, payload as Partial<WelfareAid>);
           } else {
-            await updateStatement(undoneTarget.item.id, revertPayload as Partial<Statement>);
+            await updateStatement(target.item.id, payload as Partial<Statement>);
           }
           await loadAllPending();
-        },
-      });
-      setConfirmTarget(null);
-      setDecisionNote('');
-      setFeedback({
-        kind: 'success',
-        message:
-          nextStatus === 'approved'
-            ? 'Record approved successfully.'
-            : nextStatus === 'rejected'
-            ? 'Record rejected.'
-            : 'Correction requested.',
-      });
-      await loadAllPending();
-    } catch (err: unknown) {
-      setFeedback({ kind: 'error', message: err instanceof Error ? err.message : 'Action failed.' });
-    } finally {
-      setSubmitting(false);
-    }
+        } catch (err: any) {
+          console.error('Decision commit failed:', err);
+          setFeedback({ kind: 'error', message: err?.message || 'Failed to update record.' });
+          await loadAllPending();
+        } finally {
+          setSubmitting(false);
+        }
+      },
+    });
   };
 
   const renderActions = (target: PendingTarget, detailPath: string) => (

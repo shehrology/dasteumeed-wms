@@ -98,7 +98,7 @@ export function FinanceDonationFormPage() {
           payment_method: String(formData.payment_method || '').toLowerCase(),
           reference_number: formData.reference_number || null,
           note: formData.note || null,
-          status: 'pending',
+          status: 'pending' as const,
           rejection_reason: null,
         });
         showUndo({
@@ -113,7 +113,7 @@ export function FinanceDonationFormPage() {
         });
         navigate('/finance/pending');
       } else {
-        const created = await createDonation({
+        const payload = {
           received_date: formData.received_date,
           month,
           year,
@@ -121,23 +121,23 @@ export function FinanceDonationFormPage() {
           payment_method: formData.payment_method,
           reference_number: formData.reference_number || null,
           note: formData.note || null,
-          status: 'pending',
+          status: 'pending' as const,
           created_by: user?.id || '',
           approved_by: null,
           rejection_reason: null,
+        };
+        showUndo({
+          title: 'Donation Scheduled',
+          message: 'Will be submitted to President in 5s. Click Undo to cancel.',
+          variant: 'success',
+          durationMs: 5000,
+          onUndo: () => {
+            navigate('/finance/donations/new');
+          },
+          onCommit: async () => {
+            await createDonation(payload);
+          },
         });
-        if (created?.id) {
-          showUndo({
-            title: 'Donation Submitted',
-            message: 'Submitted for President approval. Undo to revert.',
-            variant: 'success',
-            durationMs: 5000,
-            onUndo: async () => {
-              await supabase.from('donations').delete().eq('id', created.id);
-              navigate('/finance/donations/new');
-            },
-          });
-        }
         navigate('/finance/donations');
       }
     } catch (err: any) {

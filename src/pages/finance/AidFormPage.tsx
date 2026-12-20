@@ -352,7 +352,7 @@ export function FinanceAidFormPage() {
           distribution_photo_url: photoPath,
           additional_proof_url: additionalProofPath,
           beneficiary_id: resolvedBeneficiary!.id,
-          status: 'pending',
+          status: 'pending' as const,
           rejection_reason: null,
         } as never);
         const targetAidId = updatedAid?.id || existingAid?.id || id;
@@ -386,7 +386,7 @@ export function FinanceAidFormPage() {
               }
             }
             const validDeliveryIds = (selectedDeliveryIds || []).filter((id) => uuidRe.test(String(id || '')));
-            const createdAid = await createWelfareAid({
+            const aidPayload = {
         date: formData.date,
         month,
         year,
@@ -400,33 +400,26 @@ export function FinanceAidFormPage() {
         distribution_photo_url: photoPath,
         additional_proof_url: additionalProofPath,
         beneficiary_id: resolvedBeneficiary!.id,
-        status: 'pending',
+        status: 'pending' as const,
         created_by: user.id,
         approved_by: null,
         rejection_reason: null,
+      };
+      showUndo({
+        title: 'Welfare Aid Scheduled',
+        message: 'Will be submitted to President in 5s. Click Undo to cancel.',
+        variant: 'success',
+        durationMs: 5000,
+        onUndo: () => {
+          navigate('/finance/aid/new');
+        },
+        onCommit: async () => {
+          const createdAid = await createWelfareAid(aidPayload);
+          if (createdAid?.id && validDeliveryIds.length > 0) {
+            await linkMembersToAid(createdAid.id, validDeliveryIds);
+          }
+        },
       });
-
-      if (createdAid && !createdAid.beneficiary_id) {
-        console.warn("Saved welfare_aid without beneficiary_id:", createdAid.id, "expected:", resolvedBeneficiary?.id);
-        alert("Warning: Aid saved, but beneficiary_id returned null from database. Check Supabase RLS/triggers.");
-      }
-      if (createdAid?.id && validDeliveryIds.length > 0) {
-        await linkMembersToAid(createdAid.id, validDeliveryIds);
-      }
-
-      if (createdAid?.id) {
-        showUndo({
-          title: 'Welfare Aid Submitted',
-          message: 'Submitted for President approval. Undo to revert.',
-          variant: 'success',
-          durationMs: 5000,
-          onUndo: async () => {
-            await supabase.from('welfare_aid_members').delete().eq('welfare_aid_id', createdAid.id);
-            await supabase.from('welfare_aid').delete().eq('id', createdAid.id);
-            navigate('/finance/aid/new');
-          },
-        });
-      }
       navigate('/finance/aid');
     } catch (err: any) {
       console.error('Failed to save aid entry. Please try again.:', err);
