@@ -12,13 +12,14 @@ export function PresidentDonationsPage() {
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
 
   const loadDonations = async () => {
     setLoading(true);
     try {
       const response = await getDonations({
         page,
-        page_size: 20,
+        page_size: pageSize,
         status: 'approved',
         start_date: null,
         end_date: null,
@@ -27,6 +28,8 @@ export function PresidentDonationsPage() {
       });
       setDonations(Array.isArray(response?.data) ? response.data : []);
       setTotalPages(response?.total_pages || 1);
+      const resAny = response as any;
+      setTotalCount(Number(resAny?.total ?? resAny?.count ?? resAny?.total_count ?? (Array.isArray(response?.data) ? response.data.length : 0)));
     } finally {
       setLoading(false);
     }
@@ -68,12 +71,12 @@ export function PresidentDonationsPage() {
   };
 
   const columns: Column<Donation>[] = [
-    { header: '#', cell: (d) => formatNumber(donations.indexOf(d) + 1) },
+    { header: '#', cell: (d) => formatNumber((page - 1) * pageSize + donations.indexOf(d) + 1) },
     { header: 'ID', accessorKey: 'donation_number' },
+    { header: 'Date', cell: (d) => formatDate((d as any).donation_date || d.created_at) },
+    { header: 'Amount', cell: (d) => formatCurrency(d.amount || 0) },
+    { header: 'Method', cell: (d) => formatPaymentMethod((d as any).payment_method || (d as any).method || '-') },
     { header: 'Reference Number', cell: (d) => d.reference_number || '-' },
-    { header: 'Date', cell: (d) => formatDate(d.received_date) },
-    { header: 'Amount', cell: (d) => formatCurrency(d.amount) },
-    { header: 'Method', cell: (d) => formatPaymentMethod(d.payment_method) },
   ];
 
   return (
@@ -107,8 +110,22 @@ export function PresidentDonationsPage() {
             loading={loading}
             emptyMessage="No approved donations found."
           />
-          {totalPages > 1 && (
-            <div className="mt-4 flex items-center justify-between print:hidden">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 print:hidden">
+            <div className="flex items-center gap-2 text-sm text-gray-600">
+              <span>Show</span>
+              <select
+                value={pageSize}
+                onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
+                className="rounded border border-gray-300 bg-white px-2 py-1 text-sm"
+              >
+                <option value={10}>10</option>
+                <option value={25}>25</option>
+                <option value={50}>50</option>
+                <option value={100}>100</option>
+              </select>
+              <span>entries</span>
+            </div>
+            <div className="flex items-center gap-3">
               <Button
                 variant="outline"
                 size="sm"
@@ -118,7 +135,7 @@ export function PresidentDonationsPage() {
                 Previous
               </Button>
               <span className="text-sm text-gray-600">
-                Page {formatNumber(page)} of {formatNumber(totalPages)}
+                Page {formatNumber(page)} of {formatNumber(totalPages)} ({formatNumber(totalCount)} total)
               </span>
               <Button
                 variant="outline"
@@ -129,7 +146,7 @@ export function PresidentDonationsPage() {
                 Next
               </Button>
             </div>
-          )}
+          </div>
         </CardContent>
       </Card>
     </div>
