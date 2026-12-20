@@ -109,9 +109,7 @@ export function FinanceDashboard() {
   if (loading) {
     return (
     <div className="space-y-6">
-      <style>{`@keyframes finance-bulb-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(220,38,38,0.15), 0 0 8px rgba(220,38,38,0.22); } 50% { box-shadow: 0 0 0 4px rgba(220,38,38,0.28), 0 0 24px rgba(220,38,38,0.6); } } .finance-pending-bulb { animation: finance-bulb-pulse 2.2s ease-in-out infinite; border: 2px solid #ef4444 !important; background-color: #fef2f2 !important; }`}</style>
-      <style>{`@keyframes finance-bulb-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(220,38,38,0.18), 0 0 8px rgba(220,38,38,0.18); border-color: rgba(248,113,113,0.75); background-color: #fef2f2; } 50% { box-shadow: 0 0 0 4px rgba(220,38,38,0.22), 0 0 26px rgba(220,38,38,0.55); border-color: #dc2626; background-color: #fee2e2; } } .finance-pending-bulb { animation: finance-bulb-pulse 2.2s ease-in-out infinite; border-width: 2px !important; border-style: solid !important; } .finance-pending-bulb > div, .finance-pending-bulb > div > div { background-color: transparent !important; border-color: transparent !important; box-shadow: none !important; }`}</style>
-        
+      <style>{`@keyframes finance-bulb-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(220,38,38,0.16), 0 0 8px rgba(220,38,38,0.25); } 50% { box-shadow: 0 0 0 4px rgba(220,38,38,0.32), 0 0 26px rgba(220,38,38,0.65); } } .finance-pending-bulb { animation: finance-bulb-pulse 2.2s ease-in-out infinite; border: 2px solid #ef4444 !important; background-color: #fef2f2 !important; }`}</style>
       {correctionCount > 0 && (
         <div className="flex items-center justify-between rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           <span><strong>Corrections Requested:</strong> {formatNumber(correctionCount)} {correctionCount === 1 ? 'entry needs' : 'entries need'} editing and resubmission.</span>
@@ -175,9 +173,6 @@ export function FinanceDashboard() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        
-
-
         <StatCard
           title="Total Donations"
           value={formatCurrency(totalDonations)}
@@ -186,7 +181,7 @@ export function FinanceDashboard() {
           iconColor="bg-green-100 text-green-600"
           onClick={() => navigate('/finance/donations')}
         />
-                <StatCard
+        <StatCard
           title="Total Aid Distributed"
           value={formatCurrency(totalAid)}
           subValue={`${formatNumber(aidCount)} ${aidCount === 1 ? 'Aid Distribution' : 'Aid Distributions'}`}
@@ -194,7 +189,7 @@ export function FinanceDashboard() {
           iconColor="bg-blue-100 text-blue-600"
           onClick={() => navigate('/finance/aid')}
         />
-                <StatCard
+        <StatCard
           title="Available Balance"
           value={formatCurrency(balance)}
           subValue={balance >= 0 ? 'Positive' : 'Negative'}
@@ -202,21 +197,7 @@ export function FinanceDashboard() {
           icon={<Shield className="h-5 w-5" />}
           iconColor="bg-purple-100 text-purple-600"
         />
-        
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <DashboardChart type="bar" labels={["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]} datasets={[{ label: 'Monthly Donations (PKR)', data: ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].map((_, k) => Number((donationStats as any)?.monthlySeries?.[k] ?? (k === new Date().getMonth() ? (donationStats?.monthly || 0) : 0))), backgroundColor: '#16a34a' }]} />
-        <DashboardChart type="doughnut" labels={['Approved Donations (PKR)','Approved Welfare Aid (PKR)']} datasets={[{ label: 'Amount (PKR)', data: [Number(donationStats?.total || 0), Number(aidStats?.total || 0)], backgroundColor: ['#16a34a','#dc2626'] }]} />
-        <DashboardChart type="line" labels={["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]} datasets={[{ label: 'Monthly Donations (PKR)', data: ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].map((_, k) => Number((donationStats as any)?.monthlySeries?.[k] ?? (k === new Date().getMonth() ? (donationStats?.monthly || 0) : 0))), borderColor: '#16a34a', fill: false }, { label: 'Monthly Welfare Aid (PKR)', data: ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].map((_, k) => Number((aidStats as any)?.monthlySeries?.[k] ?? (k === new Date().getMonth() ? (aidStats?.monthly || 0) : 0))), borderColor: '#dc2626', fill: false }]} />
-        <DashboardChart type="doughnut" labels={['Approved Donations (PKR)','Approved Welfare Aid (PKR)']} datasets={[{ label: 'Amount (PKR)', data: [Number(donationStats?.total || 0), Number(aidStats?.total || 0)], backgroundColor: ['#16a34a','#dc2626'] }]} />
-      </div>
-        <div className={correctionCount > 0 ? 'finance-pending-bulb' : ''} style={correctionCount > 0 ? { borderColor: '#ef4444', backgroundColor: '#fef2f2' } : undefined}>
-          
-        <div
-          style={pendingCount > 0 ? { backgroundColor: '#fef2f2', borderColor: '#fecaca', borderWidth: '1px', borderStyle: 'solid', borderRadius: '0.75rem' } : undefined}
-          className={correctionCount > 0 ? 'rounded-xl finance-bulb-alert' : ''}
-        >
-          <div className={correctionCount > 0 ? 'rounded-xl finance-pending-bulb overflow-hidden' : ''} style={correctionCount > 0 ? { borderColor: '#ef4444', backgroundColor: '#fef2f2' } : undefined}>
-          <StatCard
+        <StatCard
             title="Pending Approvals"
             value={formatNumber(pendingDisplayCount)}
             subValue={`Donations: ${formatNumber(corrBreakdown.donations)} | Aid: ${formatNumber(corrBreakdown.aid)} | Statements: ${formatNumber(corrBreakdown.statements)}`}
@@ -224,13 +205,10 @@ export function FinanceDashboard() {
             iconColor={correctionCount > 0 ? 'text-red-600 animate-pulse' : (pendingCount > 0 ? 'text-amber-600' : 'text-blue-600')}
             onClick={() => navigate('/finance/pending')}
           />
-        </div>
-                  </div>
-        </div>
-                </div>
       </div>
-
+    </div>
   );
+
 }
 
 
