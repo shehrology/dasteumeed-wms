@@ -6,7 +6,7 @@ import { Select } from '../../components/ui/Select';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { Donation, WelfareAid } from '../../types';
 import { formatCurrency, formatDate, formatPaymentMethod } from '../../lib/utils/helpers';
-import { FileText, FileSpreadsheet } from 'lucide-react';
+import { FileText, FileSpreadsheet, Eye, Download } from 'lucide-react';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -362,7 +362,7 @@ export function FinanceSummaryPage() {
                     <th>Title / Type</th>
                     <th>Period</th>
                     <th>Date</th>
-                    <th>Status</th>
+                    <th>PDF</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -376,9 +376,29 @@ export function FinanceSummaryPage() {
                       </td>
                       <td>{formatDate(s.statement_date || s.created_at)}</td>
                       <td>
-                        <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 border border-emerald-200 capitalize">
-                          {s.status || 'approved'}
-                        </span>
+                        {(() => {
+                          const pdfUrl = s.pdf_url || s.file_url || s.statement_url || s.document_url || s.url || '';
+                          if (!pdfUrl) return <span className="text-xs text-gray-400">N/A</span>;
+                          return (
+                            <div className="flex items-center gap-2">
+                              <a
+                                href={pdfUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 rounded-md border border-gray-300 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                              >
+                                <Eye className="h-3.5 w-3.5" /> View
+                              </a>
+                              <a
+                                href={pdfUrl}
+                                download
+                                className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-100"
+                              >
+                                <Download className="h-3.5 w-3.5" /> Download
+                              </a>
+                            </div>
+                          );
+                        })()}
                       </td>
                     </tr>
                   ))}
