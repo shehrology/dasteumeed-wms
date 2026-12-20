@@ -136,7 +136,7 @@ export function FinanceAidFormPage() {
               const noteDeliveryMatch = String(rec.note || '').match(/Delivery Persons:\s*([^|\n]+)/i);
               if (noteDeliveryMatch && typeof setSelectedDeliveryIds === 'function') {
                 const rawNames = noteDeliveryMatch[1].split(',').map((x: string) => x.trim().toLowerCase());
-                const matchedIds = (members || []).filter((dp: any) => rawNames.some((n: string) => n.includes(String(dp.name || '').toLowerCase()) || (dp.code && n.includes(String(dp.code).toLowerCase())))).map((dp: any) => dp.id);
+                const matchedIds = (dps || []).filter((dp: any) => rawNames.some((n: string) => n.includes(String(dp.name || '').toLowerCase()) || (dp.member_code && n.includes(String(dp.member_code).toLowerCase())))).map((dp: any) => dp.id);
                 if (matchedIds.length > 0) setSelectedDeliveryIds(matchedIds);
               }
             }
@@ -404,13 +404,18 @@ export function FinanceAidFormPage() {
     <div className="max-w-2xl mx-auto">
       <Card>
         <CardHeader>
-          <CardTitle>Add Welfare Aid Entry</CardTitle>
+          <CardTitle>{isEdit ? 'Edit & Resubmit Welfare Aid Entry' : 'Add Welfare Aid Entry'}</CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             {isEdit && (existingAid?.aid_number || id) && (
               <div className="rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-medium text-blue-900">
                 Editing: {existingAid?.aid_number || id}
+              </div>
+            )}
+            {isEdit && (existingAid as any)?.rejection_reason && (
+              <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+                <strong>Correction Note:</strong> {(existingAid as any).rejection_reason}
               </div>
             )}
             <Input
@@ -635,7 +640,7 @@ export function FinanceAidFormPage() {
                 <input
                   type="file"
                   accept="image/*,application/pdf"
-                  required
+                  required={!isEdit}
                   onChange={e => handleFileChange('receipt', e.target.files?.[0] || null)}
                   className={`input mt-1 ${fileErrors.receipt ? 'input-error' : ''}`}
                 />
@@ -683,7 +688,7 @@ export function FinanceAidFormPage() {
                 <input
                   type="file"
                   accept="image/*,application/pdf"
-                  required
+                  required={!isEdit}
                   onChange={e => handleFileChange('photo', e.target.files?.[0] || null)}
                   className={`input mt-1 ${fileErrors.photo ? 'input-error' : ''}`}
                 />
