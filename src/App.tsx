@@ -6,6 +6,7 @@ import { HomePage } from './pages/public/HomePage';
 import { DonationsPublicPage } from './pages/public/DonationsPublicPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { NotificationHistory } from './pages/NotificationHistory';
+import { OrganizationInfoPage } from './pages/OrganizationInfoPage';
 import { AdminDashboard } from './pages/admin/Dashboard';
 import { FinanceDashboard } from './pages/finance/Dashboard';
 import { PresidentDashboard } from './pages/president/Dashboard';
@@ -130,6 +131,7 @@ function AdminRoutes() {
           <Route path="members" element={<AdminMembersPage />} />
           <Route path="delivery-persons" element={<Navigate to="/admin/members" replace />} />
           <Route path="settings" element={<AdminSettingsPage />} />
+          <Route path="organization-info" element={<OrganizationInfoPage />} />
           <Route path="audit" element={<AdminAuditPage />} />
           <Route path="deletions" element={<AdminDeletionsPage />} />
           <Route path="donations" element={<AdminDonationsPage />} />
@@ -195,6 +197,7 @@ function PresidentRoutes() {
           <Route path="summary" element={<PresidentSummaryPage />} />
           <Route path="audit" element={<PresidentAuditPage />} />
           <Route path="profile" element={<ProfilePage />} />
+          <Route path="organization-info" element={<OrganizationInfoPage />} />
           <Route path="notifications" element={<NotificationHistory />} />
           <Route path="" element={<Navigate to="dashboard" replace />} />
           <Route path="*" element={<Navigate to="dashboard" replace />} />

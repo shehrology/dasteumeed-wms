@@ -12,6 +12,7 @@ import {
   LayoutDashboard,
   Users,
   Settings,
+  Building2,
   LogOut,
   User,
   ChevronDown,
@@ -211,6 +212,7 @@ const formatNotifSender = (n: any) => {
     if (isAdmin) {
       items.push(
         { label: 'Dashboard', href: '/admin/dashboard', icon: <LayoutDashboard className="h-5 w-5" />, roles: ['admin'] },
+        { label: 'Organization Info', href: '/admin/organization-info', icon: <Building2 className="h-5 w-5" />, roles: ['admin'] },
         { label: 'User Management', href: '/admin/users', icon: <Users className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Pending Approvals', href: '/admin/pending-approvals', icon: <ClipboardList className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Donations', href: '/admin/donations', icon: <Wallet className="h-5 w-5" />, roles: ['admin'] },
@@ -238,6 +240,7 @@ const formatNotifSender = (n: any) => {
     if (isPresident) {
       items.push(
         { label: 'Dashboard', href: '/president/dashboard', icon: <LayoutDashboard className="h-5 w-5" />, roles: ['president'] },
+        { label: 'Organization Info', href: '/president/organization-info', icon: <Building2 className="h-5 w-5" />, roles: ['president'] },
         { label: 'Donations', href: '/president/donations', icon: <DollarSign className="h-5 w-5" />, roles: ['president'] },
         { label: 'Welfare Aid', href: '/president/aid', icon: <FileText className="h-5 w-5" />, roles: ['president'] },
         { label: 'Statements', href: '/president/statements', icon: <ClipboardList className="h-5 w-5" />, roles: ['president'] },
