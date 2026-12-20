@@ -135,40 +135,49 @@ export function AdminStatementsPage() {
   };
 
   const handleDelete = async (id: string, number: string) => {
-      try {
-        if (!user?.id) return;
-        const req = await createDeletionRequest({
-          entityType: 'statement',
-          entityId: id,
-          entityRef: number,
-          requestedBy: user.id,
-          reason: deleteReason.trim() || 'Requested by Admin',
-        });
-        if (req?.id) {
-          showUndo({
-            title: 'Statement Deletion Requested',
-            message: 'Sent to President for approval. Undo within 5s to cancel.',
-            variant: 'warning',
-            durationMs: 5000,
-            onUndo: async () => {
-              await supabase.from('deletion_requests').delete().eq('id', req.id);
-              setToastVariant('success');
-              setToastMsg('Deletion request cancelled.');
-            },
-          });
-        }
-        setShowDeleteConfirm(null);
-        setDeleteReason('');
+    if (!user?.id) return;
+    const reasonText = deleteReason.trim() || 'Requested by Admin';
+    setShowDeleteConfirm(null);
+    setDeleteReason('');
+    setToastVariant('success');
+    setToastMsg('Statement deletion scheduled. Click Undo within 5s to cancel.');
+
+    showUndo({
+      title: 'Statement Deletion Scheduled',
+      message: 'Will be sent to President in 5s. Click Undo to cancel.',
+      variant: 'warning',
+      durationMs: 5000,
+      onUndo: () => {
         setToastVariant('success');
-        setToastMsg('Deletion request sent to the President for authorization.');
-      } catch (err) {
-        console.error('Failed to request statement deletion:', err);
-        const errMsg = String((err as any)?.message || '');
-      const isDup = (err as any)?.code === 'ALREADY_PENDING_DELETION' || /already has a pending deletion request|duplicate|already sent/i.test(errMsg);
-      setToastVariant('error');
-        setToastMsg(isDup ? 'This entry has already been sent to the President for deletion approval.' : 'Failed to send deletion request.');
-      }
-    };
+        setToastMsg('Deletion request cancelled. Nothing was sent to the President.');
+      },
+      onCommit: async () => {
+        try {
+          await createDeletionRequest({
+            entityType: 'statement',
+            entityId: id,
+            entityRef: number,
+            requestedBy: user.id,
+            reason: reasonText,
+          });
+          setToastVariant('success');
+          setToastMsg('Deletion request sent to the President for authorization.');
+        } catch (err) {
+          console.error('Failed to request statement deletion:', err);
+          const errMsg = String((err as any)?.message || '');
+          const isDup =
+            (err as any)?.code === 'ALREADY_PENDING_DELETION' ||
+            /already has a pending deletion request|duplicate|already sent/i.test(errMsg);
+          setToastVariant('error');
+          setToastMsg(
+            isDup
+              ? 'This entry has already been sent to the President for deletion approval.'
+              : 'Failed to send deletion request.'
+          );
+        }
+      },
+    });
+  };
 
   const handleRequestCorrection = async (id: string) => {
     const reason = prompt('Enter correction reason (required):');

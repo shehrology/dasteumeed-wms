@@ -2,6 +2,7 @@ import { OrgLogo } from '../../components/ui/OrgLogo';
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { useUndo } from '../../contexts/UndoContext';
 import { supabase } from '../../lib/supabase/client';
 import {
   approveDeletionRequest,
@@ -136,6 +137,7 @@ const toEnglishCategoryLabel = (cat: any, rawName: unknown): string => {
 export function PresidentDashboard() {
   const navigate = useNavigate();
   const { profile } = useAuth();
+  const { showUndo } = useUndo();
   const [donationStats, setDonationStats] = useState<Awaited<ReturnType<typeof getDonationStats>> | null>(null);
   const [aidStats, setAidStats] = useState<Awaited<ReturnType<typeof getWelfareAidStats>> | null>(null);
   const [statementStats, setStatementStats] = useState<Awaited<ReturnType<typeof getStatementStats>> | null>(null);
@@ -445,9 +447,20 @@ export function PresidentDashboard() {
                     if (!profile?.id) return;
                     setProcessingRequestId(req.id);
                     try {
-                      await approveDeletionRequest(req, profile.id);
                       setDeletionRequests((prev) => prev.filter((item) => item.id !== req.id));
-                      await fetchStats();
+                      showUndo({
+                        title: 'Deletion Approved',
+                        message: 'Entry will be permanently deleted in 5s. Click Undo to cancel.',
+                        variant: 'danger',
+                        durationMs: 5000,
+                        onUndo: () => {
+                          setDeletionRequests((prev) => dedupeDeletionRequests([req, ...prev]));
+                        },
+                        onCommit: async () => {
+                          await approveDeletionRequest(req, profile.id);
+                          await fetchStats();
+                        },
+                      });
                     } catch (err: any) {
                       setDashToast({ msg: err?.message || 'Failed to confirm deletion.', variant: 'error' });
                     } finally {
@@ -465,8 +478,19 @@ export function PresidentDashboard() {
                     if (!profile?.id) return;
                     setProcessingRequestId(req.id);
                     try {
-                      await rejectDeletionRequest(req, profile.id);
                       setDeletionRequests((prev) => prev.filter((item) => item.id !== req.id));
+                      showUndo({
+                        title: 'Deletion Rejected',
+                        message: 'Request will be rejected in 5s. Click Undo to restore.',
+                        variant: 'warning',
+                        durationMs: 5000,
+                        onUndo: () => {
+                          setDeletionRequests((prev) => dedupeDeletionRequests([req, ...prev]));
+                        },
+                        onCommit: async () => {
+                          await rejectDeletionRequest(req, profile.id);
+                        },
+                      });
                     } catch (err: any) {
                       setDashToast({ msg: err?.message || 'Failed to reject deletion request.', variant: 'error' });
                     } finally {
@@ -758,9 +782,21 @@ export function PresidentDashboard() {
                   if (!profile?.id) return;
                   setProcessingRequestId(selectedDeletionReq.id);
                   try {
-                    await rejectDeletionRequest(selectedDeletionReq, profile.id);
-                    setDeletionRequests((prev) => prev.filter((item) => item.id !== selectedDeletionReq.id));
+                    const reqToReject = selectedDeletionReq;
+                    setDeletionRequests((prev) => prev.filter((item) => item.id !== reqToReject.id));
                     setSelectedDeletionReq(null);
+                    showUndo({
+                      title: 'Deletion Rejected',
+                      message: 'Request will be rejected in 5s. Click Undo to restore.',
+                      variant: 'warning',
+                      durationMs: 5000,
+                      onUndo: () => {
+                        setDeletionRequests((prev) => dedupeDeletionRequests([reqToReject, ...prev]));
+                      },
+                      onCommit: async () => {
+                        await rejectDeletionRequest(reqToReject, profile.id);
+                      },
+                    });
                   } catch (err: any) {
                     alert(err?.message || 'Failed to reject deletion request.');
                   } finally {
@@ -779,9 +815,22 @@ export function PresidentDashboard() {
                   if (!profile?.id) return;
                   setProcessingRequestId(selectedDeletionReq.id);
                   try {
-                    await approveDeletionRequest(selectedDeletionReq, profile.id);
-                    setDeletionRequests((prev) => prev.filter((item) => item.id !== selectedDeletionReq.id));
+                    const reqToApprove = selectedDeletionReq;
+                    setDeletionRequests((prev) => prev.filter((item) => item.id !== reqToApprove.id));
                     setSelectedDeletionReq(null);
+                    showUndo({
+                      title: 'Deletion Approved',
+                      message: 'Entry will be permanently deleted in 5s. Click Undo to cancel.',
+                      variant: 'danger',
+                      durationMs: 5000,
+                      onUndo: () => {
+                        setDeletionRequests((prev) => dedupeDeletionRequests([reqToApprove, ...prev]));
+                      },
+                      onCommit: async () => {
+                        await approveDeletionRequest(reqToApprove, profile.id);
+                        await fetchStats();
+                      },
+                    });
                     await fetchStats();
                   } catch (err: any) {
                     alert(err?.message || 'Failed to confirm deletion.');
