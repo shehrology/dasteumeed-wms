@@ -157,28 +157,39 @@ export function PresidentDashboard() {
     if (/^https?:\/\//i.test(raw)) return raw;
 
     const cleanPath = raw.replace(/^\/+/, '');
-    const buckets = Array.from(
-      new Set([
+    const buckets = new Set<string>(
+      [
         details.storage_bucket,
         details.bucket_name,
-        'financial-statements',
-        'statement-pdfs',
         'statements',
+        'statement-files',
+        'statement-pdfs',
+        'financial-statements',
         'documents',
         'uploads',
         'public',
-      ].filter(Boolean))
-    ) as string[];
+      ].filter(Boolean)
+    );
+
+    try {
+      const { data: listed } = await supabase.storage.listBuckets();
+      if (Array.isArray(listed)) {
+        for (const b of listed) {
+          if (b?.name) buckets.add(String(b.name));
+        }
+      }
+    } catch {
+      // Fallback to static bucket candidates
+    }
 
     for (const bucket of buckets) {
       try {
         const { data: signed, error } = await supabase.storage.from(bucket).createSignedUrl(cleanPath, 300);
         if (!error && signed?.signedUrl) {
-          const res = await fetch(signed.signedUrl, { method: 'HEAD' }).catch(() => null);
-          if (!res || res.ok) return signed.signedUrl;
+          return signed.signedUrl;
         }
       } catch {
-        // try next bucket
+        // Try next bucket
       }
     }
     return null;
