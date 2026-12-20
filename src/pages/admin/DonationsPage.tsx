@@ -14,6 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Ca
 import { Donation } from '../../types';
 import { formatCurrency, formatDate, formatNumber } from '../../lib/utils/helpers';
 import { Search, ChevronLeft, ChevronRight, Trash2, FileText, FileSpreadsheet } from 'lucide-react';
+import { ToastBanner } from '../../components/ui/ToastBanner';
 
 async function notifyFinanceAndPresidentOnDelete(
   entityType: 'donation' | 'welfare_aid' | 'statement',
@@ -61,6 +62,8 @@ export function AdminDonationsPage() {
   const statusFilter = 'approved' as const;
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>({ key: 'created_at', direction: 'desc' });
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<{ id: string; number: string } | null>(null);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [toastVariant, setToastVariant] = useState<'success' | 'error'>('success');
   const [deleteReason, setDeleteReason] = useState('');
 
   const fetchData = async () => {
@@ -108,10 +111,12 @@ export function AdminDonationsPage() {
         });
         setShowDeleteConfirm(null);
         setDeleteReason('');
-        alert('Deletion request sent to the President for authorization.');
+        setToastVariant('success');
+        setToastMsg('Deletion request sent to the President for authorization.');
       } catch (err) {
         console.error('Failed to request donation deletion:', err);
-        alert('Failed to send deletion request.');
+        setToastVariant('error');
+        setToastMsg('Failed to send deletion request.');
       }
     };
 
@@ -253,6 +258,7 @@ export function AdminDonationsPage() {
 
   return (
     <div className="space-y-6">
+      <ToastBanner message={toastMsg} variant={toastVariant} onClose={() => setToastMsg(null)} />
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Donations</h1>

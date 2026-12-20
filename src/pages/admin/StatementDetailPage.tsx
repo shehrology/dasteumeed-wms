@@ -15,6 +15,7 @@ import { formatDate, formatCurrency, cn } from "../../lib/utils/helpers";;
 import { STORAGE_BUCKETS } from '../../lib/supabase/client';
 import { ArrowLeft, ExternalLink, Download, Trash2 } from 'lucide-react';
 import { createDeletionRequest } from '../../lib/supabase/deletionRequests';
+import { ToastBanner } from '../../components/ui/ToastBanner';
 
 async function forcePdfDownload(url: string, filename: string) {
   const res = await fetch(url);
@@ -43,6 +44,8 @@ export function AdminStatementDetailPage() {
   const [actionLoading, setActionLoading] = useState(false);
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [toastVariant, setToastVariant] = useState<'success' | 'error'>('success');
 
   useEffect(() => {
     const fetchStatement = async () => {
@@ -77,10 +80,12 @@ export function AdminStatementDetailPage() {
           requestedBy: user.id,
           reason: 'Requested from Statement Details',
         });
-        alert('Deletion request sent to the President for authorization.');
+        setToastVariant('success');
+        setToastMsg('Deletion request sent to the President for authorization.');
       } catch (err) {
         console.error('Failed to request statement deletion:', err);
-        alert('Failed to send deletion request.');
+        setToastVariant('error');
+        setToastMsg('Failed to send deletion request.');
       } finally {
         setActionLoading(false);
       }
@@ -100,6 +105,7 @@ export function AdminStatementDetailPage() {
 
       return (
     <div className="space-y-6 max-w-4xl mx-auto">
+      <ToastBanner message={toastMsg} variant={toastVariant} onClose={() => setToastMsg(null)} />
       {(statement as { deleted_at?: string | null; deletion_reason?: string | null })?.deleted_at && (
         <div className="mb-4 p-4 rounded-xl border-2 border-red-500 bg-red-50 text-red-900">
           <div className="font-bold">Deleted Record (Status: deleted)</div>

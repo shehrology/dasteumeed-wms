@@ -11,6 +11,7 @@ import { Donation } from '../../types';
 import { formatCurrency, formatDate, cn } from "../../lib/utils/helpers";;
 import { ArrowLeft, Edit, Trash2 } from 'lucide-react';
 import { createDeletionRequest } from '../../lib/supabase/deletionRequests';
+import { ToastBanner } from '../../components/ui/ToastBanner';
 
 export function AdminDonationDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -23,6 +24,8 @@ export function AdminDonationDetailPage() {
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [toastVariant, setToastVariant] = useState<'success' | 'error'>('success');
 
   useEffect(() => {
     const fetchDonation = async () => {
@@ -50,10 +53,12 @@ export function AdminDonationDetailPage() {
           requestedBy: user.id,
           reason: 'Requested from Donation Details',
         });
-        alert('Deletion request sent to the President for authorization.');
+        setToastVariant('success');
+        setToastMsg('Deletion request sent to the President for authorization.');
       } catch (err) {
         console.error('Failed to request donation deletion:', err);
-        alert('Failed to send deletion request.');
+        setToastVariant('error');
+        setToastMsg('Failed to send deletion request.');
       } finally {
         setActionLoading(false);
       }
@@ -69,6 +74,7 @@ export function AdminDonationDetailPage() {
 
       return (
     <div className="space-y-6 max-w-4xl mx-auto">
+      <ToastBanner message={toastMsg} variant={toastVariant} onClose={() => setToastMsg(null)} />
       <div className="mb-4 p-4 rounded-xl border-2 border-red-500 bg-red-50 text-red-900 hidden data-[deleted=true]:block" data-deleted={Boolean((donation as { deleted_at?: string | null } | null | undefined)?.deleted_at)}>
         <div className="font-bold">Deleted Record</div>
         <div className="text-sm mt-1">This record has been soft-deleted and excluded from totals.</div>

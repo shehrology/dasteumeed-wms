@@ -6,11 +6,13 @@ import { supabase } from '../../lib/supabase/client';
 import {
   approveDeletionRequest,
   DeletionRequestRecord,
+  getDeletionRequestEntityDetails,
   getPendingDeletionRequests,
   rejectDeletionRequest,
 } from '../../lib/supabase/deletionRequests';
 import { getDonationStats, getWelfareAidStats, getFinancialSummary, getStatementStats , getStatements , getDonations, getWelfareAid} from '../../lib/supabase/queries';
 import { Button } from '../../components/ui/Button';
+import { ToastBanner } from '../../components/ui/ToastBanner';
 import { Badge, RoleBadge } from '../../components/ui/Badge';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { DashboardChart } from '../../components/ui/DashboardChart';
@@ -73,6 +75,10 @@ export function PresidentDashboard() {
   const [refreshing, setRefreshing] = useState(false);
   const [deletionRequests, setDeletionRequests] = useState<DeletionRequestRecord[]>([]);
   const [processingRequestId, setProcessingRequestId] = useState<string | null>(null);
+  const [selectedDeletionReq, setSelectedDeletionReq] = useState<DeletionRequestRecord | null>(null);
+  const [entityDetails, setEntityDetails] = useState<Record<string, any> | null>(null);
+  const [loadingDetails, setLoadingDetails] = useState(false);
+  const [dashToast, setDashToast] = useState<{ msg: string; variant: 'success' | 'error' } | null>(null);
 
   const fetchStats = async () => {
     try {
@@ -132,6 +138,21 @@ export function PresidentDashboard() {
     fetchStats();
   }, []);
 
+
+  const openDeletionDetails = async (req: DeletionRequestRecord) => {
+    setSelectedDeletionReq(req);
+    setEntityDetails(null);
+    setLoadingDetails(true);
+    try {
+      const details = await getDeletionRequestEntityDetails(req);
+      setEntityDetails(details);
+    } catch {
+      setEntityDetails(null);
+    } finally {
+      setLoadingDetails(false);
+    }
+  };
+
   const handleRefresh = () => {
     setRefreshing(true);
     fetchStats();
@@ -181,6 +202,7 @@ export function PresidentDashboard() {
 
   return (
     <div className="space-y-6">
+      <ToastBanner message={dashToast?.msg || null} variant={dashToast?.variant || 'success'} onClose={() => setDashToast(null)} />
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
@@ -202,7 +224,11 @@ export function PresidentDashboard() {
           {deletionRequests.map((req) => (
             <div
               key={req.id}
-              className="rounded-xl border-2 border-red-500 bg-red-50 p-5 text-red-950 shadow-sm flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+              onClick={() => void openDeletionDetails(req)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') void openDeletionDetails(req); }}
+              className="cursor-pointer rounded-xl border-2 border-red-500 bg-red-50 p-5 text-red-950 shadow-sm hover:bg-red-100/70 transition-colors flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="space-y-1">
                 <div className="text-sm font-bold uppercase tracking-wide text-red-700">
@@ -217,7 +243,7 @@ export function PresidentDashboard() {
                   {req.reason ? <> • Reason: {req.reason}</> : null}
                 </p>
               </div>
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="flex shrink-0 items-center gap-2" onClick={(e) => e.stopPropagation()}>
                 <Button
                   variant="danger"
                   size="sm"
@@ -231,7 +257,7 @@ export function PresidentDashboard() {
                       setDeletionRequests((prev) => prev.filter((item) => item.id !== req.id));
                       await fetchStats();
                     } catch (err: any) {
-                      alert(err?.message || 'Failed to confirm deletion.');
+                      setDashToast({ msg: err?.message || 'Failed to confirm deletion.', variant: 'error' });
                     } finally {
                       setProcessingRequestId(null);
                     }
@@ -250,7 +276,7 @@ export function PresidentDashboard() {
                       await rejectDeletionRequest(req, profile.id);
                       setDeletionRequests((prev) => prev.filter((item) => item.id !== req.id));
                     } catch (err: any) {
-                      alert(err?.message || 'Failed to reject deletion request.');
+                      setDashToast({ msg: err?.message || 'Failed to reject deletion request.', variant: 'error' });
                     } finally {
                       setProcessingRequestId(null);
                     }
@@ -261,6 +287,126 @@ export function PresidentDashboard() {
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+
+      {selectedDeletionReq && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setSelectedDeletionReq(null)}
+        >
+          <div
+            className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl border border-gray-200 space-y-4 max-h-[85vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4 border-b pb-3">
+              <div>
+                <div className="text-xs font-bold uppercase tracking-wide text-red-600">
+                  Deletion Request Details
+                </div>
+                <h3 className="text-lg font-bold text-gray-900">
+                  {selectedDeletionReq.entity_type.replace('_', ' ').toUpperCase()} — {selectedDeletionReq.entity_ref || selectedDeletionReq.entity_id}
+                </h3>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Reason: {selectedDeletionReq.reason || 'Requested by Administrator'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedDeletionReq(null)}
+                className="rounded-lg px-2 py-1 text-sm text-gray-500 hover:bg-gray-100"
+              >
+                Close
+              </button>
+            </div>
+
+            {loadingDetails ? (
+              <div className="py-8 text-center text-sm text-gray-500">Loading entry details...</div>
+            ) : entityDetails ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                {Object.entries(entityDetails)
+                  .filter(([k]) => !['id', 'deleted_at', 'deleted_by', 'deletion_reason'].includes(k))
+                  .map(([k, v]) => (
+                    <div key={k} className="rounded-lg bg-gray-50 p-3 border border-gray-100">
+                      <div className="text-[11px] font-semibold uppercase text-gray-500">{k.replace(/_/g, ' ')}</div>
+                      <div className="mt-0.5 font-medium text-gray-900 break-all">
+                        {v === null || v === undefined || v === '' ? '—' : typeof v === 'object' ? JSON.stringify(v) : String(v)}
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            ) : (
+              <div className="py-6 text-center text-sm text-gray-500">Entry details not found.</div>
+            )}
+
+
+            {entityDetails && (entityDetails.pdf_url || entityDetails.file_url || entityDetails.statement_url || entityDetails.document_url || entityDetails.url) && (
+              <div className="rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2.5 flex items-center justify-between">
+                <span className="text-xs font-medium text-blue-900">Attached Statement / Document</span>
+                <a
+                  href={String(entityDetails.pdf_url || entityDetails.file_url || entityDetails.statement_url || entityDetails.document_url || entityDetails.url)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-xs font-semibold text-blue-700 underline hover:text-blue-900"
+                >
+                  Open PDF
+                </a>
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-2 border-t pt-4">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setSelectedDeletionReq(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={Boolean(processingRequestId)}
+                onClick={async () => {
+                  if (!profile?.id) return;
+                  setProcessingRequestId(selectedDeletionReq.id);
+                  try {
+                    await rejectDeletionRequest(selectedDeletionReq, profile.id);
+                    setDeletionRequests((prev) => prev.filter((item) => item.id !== selectedDeletionReq.id));
+                    setSelectedDeletionReq(null);
+                  } catch (err: any) {
+                    alert(err?.message || 'Failed to reject deletion request.');
+                  } finally {
+                    setProcessingRequestId(null);
+                  }
+                }}
+              >
+                Reject
+              </Button>
+              <Button
+                variant="danger"
+                size="sm"
+                loading={processingRequestId === selectedDeletionReq.id}
+                disabled={Boolean(processingRequestId)}
+                onClick={async () => {
+                  if (!profile?.id) return;
+                  setProcessingRequestId(selectedDeletionReq.id);
+                  try {
+                    await approveDeletionRequest(selectedDeletionReq, profile.id);
+                    setDeletionRequests((prev) => prev.filter((item) => item.id !== selectedDeletionReq.id));
+                    setSelectedDeletionReq(null);
+                    await fetchStats();
+                  } catch (err: any) {
+                    alert(err?.message || 'Failed to confirm deletion.');
+                  } finally {
+                    setProcessingRequestId(null);
+                  }
+                }}
+              >
+                Confirm Deletion
+              </Button>
+            </div>
+          </div>
         </div>
       )}
 
