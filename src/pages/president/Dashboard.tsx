@@ -62,6 +62,12 @@ function StatCard({ title, value, subValue, icon, iconColor, trend = 'up', click
 }
 
 // Simple chart component placeholder - will be replaced with Chart.js
+const formatDate = (val: string) => {
+  const d = new Date(val);
+  return Number.isNaN(d.getTime())
+    ? String(val)
+    : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+};
 export function PresidentDashboard() {
   const navigate = useNavigate();
   const { profile } = useAuth();
@@ -324,22 +330,57 @@ export function PresidentDashboard() {
             {loadingDetails ? (
               <div className="py-8 text-center text-sm text-gray-500">Loading entry details...</div>
             ) : entityDetails ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-                {Object.entries(entityDetails)
-                  .filter(([k]) => !['id', 'deleted_at', 'deleted_by', 'deletion_reason'].includes(k))
-                  .map(([k, v]) => (
-                    <div key={k} className="rounded-lg bg-gray-50 p-3 border border-gray-100">
-                      <div className="text-[11px] font-semibold uppercase text-gray-500">{k.replace(/_/g, ' ')}</div>
-                      <div className="mt-0.5 font-medium text-gray-900 break-all">
-                        {v === null || v === undefined || v === '' ? '—' : typeof v === 'object' ? JSON.stringify(v) : String(v)}
+              (() => {
+                const type = selectedDeletionReq.entity_type;
+                const rows: Array<{ label: string; value: string }> =
+                  type === 'statement'
+                    ? [
+                        { label: 'Statement Number', value: String(entityDetails.statement_number || selectedDeletionReq.entity_ref || '—') },
+                        { label: 'Title', value: String(entityDetails.title || '—') },
+                        { label: 'Type', value: String(entityDetails.statement_type || '—') },
+                        {
+                          label: 'Period',
+                          value:
+                            entityDetails.period_start || entityDetails.period_end
+                              ? `${entityDetails.period_start || '—'} to ${entityDetails.period_end || '—'}`
+                              : '—',
+                        },
+                        { label: 'Status', value: String(entityDetails.status || '—') },
+                      ]
+                    : type === 'donation'
+                    ? [
+                        { label: 'Donation Number', value: String(entityDetails.donation_number || selectedDeletionReq.entity_ref || '—') },
+                        { label: 'Amount', value: entityDetails.amount != null ? formatCurrency(Number(entityDetails.amount)) : '—' },
+                        { label: 'Received Date', value: entityDetails.received_date ? formatDate(entityDetails.received_date) : '—' },
+                        { label: 'Payment Method', value: String(entityDetails.payment_method || '—') },
+                        { label: 'Reference Number', value: String(entityDetails.reference_number || '—') },
+                        { label: 'Note', value: String(entityDetails.note || '—') },
+                        { label: 'Status', value: String(entityDetails.status || '—') },
+                      ]
+                    : [
+                        { label: 'Aid Number', value: String(entityDetails.aid_number || entityDetails.reference_number || selectedDeletionReq.entity_ref || '—') },
+                        { label: 'Amount', value: entityDetails.amount != null ? formatCurrency(Number(entityDetails.amount)) : '—' },
+                        { label: 'Category', value: String(entityDetails.category || entityDetails.aid_type || '—') },
+                        { label: 'Distribution Date', value: entityDetails.distribution_date || entityDetails.aid_date ? formatDate(entityDetails.distribution_date || entityDetails.aid_date) : '—' },
+                        { label: 'Payment Method', value: String(entityDetails.payment_method || '—') },
+                        { label: 'Description', value: String(entityDetails.description || entityDetails.note || '—') },
+                        { label: 'Status', value: String(entityDetails.status || '—') },
+                      ];
+
+                return (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                    {rows.map((item) => (
+                      <div key={item.label} className="rounded-lg bg-gray-50 p-3 border border-gray-100">
+                        <div className="text-[11px] font-semibold uppercase text-gray-500">{item.label}</div>
+                        <div className="mt-0.5 font-medium text-gray-900 break-words">{item.value}</div>
                       </div>
-                    </div>
-                  ))}
-              </div>
+                    ))}
+                  </div>
+                );
+              })()
             ) : (
               <div className="py-6 text-center text-sm text-gray-500">Entry details not found.</div>
             )}
-
 
             {entityDetails && (entityDetails.pdf_url || entityDetails.file_url || entityDetails.statement_url || entityDetails.document_url || entityDetails.url) && (
               <div className="rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2.5 flex items-center justify-between">
