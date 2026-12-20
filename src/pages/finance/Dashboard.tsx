@@ -108,10 +108,10 @@ export function FinanceDashboard() {
   if (loading) {
     return (
     <div className="space-y-6">
-      <style>{`@keyframes finance-red-bulb { 0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.12), inset 0 0 0 1px rgba(248,113,113,0.45); background-color: rgba(254,242,242,0.55); } 50% { box-shadow: 0 0 22px 4px rgba(239,68,68,0.34), inset 0 0 0 2px rgba(239,68,68,0.85); background-color: rgba(254,226,226,0.95); } } .finance-bulb-alert { border: 2px solid #ef4444 !important; border-radius: 0.75rem !important; animation: finance-red-bulb 2.2s ease-in-out infinite !important; } .finance-bulb-alert > div { background-color: transparent !important; border-color: transparent !important; }`}</style>
+      <style>{`@keyframes finance-bulb-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(220,38,38,0.18), 0 0 8px rgba(220,38,38,0.18); border-color: rgba(248,113,113,0.75); background-color: #fef2f2; } 50% { box-shadow: 0 0 0 4px rgba(220,38,38,0.22), 0 0 26px rgba(220,38,38,0.55); border-color: #dc2626; background-color: #fee2e2; } } .finance-pending-bulb { animation: finance-bulb-pulse 2.2s ease-in-out infinite; border-width: 2px !important; border-style: solid !important; } .finance-pending-bulb > div, .finance-pending-bulb > div > div { background-color: transparent !important; border-color: transparent !important; box-shadow: none !important; }`}</style>
         
       {correctionCount > 0 && (
-        <div className="flex items-center justify-between rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900">
+        <div className="flex items-center justify-between rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           <span><strong>Corrections Requested:</strong> {formatNumber(correctionCount)} {correctionCount === 1 ? 'entry needs' : 'entries need'} editing and resubmission.</span>
           <Button size="sm" variant="outline" onClick={() => navigate('/finance/pending')}>Review in Pending</Button>
         </div>
@@ -154,7 +154,7 @@ export function FinanceDashboard() {
     <div className="space-y-6">
       
       {correctionCount > 0 && (
-        <div className="flex items-center justify-between rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900">
+        <div className="flex items-center justify-between rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           <span><strong>Corrections Requested:</strong> {formatNumber(correctionCount)} {correctionCount === 1 ? 'entry needs' : 'entries need'} editing and resubmission.</span>
           <Button size="sm" variant="outline" onClick={() => navigate('/finance/pending')}>Review in Pending</Button>
         </div>
@@ -203,6 +203,7 @@ export function FinanceDashboard() {
           style={pendingCount > 0 ? { backgroundColor: '#fef2f2', borderColor: '#fecaca', borderWidth: '1px', borderStyle: 'solid', borderRadius: '0.75rem' } : undefined}
           className={correctionCount > 0 ? 'rounded-xl finance-bulb-alert' : ''}
         >
+          <div className={correctionCount > 0 ? 'rounded-xl finance-pending-bulb overflow-hidden' : ''} style={correctionCount > 0 ? { borderColor: '#ef4444', backgroundColor: '#fef2f2' } : undefined}>
           <StatCard
             title="Pending Approvals"
             value={formatNumber(pendingDisplayCount)}
@@ -221,6 +222,8 @@ export function FinanceDashboard() {
         <DashboardChart type="doughnut" labels={['Approved Donations (PKR)','Approved Welfare Aid (PKR)']} datasets={[{ label: 'Amount (PKR)', data: [Number(donationStats?.total || 0), Number(aidStats?.total || 0)], backgroundColor: ['#16a34a','#dc2626'] }]} />
       </div>
     </div>
+      </div>
+
   );
 }
 
