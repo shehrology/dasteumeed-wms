@@ -7,6 +7,7 @@ import { DonationsPublicPage } from './pages/public/DonationsPublicPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { NotificationHistory } from './pages/NotificationHistory';
 import { OrganizationInfoPage } from './pages/OrganizationInfoPage';
+import { FinancialReportingPage } from './pages/FinancialReportingPage';
 import { AdminDashboard } from './pages/admin/Dashboard';
 import { FinanceDashboard } from './pages/finance/Dashboard';
 import { PresidentDashboard } from './pages/president/Dashboard';
@@ -143,6 +144,7 @@ function AdminRoutes() {
           <Route path="statements/:id" element={<AdminStatementDetailPage />} />
           <Route path="pending-approvals" element={<AdminPendingApprovalsPage />} />
           <Route path="profile" element={<ProfilePage />} />
+          <Route path="financial-reporting" element={<FinancialReportingPage />} />
           <Route path="notifications" element={<NotificationHistory />} />
           <Route path="" element={<Navigate to="dashboard" replace />} />
           <Route path="*" element={<Navigate to="dashboard" replace />} />
@@ -172,6 +174,7 @@ function FinanceRoutes() {
           <Route path="summary" element={<FinanceSummaryPage />} />
           <Route path="pending" element={<FinancePendingPage />} />
           <Route path="profile" element={<ProfilePage />} />
+          <Route path="financial-reporting" element={<FinancialReportingPage />} />
           <Route path="notifications" element={<NotificationHistory />} />
           <Route path="" element={<Navigate to="dashboard" replace />} />
           <Route path="*" element={<Navigate to="dashboard" replace />} />
@@ -198,6 +201,7 @@ function PresidentRoutes() {
           <Route path="audit" element={<PresidentAuditPage />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="organization-info" element={<OrganizationInfoPage />} />
+          <Route path="financial-reporting" element={<FinancialReportingPage />} />
           <Route path="notifications" element={<NotificationHistory />} />
           <Route path="" element={<Navigate to="dashboard" replace />} />
           <Route path="*" element={<Navigate to="dashboard" replace />} />
