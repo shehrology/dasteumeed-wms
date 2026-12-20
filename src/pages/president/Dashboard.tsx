@@ -3,6 +3,12 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase/client';
+import {
+  approveDeletionRequest,
+  DeletionRequestRecord,
+  getPendingDeletionRequests,
+  rejectDeletionRequest,
+} from '../../lib/supabase/deletionRequests';
 import { getDonationStats, getWelfareAidStats, getFinancialSummary, getStatementStats , getStatements , getDonations, getWelfareAid} from '../../lib/supabase/queries';
 import { Button } from '../../components/ui/Button';
 import { Badge, RoleBadge } from '../../components/ui/Badge';
@@ -65,6 +71,8 @@ export function PresidentDashboard() {
   const [approvedTotals, setApprovedTotals] = useState<{ donations: number; aid: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [deletionRequests, setDeletionRequests] = useState<DeletionRequestRecord[]>([]);
+  const [processingRequestId, setProcessingRequestId] = useState<string | null>(null);
 
   const fetchStats = async () => {
     try {
@@ -98,6 +106,12 @@ export function PresidentDashboard() {
         setPendingStatementsExact(null);
       }
       setFinancial(fin);
+      try {
+        const delReqs = await getPendingDeletionRequests();
+        setDeletionRequests(delReqs);
+      } catch {
+        setDeletionRequests([]);
+      }
         Promise.all([
           getDonations({ page: 1, page_size: 5000, status: 'approved', start_date: null, end_date: null, month: null, year: null }),
           getWelfareAid({ page: 1, page_size: 5000, status: 'approved', start_date: null, end_date: null, month: null, year: null })
@@ -182,7 +196,75 @@ export function PresidentDashboard() {
         </div>
       </div>
 
-            {/* Main Metric Cards */}
+      
+      {deletionRequests.length > 0 && (
+        <div className="space-y-3">
+          {deletionRequests.map((req) => (
+            <div
+              key={req.id}
+              className="rounded-xl border-2 border-red-500 bg-red-50 p-5 text-red-950 shadow-sm flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="space-y-1">
+                <div className="text-sm font-bold uppercase tracking-wide text-red-700">
+                  Deletion Authorization Request
+                </div>
+                <p className="text-base font-semibold text-red-950">
+                  The Administrator has requested to delete an entry. Do you want to approve this request?
+                </p>
+                <p className="text-xs text-red-800">
+                  Type: <span className="font-semibold">{req.entity_type.replace('_', ' ')}</span>
+                  {req.entity_ref ? <> • Ref: <span className="font-mono font-semibold">{req.entity_ref}</span></> : null}
+                  {req.reason ? <> • Reason: {req.reason}</> : null}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <Button
+                  variant="danger"
+                  size="sm"
+                  loading={processingRequestId === req.id}
+                  disabled={Boolean(processingRequestId)}
+                  onClick={async () => {
+                    if (!profile?.id) return;
+                    setProcessingRequestId(req.id);
+                    try {
+                      await approveDeletionRequest(req, profile.id);
+                      setDeletionRequests((prev) => prev.filter((item) => item.id !== req.id));
+                      await fetchStats();
+                    } catch (err: any) {
+                      alert(err?.message || 'Failed to confirm deletion.');
+                    } finally {
+                      setProcessingRequestId(null);
+                    }
+                  }}
+                >
+                  Confirm Deletion
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={Boolean(processingRequestId)}
+                  onClick={async () => {
+                    if (!profile?.id) return;
+                    setProcessingRequestId(req.id);
+                    try {
+                      await rejectDeletionRequest(req, profile.id);
+                      setDeletionRequests((prev) => prev.filter((item) => item.id !== req.id));
+                    } catch (err: any) {
+                      alert(err?.message || 'Failed to reject deletion request.');
+                    } finally {
+                      setProcessingRequestId(null);
+                    }
+                  }}
+                >
+                  Reject
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Main Metric Cards */}
       <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           title="Total Donations"

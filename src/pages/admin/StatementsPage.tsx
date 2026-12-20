@@ -2,6 +2,7 @@ import { useLocation } from 'react-router-dom';
 import { recordOriginPath } from '../../lib/navigation/smartBack';
 import { dispatchBatchedNotification, getUserIdsByRoles } from '../../lib/supabase/notifications';
 import { supabase } from '../../lib/supabase/client';
+import { createDeletionRequest } from '../../lib/supabase/deletionRequests';
 import { Select } from '../../components/ui/Select';
 import { formatMonth, formatStatementType } from '../../lib/utils/helpers';
 import React, { useState, useEffect, useMemo } from 'react';
@@ -129,19 +130,23 @@ export function AdminStatementsPage() {
   };
 
   const handleDelete = async (id: string, number: string) => {
-    try {
-      await updateStatement(id, {
-        deleted_at: new Date().toISOString(),
-        deleted_by: user?.id ?? null,
-        deletion_reason: deleteReason.trim() || 'Deleted by Admin'
-      } as never);
-      await notifyFinanceAndPresidentOnDelete('statement', id, number);
-      void fetchData();
-    } catch (err) {
-      console.error('Failed to delete statement:', err);
-      alert('Failed to delete statement.');
-    }
-  };
+      try {
+        if (!user?.id) return;
+        await createDeletionRequest({
+          entityType: 'statement',
+          entityId: id,
+          entityRef: number,
+          requestedBy: user.id,
+          reason: deleteReason.trim() || 'Requested by Admin',
+        });
+        setShowDeleteConfirm(null);
+        setDeleteReason('');
+        alert('Deletion request sent to the President for authorization.');
+      } catch (err) {
+        console.error('Failed to request statement deletion:', err);
+        alert('Failed to send deletion request.');
+      }
+    };
 
   const handleRequestCorrection = async (id: string) => {
     const reason = prompt('Enter correction reason (required):');

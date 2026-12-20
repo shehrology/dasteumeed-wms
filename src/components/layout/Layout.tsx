@@ -144,7 +144,8 @@ const formatNotifSender = (n: any) => {
       </div>
     );
   }
-  const isDeleteNotif = (n: any) => Boolean(n?.metadata?.non_clickable || n?.event_type === 'record_deleted' || n?.type === 'record_deleted' || String(n?.title || '').toLowerCase() === 'record deleted');
+  const visibleNotifications = notifications.filter((n: any) => !Boolean(n?.metadata?.non_clickable || ['record_deleted', 'admin_delete'].includes(String(n?.event_type || n?.type || '').toLowerCase()) || String(n?.title || '').toLowerCase() === 'entry deleted by admin' || String(n?.title || '').toLowerCase() === 'record deleted'));
+  const isDeleteNotif = (n: any) => Boolean(n?.metadata?.non_clickable || ['record_deleted', 'admin_delete'].includes(String(n?.event_type || n?.type || '').toLowerCase()) || String(n?.title || '').toLowerCase() === 'entry deleted by admin' || String(n?.title || '').toLowerCase() === 'record deleted');
 
   
   const resolveNotifTarget = (n: any) => {
@@ -225,7 +226,6 @@ const formatNotifSender = (n: any) => {
         { label: 'Categories', href: '/admin/categories', icon: <ClipboardList className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Settings', href: '/admin/settings', icon: <Settings className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Audit Logs', href: '/admin/audit', icon: <Activity className="h-5 w-5" />, roles: ['admin'] },
-        { label: 'Deletion Logs', href: '/admin/deletions', icon: <Trash2 className="h-5 w-5" />, roles: ['admin'] },
       );
     }
 
@@ -388,7 +388,7 @@ const formatNotifSender = (n: any) => {
                         <button type="button" onClick={() => { void handleMarkAllRead?.(); }} className="text-xs font-medium text-emerald-700 hover:text-emerald-800">Mark all read</button>
                       </div>
                       <div className="min-h-0 flex-1 divide-y divide-gray-100 overflow-y-auto overflow-x-hidden overscroll-contain">
-                        {notifications.length === 0 ? (
+                        {notifications.filter((n: any) => !isDeleteNotif(n)).length === 0 ? (
                           <p className="px-4 py-8 text-xs text-gray-500 text-center">No notifications yet.</p>
                         ) : notifications.map((n: any, idx: number) => {
                           const t = resolveNotifTarget(n);

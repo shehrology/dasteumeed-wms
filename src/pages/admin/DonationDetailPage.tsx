@@ -10,6 +10,7 @@ import { Badge } from '../../components/ui/Badge';
 import { Donation } from '../../types';
 import { formatCurrency, formatDate, cn } from "../../lib/utils/helpers";;
 import { ArrowLeft, Edit, Trash2 } from 'lucide-react';
+import { createDeletionRequest } from '../../lib/supabase/deletionRequests';
 
 export function AdminDonationDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -39,18 +40,24 @@ export function AdminDonationDetailPage() {
   }, [id]);
 
   const handleDelete = async () => {
-    if (!confirm(`Are you sure you want to delete donation ${donation?.donation_number}? This action will be logged.`)) return;
-    try {
-      await updateDonation(id!, {
-        deleted_at: new Date().toISOString(),
-        deleted_by: user?.id || '',
-      });
-      navigate('/admin/donations');
-    } catch (err) {
-      console.error('Failed to delete donation:', err);
-      alert('Failed to delete donation.');
-    }
-  };
+      if (!donation || !user?.id) return;
+      setActionLoading(true);
+      try {
+        await createDeletionRequest({
+          entityType: 'donation',
+          entityId: donation.id,
+          entityRef: donation.donation_number,
+          requestedBy: user.id,
+          reason: 'Requested from Donation Details',
+        });
+        alert('Deletion request sent to the President for authorization.');
+      } catch (err) {
+        console.error('Failed to request donation deletion:', err);
+        alert('Failed to send deletion request.');
+      } finally {
+        setActionLoading(false);
+      }
+    };
 
   if (loading) {
     return <div className="text-center py-12">Loading donation details...</div>;

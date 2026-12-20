@@ -14,6 +14,7 @@ import { Statement } from '../../types';
 import { formatDate, formatCurrency, cn } from "../../lib/utils/helpers";;
 import { STORAGE_BUCKETS } from '../../lib/supabase/client';
 import { ArrowLeft, ExternalLink, Download, Trash2 } from 'lucide-react';
+import { createDeletionRequest } from '../../lib/supabase/deletionRequests';
 
 async function forcePdfDownload(url: string, filename: string) {
   const res = await fetch(url);
@@ -66,18 +67,24 @@ export function AdminStatementDetailPage() {
   }, [id]);
 
   const handleDelete = async () => {
-    if (!confirm(`Are you sure you want to delete statement ${statement?.statement_number}? This action will be logged.`)) return;
-    try {
-      await updateStatement(id!, {
-        deleted_at: new Date().toISOString(),
-        deleted_by: user?.id || '',
-      });
-      navigate('/admin/statements');
-    } catch (err) {
-      console.error('Failed to delete statement:', err);
-      alert('Failed to delete statement.');
-    }
-  };
+      if (!statement || !user?.id) return;
+      setActionLoading(true);
+      try {
+        await createDeletionRequest({
+          entityType: 'statement',
+          entityId: statement.id,
+          entityRef: statement.statement_number,
+          requestedBy: user.id,
+          reason: 'Requested from Statement Details',
+        });
+        alert('Deletion request sent to the President for authorization.');
+      } catch (err) {
+        console.error('Failed to request statement deletion:', err);
+        alert('Failed to send deletion request.');
+      } finally {
+        setActionLoading(false);
+      }
+    };
 
   const formatStatementType = (type: string) => {
     return type === 'official' ? 'Official (Private)' : 'Public';

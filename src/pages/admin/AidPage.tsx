@@ -2,6 +2,7 @@ import { useLocation } from 'react-router-dom';
 import { recordOriginPath } from '../../lib/navigation/smartBack';
 import { dispatchBatchedNotification, getUserIdsByRoles } from '../../lib/supabase/notifications';
 import { supabase } from '../../lib/supabase/client';
+import { createDeletionRequest } from '../../lib/supabase/deletionRequests';
 import { formatPaymentMethod } from '../../lib/utils/helpers';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
@@ -99,19 +100,23 @@ export function AdminAidPage() {
   };
 
   const handleDelete = async (id: string, number: string) => {
-    try {
-      await updateWelfareAid(id, {
-        deleted_at: new Date().toISOString(),
-        deleted_by: user?.id ?? null,
-        deletion_reason: deleteReason.trim() || 'Deleted by Admin'
-      } as never);
-      await notifyFinanceAndPresidentOnDelete('welfare_aid', id, number);
-      void fetchData();
-    } catch (err) {
-      console.error('Failed to delete aid:', err);
-      alert('Failed to delete aid entry.');
-    }
-  };
+      try {
+        if (!user?.id) return;
+        await createDeletionRequest({
+          entityType: 'welfare_aid',
+          entityId: id,
+          entityRef: number,
+          requestedBy: user.id,
+          reason: deleteReason.trim() || 'Requested by Admin',
+        });
+        setShowDeleteConfirm(null);
+        setDeleteReason('');
+        alert('Deletion request sent to the President for authorization.');
+      } catch (err) {
+        console.error('Failed to request aid deletion:', err);
+        alert('Failed to send deletion request.');
+      }
+    };
 
   const handleRequestCorrection = async (id: string) => {
     const reason = prompt('Enter correction reason (required):');
