@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { createDonation, getDonation, updateDonation } from '../../lib/supabase/queries';
+import { supabase } from '../../lib/supabase/client';
+import { useUndo } from '../../contexts/UndoContext';
 import { createSignedUrl, STORAGE_BUCKETS } from '../../lib/supabase/client';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
@@ -15,6 +17,7 @@ export function FinanceDonationFormPage() {
   const { id } = useParams<{ id?: string }>();
   const isEdit = Boolean(id);
   const { user } = useAuth();
+  const { showUndo } = useUndo();
   const [loading, setLoading] = useState(false);
   const [refError, setRefError] = useState('');
   const [initialLoading, setInitialLoading] = useState(isEdit);
@@ -100,7 +103,7 @@ export function FinanceDonationFormPage() {
         });
         navigate('/finance/pending');
       } else {
-        await createDonation({
+        const created = await createDonation({
           received_date: formData.received_date,
           month,
           year,
@@ -113,6 +116,18 @@ export function FinanceDonationFormPage() {
           approved_by: null,
           rejection_reason: null,
         });
+        if (created?.id) {
+          showUndo({
+            title: 'Donation Submitted',
+            message: 'Submitted for President approval. Undo to revert.',
+            variant: 'success',
+            durationMs: 5000,
+            onUndo: async () => {
+              await supabase.from('donations').delete().eq('id', created.id);
+              navigate('/finance/donations/new');
+            },
+          });
+        }
         navigate('/finance/donations');
       }
     } catch (err: any) {

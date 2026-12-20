@@ -4,6 +4,7 @@ import { recordOriginPath } from '../../lib/navigation/smartBack';
 import { getDonations, getWelfareAid, getStatements, updateDonation, updateWelfareAid, updateStatement } from '../../lib/supabase/queries';
 import { supabase } from '../../lib/supabase/client';
 import { useAuth } from '../../contexts/AuthContext';
+import { useUndo } from '../../contexts/UndoContext';
 import { Donation, WelfareAid, Statement } from '../../types';
 import { DataTable, Column } from '../../components/ui/DataTable';
 import { Badge } from '../../components/ui/Badge';
@@ -18,6 +19,7 @@ type PendingTarget =
 
 export function PresidentPendingPage() {
   const { user } = useAuth();
+  const { showUndo } = useUndo();
   const [donations, setDonations] = useState<Donation[]>([]);
   const [aid, setAid] = useState<WelfareAid[]>([]);
   const [statements, setStatements] = useState<Statement[]>([]);
@@ -108,6 +110,31 @@ export function PresidentPendingPage() {
         } as Partial<Statement>);
       }
 
+      const undoneTarget = confirmTarget;
+      const undoneStatusLabel =
+        nextStatus === 'approved' ? 'Approved' : nextStatus === 'rejected' ? 'Rejected' : 'Correction Requested';
+      showUndo({
+        title: `Entry ${undoneStatusLabel}`,
+        message: 'You have 5 seconds to undo this decision.',
+        variant: nextStatus === 'rejected' ? 'danger' : nextStatus === 'correction_requested' ? 'warning' : 'success',
+        durationMs: 5000,
+        onUndo: async () => {
+          const revertPayload = {
+            status: 'pending',
+            approved_by: null,
+            approved_at: null,
+            rejection_reason: null,
+          };
+          if (undoneTarget.type === 'donation') {
+            await updateDonation(undoneTarget.item.id, revertPayload as Partial<Donation>);
+          } else if (undoneTarget.type === 'aid') {
+            await updateWelfareAid(undoneTarget.item.id, revertPayload as Partial<WelfareAid>);
+          } else {
+            await updateStatement(undoneTarget.item.id, revertPayload as Partial<Statement>);
+          }
+          await loadAllPending();
+        },
+      });
       setConfirmTarget(null);
       setDecisionNote('');
       setFeedback({

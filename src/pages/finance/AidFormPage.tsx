@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { useUndo } from '../../contexts/UndoContext';
+import { supabase } from '../../lib/supabase/client';
 import {
   createWelfareAid,
   getWelfareAidById,
@@ -37,6 +39,7 @@ export function FinanceAidFormPage() {
   const [existingAid, setExistingAid] = useState<Awaited<ReturnType<typeof getWelfareAidById>> | null>(null);
   const [existingPreviews, setExistingPreviews] = useState<{ receipt?: string | null; photo?: string | null; proof?: string | null }>({});
   const { user } = useAuth();
+  const { showUndo } = useUndo();
   const [loading, setLoading] = useState(false);
   const [categories, setCategories] = useState<ExpenseCategory[]>([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
@@ -401,6 +404,19 @@ export function FinanceAidFormPage() {
         await linkMembersToAid(createdAid.id, validDeliveryIds);
       }
 
+      if (createdAid?.id) {
+        showUndo({
+          title: 'Welfare Aid Submitted',
+          message: 'Submitted for President approval. Undo to revert.',
+          variant: 'success',
+          durationMs: 5000,
+          onUndo: async () => {
+            await supabase.from('welfare_aid_members').delete().eq('welfare_aid_id', createdAid.id);
+            await supabase.from('welfare_aid').delete().eq('id', createdAid.id);
+            navigate('/finance/aid/new');
+          },
+        });
+      }
       navigate('/finance/aid');
     } catch (err: any) {
       console.error('Failed to save aid entry. Please try again.:', err);
