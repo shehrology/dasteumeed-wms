@@ -170,6 +170,47 @@ export function FinanceDonationFormPage() {
                 value={formData.note}
                 onChange={e => setFormData({ ...formData, note: e.target.value })}
               />
+              {isEdit && existingProofUrl && (
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-2">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800">
+                    Previously Uploaded Proof / Attachment
+                  </p>
+                  <div className="flex flex-wrap items-center gap-3">
+                    {!String(existingProofUrl).toLowerCase().includes('.pdf') && (
+                      <img
+                        src={existingProofUrl}
+                        alt="Existing Donation Proof"
+                        className="h-24 w-24 rounded-lg border border-emerald-200 object-cover bg-white"
+                      />
+                    )}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <a
+                        href={existingProofUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center rounded-md border border-emerald-300 bg-white px-3 py-1.5 text-xs font-medium text-emerald-800 hover:bg-emerald-50"
+                      >
+                        View Existing File
+                      </a>
+                      <a
+                        href={existingProofUrl}
+                        download
+                        className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700"
+                      >
+                        Download
+                      </a>
+                    </div>
+                  </div>
+                  <p className="text-xs text-emerald-700">
+                    This attachment is preserved automatically. You can resubmit without changing anything or re-uploading.
+                  </p>
+                </div>
+              )}
+              {isEdit && !existingProofUrl && (
+                <div className="rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-600">
+                  No previously uploaded attachment found for this donation. You can review the details above and resubmit directly without making changes.
+                </div>
+              )}
               <div className="flex justify-end gap-2 pt-4">
                 <Button type="button" variant="outline" onClick={() => navigate(isEdit ? '/finance/pending' : '/finance/donations')}>Cancel</Button>
                 <Button type="submit" loading={loading}>{isEdit ? 'Resubmit for Approval' : 'Save Donation'}</Button>
