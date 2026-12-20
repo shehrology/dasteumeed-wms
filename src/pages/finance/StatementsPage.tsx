@@ -216,7 +216,19 @@ export function FinanceStatementsPage() {
         </Link>
       </div>
 
-      <div className="flex items-center gap-4 mb-4">
+      <div className="flex flex-wrap items-end gap-4 mb-4">
+        <div className="w-auto min-w-[160px]">
+          <Select
+            label="Type"
+            options={[
+              { value: '', label: 'All Type' },
+              { value: 'official', label: 'Official (Private)' },
+              { value: 'public', label: 'Public' },
+            ]}
+            value={typeFilter}
+            onChange={e => { setTypeFilter(e.target.value); setPage(1); }}
+          />
+        </div>
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
           <input
