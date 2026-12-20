@@ -154,8 +154,8 @@ export function PresidentDashboard() {
   const totalDonations = approvedTotals ? approvedTotals.donations : (financial?.total_donations || 0);
   const totalAid = approvedTotals ? approvedTotals.aid : (financial?.total_aid || 0);
   const balance = financial?.balance || 0;
-  const donationCount = donationStats?.total || 0;
-  const aidCount = aidStats?.total || 0;
+  const donationCount = financial?.total_donations || 0;
+  const aidCount = financial?.total_aid || 0;
   const pendingDonations = donationStats?.pending || 0;
   const pendingAid = aidStats?.pending || 0;
   const pendingStatements = pendingStatementsExact ?? (statementStats?.pending || 0);
@@ -186,7 +186,7 @@ export function PresidentDashboard() {
       <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           title="Total Donations"
-          value={formatCurrency(donationStats?.total || 0)}
+          value={formatCurrency(financial?.total_donations || 0)}
           subValue={`${formatNumber(donationCount)} Donations`}
           icon={<DollarSign className="h-5 w-5" />}
           iconColor="bg-green-100 text-green-600"
@@ -195,7 +195,7 @@ export function PresidentDashboard() {
         />
         <StatCard
           title="Total Aid Distributed"
-          value={formatCurrency(aidStats?.total || 0)}
+          value={formatCurrency(financial?.total_aid || 0)}
           subValue={`${formatNumber(aidCount)} Aid Distributions`}
           icon={<FileText className="h-5 w-5" />}
           iconColor="bg-blue-100 text-blue-600"
@@ -204,11 +204,11 @@ export function PresidentDashboard() {
         />
         <StatCard
           title="Current Balance"
-          value={formatCurrency(financial?.balance ?? ((donationStats?.total || 0) - (aidStats?.total || 0)))}
-          subValue={(financial?.balance ?? ((donationStats?.total || 0) - (aidStats?.total || 0))) >= 0 ? 'Positive' : 'Negative'}
+          value={formatCurrency(financial?.balance ?? ((financial?.total_donations || 0) - (financial?.total_aid || 0)))}
+          subValue={(financial?.balance ?? ((financial?.total_donations || 0) - (financial?.total_aid || 0))) >= 0 ? 'Positive' : 'Negative'}
           icon={<Shield className="h-5 w-5" />}
           iconColor="bg-purple-100 text-purple-600"
-          trend={(financial?.balance ?? ((donationStats?.total || 0) - (aidStats?.total || 0))) >= 0 ? "up" : "down"}
+          trend={(financial?.balance ?? ((financial?.total_donations || 0) - (financial?.total_aid || 0))) >= 0 ? "up" : "down"}
         />
 
         <div
@@ -237,9 +237,9 @@ export function PresidentDashboard() {
       {/* Financial Statistics & Graphs */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <DashboardChart type="bar" labels={["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]} datasets={[{ label: 'Monthly Donations (PKR)', data: ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].map((_, k) => Number((donationStats as any)?.monthlySeries?.[k] ?? (k === new Date().getMonth() ? (donationStats?.monthly || 0) : 0))), backgroundColor: '#16a34a' }]} />
-        <DashboardChart type="doughnut" labels={['Approved Donations (PKR)','Approved Welfare Aid (PKR)']} datasets={[{ label: 'Amount (PKR)', data: [Number(donationStats?.total || 0), Number(aidStats?.total || 0)], backgroundColor: ['#16a34a','#dc2626'] }]} />
+        <DashboardChart type="doughnut" labels={['Approved Donations (PKR)','Approved Welfare Aid (PKR)']} datasets={[{ label: 'Amount (PKR)', data: [Number(financial?.total_donations || 0), Number(financial?.total_aid || 0)], backgroundColor: ['#16a34a','#dc2626'] }]} />
         <DashboardChart type="line" labels={["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]} datasets={[{ label: 'Monthly Donations (PKR)', data: ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].map((_, k) => Number((donationStats as any)?.monthlySeries?.[k] ?? (k === new Date().getMonth() ? (donationStats?.monthly || 0) : 0))), borderColor: '#16a34a', fill: false }, { label: 'Monthly Welfare Aid (PKR)', data: ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].map((_, k) => Number((aidStats as any)?.monthlySeries?.[k] ?? (k === new Date().getMonth() ? (aidStats?.monthly || 0) : 0))), borderColor: '#dc2626', fill: false }]} />
-        <DashboardChart type="doughnut" labels={['Approved Donations (PKR)','Approved Welfare Aid (PKR)']} datasets={[{ label: 'Amount (PKR)', data: [Number(donationStats?.total || 0), Number(aidStats?.total || 0)], backgroundColor: ['#16a34a','#dc2626'] }]} />
+        <DashboardChart type="doughnut" labels={['Approved Donations (PKR)','Approved Welfare Aid (PKR)']} datasets={[{ label: 'Amount (PKR)', data: [Number(financial?.total_donations || 0), Number(financial?.total_aid || 0)], backgroundColor: ['#16a34a','#dc2626'] }]} />
       </div>
 
       {/* Entry Status Overview - at bottom */}
