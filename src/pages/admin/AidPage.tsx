@@ -7,6 +7,7 @@ import { formatPaymentMethod } from '../../lib/utils/helpers';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { useUndo } from '../../contexts/UndoContext';
 import { getWelfareAid, updateWelfareAid } from '../../lib/supabase/queries';
 import { DataTable, Column } from '../../components/ui/DataTable';
 import { Button } from '../../components/ui/Button';
@@ -53,6 +54,7 @@ async function notifyFinanceAndPresidentOnDelete(
 }
 export function AdminAidPage() {
   const { user } = useAuth();
+  const { showUndo } = useUndo();
   const [data, setData] = useState<WelfareAid[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
@@ -105,13 +107,26 @@ export function AdminAidPage() {
   const handleDelete = async (id: string, number: string) => {
       try {
         if (!user?.id) return;
-        await createDeletionRequest({
+        const req = await createDeletionRequest({
           entityType: 'welfare_aid',
           entityId: id,
           entityRef: number,
           requestedBy: user.id,
           reason: deleteReason.trim() || 'Requested by Admin',
         });
+        if (req?.id) {
+          showUndo({
+            title: 'Welfare Aid Deletion Requested',
+            message: 'Sent to President for approval. Undo within 5s to cancel.',
+            variant: 'warning',
+            durationMs: 5000,
+            onUndo: async () => {
+              await supabase.from('deletion_requests').delete().eq('id', req.id);
+              setToastVariant('success');
+              setToastMsg('Deletion request cancelled.');
+            },
+          });
+        }
         setShowDeleteConfirm(null);
         setDeleteReason('');
         setToastVariant('success');

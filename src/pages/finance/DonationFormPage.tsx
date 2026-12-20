@@ -101,6 +101,16 @@ export function FinanceDonationFormPage() {
           status: 'pending',
           rejection_reason: null,
         });
+        showUndo({
+          title: 'Donation Resubmitted',
+          message: 'Resubmitted for President approval. Click Undo within 5s to revert.',
+          variant: 'success',
+          durationMs: 5000,
+          onUndo: async () => {
+            await updateDonation(id, { status: 'correction_requested' } as any);
+            navigate('/finance/pending');
+          },
+        });
         navigate('/finance/pending');
       } else {
         const created = await createDonation({

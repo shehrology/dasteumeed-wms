@@ -360,6 +360,16 @@ export function FinanceAidFormPage() {
         if (uuidReEdit.test(String(targetAidId || '')) && validDeliveryIds.length > 0) {
           await linkMembersToAid(String(targetAidId), validDeliveryIds);
         }
+        showUndo({
+          title: 'Welfare Aid Resubmitted',
+          message: 'Resubmitted for President approval. Click Undo within 5s to revert.',
+          variant: 'success',
+          durationMs: 5000,
+          onUndo: async () => {
+            await updateWelfareAid(id, { status: 'correction_requested' } as any);
+            navigate('/finance/pending');
+          },
+        });
         navigate('/finance/pending');
         return;
       }

@@ -215,6 +215,16 @@ export function FinanceStatementFormPage() {
           status: 'pending',
           rejection_reason: null,
         } as never);
+        showUndo({
+          title: 'Statement Resubmitted',
+          message: 'Resubmitted for President approval. Click Undo within 5s to revert.',
+          variant: 'success',
+          durationMs: 5000,
+          onUndo: async () => {
+            await updateStatement(id, { status: 'correction_requested' } as any);
+            navigate('/finance/pending');
+          },
+        });
         navigate('/finance/pending');
         return;
       }
