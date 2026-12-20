@@ -280,6 +280,11 @@ export function FinancialReportingPage() {
     });
   }, [allLedger, reportYear, baseOpening, openingAsOf]);
 
+  const activeMonthlyBreakdown = useMemo(
+    () => monthlyBreakdown.filter((m) => m.income > 0 || m.aid > 0),
+    [monthlyBreakdown]
+  );
+
   const yearlySummary = useMemo(() => {
     return availableYears.map((yr) => {
       const inc = allLedger
@@ -289,7 +294,7 @@ export function FinancialReportingPage() {
         .filter((r) => r.type === 'Welfare Aid' && r.year === yr)
         .reduce((s, r) => s + r.amount, 0);
       return { year: yr, income: inc, aid: exp, net: inc - exp };
-    });
+    }).filter((y) => y.income > 0 || y.aid > 0);
   }, [allLedger, availableYears]);
 
   // Render Chart.js
@@ -734,7 +739,7 @@ export function FinancialReportingPage() {
       {/* 12-Month Breakdown */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">12-Month Audit Breakdown ({reportYear})</CardTitle>
+          <CardTitle className="text-base">Monthly Audit Breakdown ({reportYear})</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
@@ -742,13 +747,19 @@ export function FinancialReportingPage() {
               <thead>
                 <tr>
                   <th>Month</th>
-                  <th className="text-right">Total Income</th>
+                  <th className="text-right">Total Income / Donation</th>
                   <th className="text-right">Financial Aid</th>
                   <th className="text-right">Closing Balance</th>
                 </tr>
               </thead>
               <tbody>
-                {monthlyBreakdown.map((m) => (
+                {activeMonthlyBreakdown.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="text-center py-6 text-gray-500">
+                      No approved monthly data found for {reportYear}.
+                    </td>
+                  </tr>
+                ) : activeMonthlyBreakdown.map((m) => (
                   <tr key={m.month}>
                     <td className="font-medium">{m.month}</td>
                     <td className="text-right text-emerald-700">{formatCurrency(m.income)}</td>
@@ -762,51 +773,37 @@ export function FinancialReportingPage() {
         </CardContent>
       </Card>
 
-      {/* Traceable Ledger */}
+      {/* Yearly Audit Summary (Approved Data Only) */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-base">Complete Approved Transaction Ledger ({filteredLedger.length})</CardTitle>
+          <CardTitle className="text-base">Yearly Audit Summary ({yearlySummary.length})</CardTitle>
           <Button variant="outline" size="sm" onClick={handleExportExcel}>
             <Download className="mr-1.5 h-3.5 w-3.5" /> CSV / Excel
           </Button>
         </CardHeader>
         <CardContent>
           {loading ? (
-            <div className="py-10 text-center text-gray-500">Loading approved financial records...</div>
-          ) : filteredLedger.length === 0 ? (
-            <div className="py-10 text-center text-gray-500">No approved transactions found for {periodLabel}.</div>
+            <div className="py-10 text-center text-gray-500">Loading approved yearly data...</div>
+          ) : yearlySummary.length === 0 ? (
+            <div className="py-10 text-center text-gray-500">No approved yearly records found.</div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="table w-full text-xs">
+              <table className="table w-full text-sm">
                 <thead>
                   <tr>
-                    <th>ID</th>
-                    <th>Type</th>
-                    <th>Date</th>
-                    <th>Description</th>
-                    <th>Donor / Beneficiary</th>
-                    <th className="text-right">Amount</th>
-                    <th>Approved By</th>
+                    <th>Year</th>
+                    <th className="text-right">Total Income / Donation</th>
+                    <th className="text-right">Financial Aid</th>
+                    <th className="text-right">Net Balance</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredLedger.map((r) => (
-                    <tr key={`${r.type}-${r.id}`}>
-                      <td className="font-mono font-semibold">{r.refNumber}</td>
-                      <td>
-                        <span className={`inline-flex rounded-full px-2 py-0.5 font-semibold ${
-                          r.type === 'Income (Donation)'
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                            : 'bg-red-50 text-red-700 border border-red-200'
-                        }`}>
-                          {r.type === 'Income (Donation)' ? 'Income' : 'Aid'}
-                        </span>
-                      </td>
-                      <td>{formatDate(r.date)}</td>
-                      <td>{r.description}</td>
-                      <td>{r.party}</td>
-                      <td className="text-right font-semibold">{formatCurrency(r.amount)}</td>
-                      <td>{r.approvedBy}</td>
+                  {yearlySummary.map((y) => (
+                    <tr key={y.year}>
+                      <td className="font-semibold">{y.year}</td>
+                      <td className="text-right text-emerald-700 font-medium">{formatCurrency(y.income)}</td>
+                      <td className="text-right text-red-600 font-medium">{formatCurrency(y.aid)}</td>
+                      <td className="text-right font-bold">{formatCurrency(y.net)}</td>
                     </tr>
                   ))}
                 </tbody>
