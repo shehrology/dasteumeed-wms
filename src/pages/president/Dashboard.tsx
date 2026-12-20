@@ -84,6 +84,8 @@ export function PresidentDashboard() {
   const [selectedDeletionReq, setSelectedDeletionReq] = useState<DeletionRequestRecord | null>(null);
   const [entityDetails, setEntityDetails] = useState<Record<string, any> | null>(null);
   const [loadingDetails, setLoadingDetails] = useState(false);
+  const [pdfPreviewUrl, setPdfPreviewUrl] = useState<string | null>(null);
+  const [showPdfViewer, setShowPdfViewer] = useState(false);
   const [dashToast, setDashToast] = useState<{ msg: string; variant: 'success' | 'error' } | null>(null);
 
   const fetchStats = async () => {
@@ -145,13 +147,35 @@ export function PresidentDashboard() {
   }, []);
 
 
+
+  const resolveStatementPdfUrl = async (details: Record<string, any> | null): Promise<string | null> => {
+    if (!details) return null;
+    const raw = String(
+      details.pdf_url || details.file_url || details.statement_url || details.document_url || details.url || ''
+    ).trim();
+    if (!raw) return null;
+    if (/^https?:\/\//i.test(raw)) return raw;
+    const bucket = String(details.storage_bucket || 'statements');
+    const cleanPath = raw.replace(/^\/+/, '');
+    const { data: signed } = await supabase.storage.from(bucket).createSignedUrl(cleanPath, 300);
+    if (signed?.signedUrl) return signed.signedUrl;
+    const { data: pub } = supabase.storage.from(bucket).getPublicUrl(cleanPath);
+    return pub?.publicUrl || null;
+  };
+
   const openDeletionDetails = async (req: DeletionRequestRecord) => {
     setSelectedDeletionReq(req);
     setEntityDetails(null);
     setLoadingDetails(true);
+    setPdfPreviewUrl(null);
+    setShowPdfViewer(false);
     try {
       const details = await getDeletionRequestEntityDetails(req);
       setEntityDetails(details);
+      if (req.entity_type === 'statement') {
+        const resolved = await resolveStatementPdfUrl(details);
+        setPdfPreviewUrl(resolved);
+      }
     } catch {
       setEntityDetails(null);
     } finally {
@@ -332,20 +356,31 @@ export function PresidentDashboard() {
             ) : entityDetails ? (
               (() => {
                 const type = selectedDeletionReq.entity_type;
+                
+                const monthLabel = (() => {
+                  const rawDate = entityDetails.period_start || entityDetails.created_at;
+                  if (!rawDate) return '—';
+                  const d = new Date(rawDate);
+                  return Number.isNaN(d.getTime())
+                    ? String(rawDate)
+                    : d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+                })();
+
+                const stmtNum = String(entityDetails.statement_number || selectedDeletionReq.entity_ref || '—');
+                const stmtTitle = String(entityDetails.title || '').trim();
                 const rows: Array<{ label: string; value: string }> =
                   type === 'statement'
                     ? [
-                        { label: 'Statement Number', value: String(entityDetails.statement_number || selectedDeletionReq.entity_ref || '—') },
-                        { label: 'Title', value: String(entityDetails.title || '—') },
+                        ...(stmtTitle && stmtTitle !== stmtNum
+                          ? [
+                              { label: 'Statement Number', value: stmtNum },
+                              { label: 'Title', value: stmtTitle },
+                            ]
+                          : [{ label: 'Statement Number', value: stmtNum }]),
                         { label: 'Type', value: String(entityDetails.statement_type || '—') },
-                        {
-                          label: 'Period',
-                          value:
-                            entityDetails.period_start || entityDetails.period_end
-                              ? `${entityDetails.period_start || '—'} to ${entityDetails.period_end || '—'}`
-                              : '—',
-                        },
+                        { label: 'Month', value: monthLabel },
                         { label: 'Status', value: String(entityDetails.status || '—') },
+                        { label: 'Reason', value: String(selectedDeletionReq.reason || 'Requested by Administrator') },
                       ]
                     : type === 'donation'
                     ? [
@@ -356,6 +391,7 @@ export function PresidentDashboard() {
                         { label: 'Reference Number', value: String(entityDetails.reference_number || '—') },
                         { label: 'Note', value: String(entityDetails.note || '—') },
                         { label: 'Status', value: String(entityDetails.status || '—') },
+                        { label: 'Reason', value: String(selectedDeletionReq.reason || 'Requested by Administrator') },
                       ]
                     : [
                         { label: 'Aid Number', value: String(entityDetails.aid_number || entityDetails.reference_number || selectedDeletionReq.entity_ref || '—') },
@@ -365,35 +401,61 @@ export function PresidentDashboard() {
                         { label: 'Payment Method', value: String(entityDetails.payment_method || '—') },
                         { label: 'Description', value: String(entityDetails.description || entityDetails.note || '—') },
                         { label: 'Status', value: String(entityDetails.status || '—') },
+                        { label: 'Reason', value: String(selectedDeletionReq.reason || 'Requested by Administrator') },
                       ];
 
                 return (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-                    {rows.map((item) => (
-                      <div key={item.label} className="rounded-lg bg-gray-50 p-3 border border-gray-100">
-                        <div className="text-[11px] font-semibold uppercase text-gray-500">{item.label}</div>
-                        <div className="mt-0.5 font-medium text-gray-900 break-words">{item.value}</div>
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                      {rows.map((item) => (
+                        <div key={item.label} className="rounded-lg bg-gray-50 p-3 border border-gray-100">
+                          <div className="text-[11px] font-semibold uppercase text-gray-500">{item.label}</div>
+                          <div className="mt-0.5 font-medium text-gray-900 break-words">{item.value}</div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {type === 'statement' && (
+                      <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3.5 space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-blue-950">Statement PDF</span>
+                          {pdfPreviewUrl ? (
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setShowPdfViewer((v) => !v)}
+                                className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
+                              >
+                                {showPdfViewer ? 'Hide PDF' : 'View PDF'}
+                              </button>
+                              <a
+                                href={pdfPreviewUrl}
+                                download={`${stmtNum}.pdf`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="rounded-lg border border-blue-300 bg-white px-3 py-1.5 text-xs font-semibold text-blue-800 hover:bg-blue-100"
+                              >
+                                Download PDF
+                              </a>
+                            </div>
+                          ) : (
+                            <span className="text-xs text-blue-800">PDF unavailable</span>
+                          )}
+                        </div>
+                        {showPdfViewer && pdfPreviewUrl && (
+                          <iframe
+                            src={pdfPreviewUrl}
+                            title="Statement PDF Preview"
+                            className="h-[460px] w-full rounded-lg border border-blue-200 bg-white"
+                          />
+                        )}
                       </div>
-                    ))}
+                    )}
                   </div>
                 );
               })()
             ) : (
               <div className="py-6 text-center text-sm text-gray-500">Entry details not found.</div>
-            )}
-
-            {entityDetails && (entityDetails.pdf_url || entityDetails.file_url || entityDetails.statement_url || entityDetails.document_url || entityDetails.url) && (
-              <div className="rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2.5 flex items-center justify-between">
-                <span className="text-xs font-medium text-blue-900">Attached Statement / Document</span>
-                <a
-                  href={String(entityDetails.pdf_url || entityDetails.file_url || entityDetails.statement_url || entityDetails.document_url || entityDetails.url)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-xs font-semibold text-blue-700 underline hover:text-blue-900"
-                >
-                  Open PDF
-                </a>
-              </div>
             )}
 
             <div className="flex items-center justify-end gap-2 border-t pt-4">
