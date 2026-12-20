@@ -418,13 +418,6 @@ const formatNotifSender = (n: any) => {
                                   {isDeleteNotif(n) ? null : (t.isCorrection ? 'Correction' : t.isApproved ? 'Approved' : 'Review')}
                                 </span>
                               </div>
-{isPresident && !deleteNotif && !t.isApproved && t.href && (
-                                <div className="flex items-center gap-1.5 pt-0.5" onClick={(e) => e.stopPropagation()}>
-                                  <button type="button" onClick={() => { setNotifOpen(false); navigate(`${t.href}?action=approve`); }} className="rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-emerald-700">Approve</button>
-                                  <button type="button" onClick={() => { setNotifOpen(false); navigate(`${t.href}?action=correction`); }} className="rounded-md bg-amber-100 px-2.5 py-1 text-[11px] font-medium text-amber-900 hover:bg-amber-200">Correction</button>
-                                  <button type="button" onClick={() => { setNotifOpen(false); navigate(`${t.href}?action=reject`); }} className="rounded-md bg-rose-100 px-2.5 py-1 text-[11px] font-medium text-rose-800 hover:bg-rose-200">Reject</button>
-                                </div>
-                              )}
                             </div>
                           );
                         })}
