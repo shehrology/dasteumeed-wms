@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { createDonation, getDonation, updateDonation } from '../../lib/supabase/queries';
+import { createSignedUrl, STORAGE_BUCKETS } from '../../lib/supabase/client';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Select } from '../../components/ui/Select';
@@ -38,7 +39,16 @@ export function FinanceDonationFormPage() {
         if (!active || !existing) return;
         setRejectionReason(existing.rejection_reason ?? null);
         setExistingDonation(existing);
-        setExistingProofUrl((existing as any)?.receipt_url || (existing as any)?.proof_url || (existing as any)?.file_url || null);
+        const rawProof = (existing as any)?.receipt_url || (existing as any)?.proof_url || (existing as any)?.file_url || null;
+        if (rawProof && /^https?:\/\//i.test(String(rawProof))) {
+          setExistingProofUrl(String(rawProof));
+        } else if (rawProof) {
+          const bucket = (STORAGE_BUCKETS as any)?.DONATION_PROOFS || (STORAGE_BUCKETS as any)?.AID_RECEIPTS || 'donation-proofs';
+          const signed = await createSignedUrl(bucket, String(rawProof), 3600).catch(() => null);
+          setExistingProofUrl(signed || String(rawProof));
+        } else {
+          setExistingProofUrl(null);
+        }
         setFormData({
           received_date: existing.received_date ? existing.received_date.split('T')[0] : new Date().toISOString().split('T')[0],
           amount: String(existing.amount ?? ''),
