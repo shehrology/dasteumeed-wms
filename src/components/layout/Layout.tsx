@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import React, { ReactNode } from 'react';
 import { Link, useLocation, Outlet , useNavigate} from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { isSessionExpiredByActivity, pingUserActivity } from '../../lib/auth/sessionGuard';
 import { supabase } from '../../lib/supabase/client';
+import { STORAGE_BUCKETS } from '../../lib/supabase/client';
 import { Button } from '../ui/Button';
 import { OrgLogo } from '../ui/OrgLogo';
 import { cn, getInitials } from '../../lib/utils/helpers';
@@ -48,6 +50,8 @@ interface NotificationItem {
 }
 
 export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
+  const [avatarBroken, setAvatarBroken] = useState(false);
+  const [signedAvatarUrl, setSignedAvatarUrl] = useState<string>('');
   const { profile, user, signOut, isAdmin, isFinance, isPresident } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -321,7 +325,7 @@ const formatNotifSender = (n: any) => {
 
           <div className="p-4 border-t border-gray-200">
             <div className="flex items-center gap-3">
-              {(profile as any)?.avatar_url ? (<img src={(profile as any).avatar_url} alt={profile?.full_name || 'User'} className="h-10 w-10 rounded-full bg-primary-100 object-cover text-primary-700 font-medium" />) : (<div className="h-10 w-10 rounded-full bg-primary-100 flex items-center justify-center text-primary-700 font-medium">
+              {(profile as any)?.avatar_url ? (<img src={signedAvatarUrl || ((profile as any).avatar_url)} alt={profile?.full_name || 'User'} className="h-10 w-10 rounded-full bg-primary-100 object-cover text-primary-700 font-medium"  onError={async (e) => { const el = e.currentTarget; if (!el.dataset.triedSigned) { el.dataset.triedSigned = '1'; try { const raw = String((profile as any).avatar_url || '').split('?')[0]; const marker = '/avatars/'; const idx = raw.indexOf(marker); const objPath = idx >= 0 ? decodeURIComponent(raw.slice(idx + marker.length)) : ''; if (objPath) { const { data } = await supabase.storage.from(STORAGE_BUCKETS.AVATARS).createSignedUrl(objPath, 3600); if (data?.signedUrl) { setSignedAvatarUrl(data.signedUrl); return; } } } catch {} } setAvatarBroken(true); }} />) : (<div className="h-10 w-10 rounded-full bg-primary-100 flex items-center justify-center text-primary-700 font-medium">
                 {getInitials(profile?.full_name || '')}
               </div>)}
               <div className="flex-1 min-w-0">

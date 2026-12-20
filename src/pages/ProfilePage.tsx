@@ -10,6 +10,8 @@ import { formatDate, getInitials, isValidMobile } from '../lib/utils/helpers';
 import { Shield, Lock, Camera, Trash2 } from 'lucide-react';
 
 export function ProfilePage() {
+  const [avatarBroken, setAvatarBroken] = useState(false);
+  const [signedAvatarUrl, setSignedAvatarUrl] = useState<string>('');
   const { profile, user, refreshProfile } = useAuth();
   const [fullName, setFullName] = useState('');
   const [mobile, setMobile] = useState('');
@@ -209,11 +211,10 @@ export function ProfilePage() {
         <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex items-center gap-4">
             {(avatarPreview || currentAvatarUrl) ? (
-              <img
-                src={avatarPreview || currentAvatarUrl}
+              <img src={signedAvatarUrl || (avatarPreview || currentAvatarUrl)}
                 alt={profile?.full_name || 'Profile avatar'}
                 className="h-16 w-16 rounded-full object-cover border border-gray-200"
-              />
+               onError={async (e) => { const el = e.currentTarget; if (!el.dataset.triedSigned) { el.dataset.triedSigned = '1'; try { const raw = String(avatarPreview || currentAvatarUrl || '').split('?')[0]; const marker = '/avatars/'; const idx = raw.indexOf(marker); const objPath = idx >= 0 ? decodeURIComponent(raw.slice(idx + marker.length)) : ''; if (objPath) { const { data } = await supabase.storage.from(STORAGE_BUCKETS.AVATARS).createSignedUrl(objPath, 3600); if (data?.signedUrl) { setSignedAvatarUrl(data.signedUrl); return; } } } catch {} } setAvatarBroken(true); }} />
             ) : (
               <div className="h-16 w-16 rounded-full bg-primary-100 text-primary-700 flex items-center justify-center font-bold text-lg">
                 {getInitials(profile?.full_name || user?.email || 'U')}
