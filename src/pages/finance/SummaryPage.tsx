@@ -1,6 +1,6 @@
-﻿import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { getFinancialSummary, getDonations, getWelfareAid } from '../../lib/supabase/queries';
+import { getFinancialSummary, getDonations, getWelfareAid, getStatements } from '../../lib/supabase/queries';
 import { Button } from '../../components/ui/Button';
 import { Select } from '../../components/ui/Select';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
@@ -69,10 +69,8 @@ function openPrintReport(title: string, headers: string[], rows: string[][], tot
           <button onclick="window.print()" style="padding:8px 14px;cursor:pointer;">Print / Save PDF</button>
         </div>
         <table>
-          <thead><tr>
-                <th>#</th>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead>
-          <tbody>${rows.map((r, __i) => `<tr>
-                    <td>{__i + 1}</td>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>
+          <thead><tr><th>#</th>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead>
+          <tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>
         </table>
         <div class="total">${totalLabel}</div>
       </body>
@@ -86,6 +84,7 @@ export function FinanceSummaryPage() {
   const [summary, setSummary] = useState<Awaited<ReturnType<typeof getFinancialSummary>> | null>(null);
   const [allApprovedDonations, setAllApprovedDonations] = useState<Donation[]>([]);
   const [allApprovedAid, setAllApprovedAid] = useState<WelfareAid[]>([]);
+  const [allApprovedStatements, setAllApprovedStatements] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState({
     month: 'all',
@@ -95,14 +94,16 @@ export function FinanceSummaryPage() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [fin, donResRaw, aidRes] = await Promise.all([
+      const [fin, donResRaw, aidRes, stmtRes] = await Promise.all([
         getFinancialSummary(),
         getDonations({ page: 1, page_size: 10000, status: 'approved', start_date: null, end_date: null, month: null, year: null }),
         getWelfareAid({ page: 1, page_size: 10000, status: 'approved', start_date: null, end_date: null, month: null, year: null }),
+        getStatements({ page: 1, page_size: 10000, status: 'approved', start_date: null, end_date: null, month: null, year: null }),
       ]);
       setSummary(fin);
       setAllApprovedDonations((((donResRaw as any)?.data || []) as any[]).filter((d: any) => d.status === 'approved'));
       setAllApprovedAid(aidRes.data.filter(a => a.status === 'approved'));
+      setAllApprovedStatements((((stmtRes as any)?.data || []) as any[]).filter((s: any) => s.status === 'approved'));
     } catch (err) {
       console.error('Failed to fetch summary:', err);
     } finally {
@@ -118,8 +119,9 @@ export function FinanceSummaryPage() {
     const years = new Set<number>();
     allApprovedDonations.forEach(d => { if (d.year) years.add(Number(d.year)); });
     allApprovedAid.forEach(a => { if (a.year) years.add(Number(a.year)); });
+    allApprovedStatements.forEach((s: any) => { if (s.year) years.add(Number(s.year)); });
     return Array.from(years).sort((a, b) => b - a);
-  }, [allApprovedDonations, allApprovedAid]);
+  }, [allApprovedDonations, allApprovedAid, allApprovedStatements]);
 
   const availableMonths = useMemo(() => {
     if (filters.year === 'all') return [];
@@ -137,8 +139,14 @@ export function FinanceSummaryPage() {
       const m = Number(a.month ?? (dt ? dt.getMonth() + 1 : NaN));
       if (y === yr && !Number.isNaN(m) && m >= 1 && m <= 12) months.add(m);
     });
+    allApprovedStatements.forEach((s: any) => {
+      const dt = s.statement_date || s.created_at ? new Date(s.statement_date || s.created_at) : null;
+      const y = Number(s.year ?? (dt ? dt.getFullYear() : NaN));
+      const m = Number(s.month ?? (dt ? dt.getMonth() + 1 : NaN));
+      if (y === yr && !Number.isNaN(m) && m >= 1 && m <= 12) months.add(m);
+    });
     return Array.from(months).sort((a, b) => a - b);
-  }, [allApprovedDonations, allApprovedAid, filters.year]);
+  }, [allApprovedDonations, allApprovedAid, allApprovedStatements, filters.year]);
 
   const filteredDonations = useMemo(() => {
     return allApprovedDonations.filter(d => {
@@ -156,42 +164,33 @@ export function FinanceSummaryPage() {
     });
   }, [allApprovedAid, filters.month, filters.year]);
 
+  const filteredStatements = useMemo(() => {
+    return allApprovedStatements.filter((s: any) => {
+      const matchYear = filters.year === 'all' || Number(s.year) === Number(filters.year);
+      const matchMonth = filters.month === 'all' || Number(s.month) === Number(filters.month);
+      return matchYear && matchMonth;
+    });
+  }, [allApprovedStatements, filters.month, filters.year]);
+
   const donationTotal = filteredDonations.reduce((sum, d) => sum + Number(d.amount), 0);
   const aidTotal = filteredAid.reduce((sum, a) => sum + Number(a.amount), 0);
   const isFilteredPeriod = filters.year !== 'all' || filters.month !== 'all';
   const displayDonationTotal = isFilteredPeriod ? donationTotal : (summary?.total_donations ?? donationTotal);
   const displayAidTotal = isFilteredPeriod ? aidTotal : (summary?.total_aid ?? aidTotal);
-  const periodLabel = filters.year === 'all' ? 'All Time' : filters.month === 'all' ? filters.year : `${MONTH_NAMES[Number(filters.month) - 1] || filters.month} ${filters.year}`;
 
-  const handleExport = (type: 'pdf' | 'excel', dataType: 'donations' | 'aid') => {
-    if (dataType === 'donations') {
-      const headers = ['ID', 'Date', 'Amount', 'Method', 'Reference Number'];
-      const rows = filteredDonations.map(d => [
-        d.donation_number,
-        formatDate(d.received_date),
-        formatCurrency(d.amount),
-        formatPaymentMethod(d.payment_method),
-        d.reference_number || 'N/A',
-      ]);
-      if (type === 'excel') {
-        downloadCsvFile('donations-summary.csv', headers, rows);
-      } else {
-        openPrintReport('Donations Summary', headers, rows, `Total Donations: ${formatCurrency(donationTotal)}`);
-      }
+  const handleExport = (type: 'pdf' | 'excel') => {
+    const headers = ['ID', 'Date', 'Amount', 'Method', 'Reference Number'];
+    const rows = filteredDonations.map(d => [
+      d.donation_number,
+      formatDate(d.received_date),
+      formatCurrency(d.amount),
+      formatPaymentMethod(d.payment_method),
+      d.reference_number || 'N/A',
+    ]);
+    if (type === 'excel') {
+      downloadCsvFile('donations-summary.csv', headers, rows);
     } else {
-      const headers = ['ID', 'Date', 'Description', 'Amount', 'Payment Method'];
-      const rows = filteredAid.map(a => [
-        a.aid_number,
-        formatDate(a.date),
-        a.description,
-        formatCurrency(a.amount),
-        formatPaymentMethod(a.payment_method),
-      ]);
-      if (type === 'excel') {
-        downloadCsvFile('welfare-aid-summary.csv', headers, rows);
-      } else {
-        openPrintReport('Welfare Aid Summary', headers, rows, `Total Aid Distributed: ${formatCurrency(aidTotal)}`);
-      }
+      openPrintReport('Donations Summary', headers, rows, `Total Donations: ${formatCurrency(donationTotal)}`);
     }
   };
 
@@ -200,6 +199,7 @@ export function FinanceSummaryPage() {
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-gray-900">Summary</h1>
       </div>
+
       <Card>
         <CardContent className="py-4">
           <div className="flex flex-wrap items-center gap-4">
@@ -246,10 +246,10 @@ export function FinanceSummaryPage() {
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle>Donations</CardTitle>
           <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={() => handleExport('pdf', 'donations')}>
+            <Button variant="outline" size="sm" onClick={() => handleExport('pdf')}>
               <FileText className="h-4 w-4 mr-1" /> PDF
             </Button>
-            <Button variant="outline" size="sm" onClick={() => handleExport('excel', 'donations')}>
+            <Button variant="outline" size="sm" onClick={() => handleExport('excel')}>
               <FileSpreadsheet className="h-4 w-4 mr-1" /> Excel
             </Button>
           </div>
@@ -262,7 +262,7 @@ export function FinanceSummaryPage() {
               <table className="table">
                 <thead>
                   <tr>
-                <th>#</th>
+                    <th>#</th>
                     <th>ID</th>
                     <th>Date</th>
                     <th>Amount</th>
@@ -271,9 +271,9 @@ export function FinanceSummaryPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredDonations.map((d, __i) => (
+                  {filteredDonations.map((d, i) => (
                     <tr key={d.id}>
-                    <td>{__i + 1}</td>
+                      <td>{i + 1}</td>
                       <td>{d.donation_number}</td>
                       <td>{formatDate(d.received_date)}</td>
                       <td>{formatCurrency(d.amount)}</td>
@@ -283,7 +283,7 @@ export function FinanceSummaryPage() {
                   ))}
                   {filteredDonations.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="text-center py-6 text-gray-500">No approved donations found.</td>
+                      <td colSpan={6} className="text-center py-6 text-gray-500">No approved donations found.</td>
                     </tr>
                   )}
                 </tbody>
@@ -294,16 +294,8 @@ export function FinanceSummaryPage() {
       </Card>
 
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
+        <CardHeader>
           <CardTitle>Welfare Aid</CardTitle>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={() => handleExport('pdf', 'aid')}>
-              <FileText className="h-4 w-4 mr-1" /> PDF
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => handleExport('excel', 'aid')}>
-              <FileSpreadsheet className="h-4 w-4 mr-1" /> Excel
-            </Button>
-          </div>
         </CardHeader>
         <CardContent>
           {loading ? (
@@ -313,7 +305,7 @@ export function FinanceSummaryPage() {
               <table className="table">
                 <thead>
                   <tr>
-                <th>#</th>
+                    <th>#</th>
                     <th>ID</th>
                     <th>Date</th>
                     <th>Description</th>
@@ -323,9 +315,9 @@ export function FinanceSummaryPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredAid.map((a, __i) => (
+                  {filteredAid.map((a, i) => (
                     <tr key={a.id}>
-                    <td>{__i + 1}</td>
+                      <td>{i + 1}</td>
                       <td>{a.aid_number}</td>
                       <td>{formatDate(a.date)}</td>
                       <td>{a.description}</td>
@@ -343,7 +335,56 @@ export function FinanceSummaryPage() {
                   ))}
                   {filteredAid.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="text-center py-6 text-gray-500">No approved welfare aid found.</td>
+                      <td colSpan={7} className="text-center py-6 text-gray-500">No approved welfare aid found.</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Statements</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {loading ? (
+            <div className="py-8 text-center text-gray-500">Loading approved statements...</div>
+          ) : (
+            <div className="table-container w-full max-w-full overflow-x-auto">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Statement #</th>
+                    <th>Title / Type</th>
+                    <th>Period</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredStatements.map((s: any, i: number) => (
+                    <tr key={s.id}>
+                      <td>{i + 1}</td>
+                      <td>{s.statement_number || s.id}</td>
+                      <td>{s.title || s.statement_type || 'Official Statement'}</td>
+                      <td>
+                        {s.month ? (MONTH_NAMES[Number(s.month) - 1] || s.month) : ''}{s.month && s.year ? ' ' : ''}{s.year || 'N/A'}
+                      </td>
+                      <td>{formatDate(s.statement_date || s.created_at)}</td>
+                      <td>
+                        <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 border border-emerald-200 capitalize">
+                          {s.status || 'approved'}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                  {filteredStatements.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="text-center py-6 text-gray-500">No approved statements found.</td>
                     </tr>
                   )}
                 </tbody>
@@ -355,6 +396,3 @@ export function FinanceSummaryPage() {
     </div>
   );
 }
-
-
-
