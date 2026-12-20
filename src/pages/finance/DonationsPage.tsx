@@ -2,6 +2,8 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import { recordOriginPath } from '../../lib/navigation/smartBack';
 import { useAuth } from '../../contexts/AuthContext';
+import { useUndo } from '../../contexts/UndoContext';
+import { supabase } from '../../lib/supabase/client';
 import { getDonations, createDonation, getWelfareAid } from '../../lib/supabase/queries';
 import { DataTable, Column } from '../../components/ui/DataTable';
 import { Button } from '../../components/ui/Button';
@@ -24,6 +26,7 @@ function escapeCsv(val: unknown): string {
 
 export function FinanceDonationsPage() {
   const { user } = useAuth();
+  const { showUndo } = useUndo();
   const location = useLocation();
   const initialStatus = (location.state as { status?: string } | null)?.status === 'pending' ? 'pending' : 'approved';
 
@@ -98,7 +101,7 @@ export function FinanceDonationsPage() {
       const month = parsedDate.getMonth() + 1;
       const year = parsedDate.getFullYear();
 
-      await createDonation({
+      const created = await createDonation({
         received_date: formData.received_date,
         month,
         year,
@@ -125,6 +128,19 @@ export function FinanceDonationsPage() {
         type: 'success',
         message: 'Donation submitted for President approval (Status: Pending).',
       });
+      if (created?.id) {
+        showUndo({
+          title: 'Donation Submitted',
+          message: 'Submitted for President approval. Click Undo within 5s to revert.',
+          variant: 'success',
+          durationMs: 5000,
+          onUndo: async () => {
+            await supabase.from('donations').delete().eq('id', created.id);
+            setFeedback({ type: 'success', message: 'Donation submission reverted.' });
+            await fetchData();
+          },
+        });
+      }
     } catch (err: unknown) {
       console.error('Failed to create donation:', err);
       const message = err instanceof Error ? err.message : 'Failed to save donation. Please try again.';
