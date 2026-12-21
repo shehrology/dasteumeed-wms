@@ -67,7 +67,7 @@ export function AdminSettingsPage() {
   );
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6">
+    <div className="w-full space-y-6">
       {/* Page Header */}
       <div>
         <h1 className="text-2xl font-bold text-gray-900">Settings</h1>
@@ -98,7 +98,7 @@ export function AdminSettingsPage() {
 
       {/* Responsive Tab Bar (PC & Mobile friendly) */}
       <div className="overflow-x-auto pb-1">
-        <div className="inline-flex min-w-full sm:min-w-0 gap-1 rounded-xl border border-gray-200 bg-gray-50 p-1">
+        <div className="inline-flex w-full sm:w-auto gap-1 rounded-xl border border-gray-200 bg-gray-50 p-1">
           {TABS.map(({ id, label, icon: Icon }) => {
             const isActive = activeSection === id;
             return (
