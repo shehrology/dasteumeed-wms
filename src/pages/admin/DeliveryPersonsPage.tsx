@@ -46,6 +46,7 @@ export function AdminMembersPage({ readOnly = false }: { readOnly?: boolean }) {
     }, [persons]);
 
   const handleSave = async (e: React.FormEvent) => {
+    if (readOnly) return;
     e.preventDefault();
     setSubmitting(true);
     try {
@@ -140,6 +141,7 @@ export function AdminMembersPage({ readOnly = false }: { readOnly?: boolean }) {
   };
 
   const handleDelete = async (dp: MemberRecord) => {
+    if (readOnly) return;
     const confirmed = window.confirm(`Are you sure you want to delete member "${dp.name}" (${dp.member_code})?`);
     if (!confirmed) return;
     try {
