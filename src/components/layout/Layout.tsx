@@ -439,9 +439,37 @@ const formatNotifSender = (n: any) => {
                   aria-expanded={userMenuOpen}
                   aria-haspopup="true"
                 >
-                  <div className="h-8 w-8 rounded-full bg-primary-100 flex items-center justify-center text-primary-700 font-medium">
-                    {getInitials(profile?.full_name || '')}
-                  </div>
+                  {(profile as any)?.avatar_url && !avatarBroken ? (
+                    <img
+                      src={signedAvatarUrl || ((profile as any).avatar_url)}
+                      alt={profile?.full_name || 'User'}
+                      className="h-8 w-8 rounded-full bg-primary-100 object-cover shrink-0"
+                      onError={async (e) => {
+                        const el = e.currentTarget;
+                        if (!el.dataset.triedSigned) {
+                          el.dataset.triedSigned = '1';
+                          try {
+                            const raw = String((profile as any).avatar_url || '').split('?')[0];
+                            const marker = '/avatars/';
+                            const idx = raw.indexOf(marker);
+                            const objPath = idx >= 0 ? decodeURIComponent(raw.slice(idx + marker.length)) : '';
+                            if (objPath) {
+                              const { data } = await supabase.storage.from(STORAGE_BUCKETS.AVATARS).createSignedUrl(objPath, 3600);
+                              if (data?.signedUrl) {
+                                setSignedAvatarUrl(data.signedUrl);
+                                return;
+                              }
+                            }
+                          } catch {}
+                        }
+                        setAvatarBroken(true);
+                      }}
+                    />
+                  ) : (
+                    <div className="h-8 w-8 rounded-full bg-primary-100 flex items-center justify-center text-primary-700 font-medium shrink-0">
+                      {getInitials(profile?.full_name || '')}
+                    </div>
+                  )}
                   <span className="hidden sm:block text-sm font-medium text-gray-700">{profile?.full_name}</span>
                   <ChevronDown className="h-4 w-4 text-gray-500" />
                 </button>
