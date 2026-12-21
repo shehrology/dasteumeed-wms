@@ -13,7 +13,7 @@ export function AdminSettingsPage() {
   const [loading, setLoading] = useState(true);
   const [showMessage, setShowMessage] = useState<'success' | 'error' | null>(null);
   const [messageText, setMessageText] = useState<string>('');
-  const [activeSection, setActiveSection] = useState<'payment' | 'org' | 'app' | 'security'>('payment');
+  const [activeSection, setActiveSection] = useState<'payment' | 'app' | 'security'>('payment');
 
   useEffect(() => {
     const fetch = async () => {
@@ -78,14 +78,6 @@ export function AdminSettingsPage() {
           Payment Methods
         </button>
         <button
-          onClick={() => setActiveSection('org')}
-          className={cn('px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors',
-            activeSection === 'org' ? 'border-primary-600 text-primary-600' : 'border-transparent text-gray-500 hover:text-gray-700'
-          )}
-        >
-          Organization Info
-        </button>
-        <button
           onClick={() => setActiveSection('app')}
           className={cn('px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors',
             activeSection === 'app' ? 'border-primary-600 text-primary-600' : 'border-transparent text-gray-500 hover:text-gray-700'
@@ -136,27 +128,7 @@ export function AdminSettingsPage() {
         </Card>
       )}
 
-      {activeSection === 'org' && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Organization Information</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {siteTexts.map((setting) => (
-                <div key={setting.key} className="space-y-1">
-                  <label className="label">{setting.key.replace(/_/g, ' ')}</label>
-                  <Input
-                    value={setting.value.label || ''}
-                    onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => handleUpdate(setting.key, e.target.value)}
-                    placeholder="Enter value"
-                  />
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
+      
 
       {activeSection === 'app' && (
         <Card>

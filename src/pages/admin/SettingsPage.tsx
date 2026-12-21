@@ -13,7 +13,7 @@ export function AdminSettingsPage() {
   const [loading, setLoading] = useState(true);
   const [showMessage, setShowMessage] = useState<'success' | 'error' | null>(null);
   const [messageText, setMessageText] = useState<string>('');
-  const [activeSection, setActiveSection] = useState<'payment' | 'org' | 'app' | 'security'>('payment');
+  const [activeSection, setActiveSection] = useState<'payment' | 'app' | 'security'>('payment');
 
   useEffect(() => {
     const fetch = async () => {
@@ -78,14 +78,6 @@ export function AdminSettingsPage() {
           Payment Methods
         </button>
         <button
-          onClick={() => setActiveSection('org')}
-          className={cn('px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors',
-            activeSection === 'org' ? 'border-primary-600 text-primary-600' : 'border-transparent text-gray-500 hover:text-gray-700'
-          )}
-        >
-          Organization Info
-        </button>
-        <button
           onClick={() => setActiveSection('app')}
           className={cn('px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors',
             activeSection === 'app' ? 'border-primary-600 text-primary-600' : 'border-transparent text-gray-500 hover:text-gray-700'
@@ -136,142 +128,7 @@ export function AdminSettingsPage() {
         </Card>
       )}
 
-      {activeSection === 'org' && (
-        <div className="space-y-5">
-          <div className="rounded-2xl border border-emerald-900/15 bg-gradient-to-r from-emerald-950 via-emerald-900 to-slate-900 px-6 py-5 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <div className="h-14 w-14 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center text-lg font-bold tracking-wide text-emerald-200 shrink-0">
-                DUW
-              </div>
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-lg font-semibold">Dast E Umeed Welfare</h2>
-                  <span className="rounded-full bg-emerald-400/15 border border-emerald-300/25 px-2.5 py-0.5 text-[11px] font-medium text-emerald-200">
-                    Swabi · Welfare &amp; Ration
-                  </span>
-                </div>
-                <p className="text-xs text-emerald-100/80 mt-0.5">
-                  Manage public identity, contact channels, and social links ({siteTexts.filter(s => (s.value?.label || '').trim()).length}/{siteTexts.length} filled).
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                const text = siteTexts.map(s => `${s.key.replace(/_/g, ' ')}: ${(s.value?.label || '').trim() || 'Not set'}`).join('\n');
-                void navigator.clipboard?.writeText(text);
-                setShowMessage('success');
-                setMessageText('Organization profile copied.');
-              }}
-              className="self-start sm:self-center rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 px-3.5 py-2 text-xs font-medium transition"
-            >
-              Copy Summary
-            </button>
-          </div>
-
-          <div className="grid gap-5 lg:grid-cols-12 items-start">
-            <div className="lg:col-span-8 space-y-5">
-              <Card className="border-gray-200/80 shadow-sm">
-                <CardHeader className="border-b border-gray-100 pb-4">
-                  <CardTitle className="text-base">Identity &amp; Contact</CardTitle>
-                </CardHeader>
-                <CardContent className="pt-5 space-y-4">
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    {siteTexts.filter(s => !s.key.startsWith('social_') && s.key !== 'org_tagline' && s.key !== 'contact_address').map((setting) => (
-                      <div key={setting.key} className="space-y-1.5">
-                        <label className="block text-xs font-medium text-gray-700 capitalize">
-                          {setting.key.replace(/_/g, ' ')}
-                        </label>
-                        <Input
-                          value={setting.value?.label || ''}
-                          onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => handleUpdate(setting.key, e.target.value)}
-                          placeholder={setting.key === 'contact_email' ? 'info@dasteumeedwelfare.org' : setting.key === 'contact_phone' ? '+92 300 0000000' : 'Dast E Umeed Welfare'}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                  {siteTexts.filter(s => s.key === 'org_tagline' || s.key === 'contact_address').map((setting) => (
-                    <div key={setting.key} className="space-y-1.5">
-                      <label className="block text-xs font-medium text-gray-700 capitalize">
-                        {setting.key.replace(/_/g, ' ')}
-                      </label>
-                      <textarea
-                        rows={2}
-                        value={setting.value?.label || ''}
-                        onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => handleUpdate(setting.key, e.target.value)}
-                        placeholder={setting.key === 'contact_address' ? 'Main Bazar, Swabi, Khyber Pakhtunkhwa' : 'Serving deserving families with dignity and transparency'}
-                        className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/15"
-                      />
-                    </div>
-                  ))}
-                </CardContent>
-              </Card>
-
-              <Card className="border-gray-200/80 shadow-sm">
-                <CardHeader className="border-b border-gray-100 pb-4">
-                  <CardTitle className="text-base">Social Channels</CardTitle>
-                </CardHeader>
-                <CardContent className="pt-5">
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    {siteTexts.filter(s => s.key.startsWith('social_')).map((setting) => (
-                      <div key={setting.key} className="space-y-1.5">
-                        <label className="block text-xs font-medium text-gray-700 capitalize">
-                          {setting.key.replace(/^social_/, '').replace(/_/g, ' ')}
-                        </label>
-                        <Input
-                          value={setting.value?.label || ''}
-                          onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => handleUpdate(setting.key, e.target.value)}
-                          placeholder="https://"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-
-            <div className="lg:col-span-4 space-y-5">
-              <Card className="border-gray-200/80 shadow-sm">
-                <CardHeader className="border-b border-gray-100 pb-4">
-                  <CardTitle className="text-base">Profile Preview</CardTitle>
-                </CardHeader>
-                <CardContent className="pt-5 space-y-4">
-                  {(() => {
-                    const filled = siteTexts.filter(s => (s.value?.label || '').trim()).length;
-                    const pct = siteTexts.length ? Math.round((filled / siteTexts.length) * 100) : 0;
-                    return (
-                      <div>
-                        <div className="flex items-center justify-between text-xs mb-1.5">
-                          <span className="text-gray-500">Profile completeness</span>
-                          <span className="font-semibold text-emerald-700">{pct}%</span>
-                        </div>
-                        <div className="h-2 w-full rounded-full bg-gray-100 overflow-hidden">
-                          <div className="h-full rounded-full bg-emerald-600 transition-all" style={{ width: `${pct}%` }} />
-                        </div>
-                      </div>
-                    );
-                  })()}
-                  <dl className="space-y-2.5 text-xs">
-                    {siteTexts.filter(s => (s.value?.label || '').trim()).slice(0, 6).map((setting) => (
-                      <div key={setting.key} className="flex items-start justify-between gap-3 border-b border-gray-100 pb-2 last:border-0 last:pb-0">
-                        <dt className="text-gray-500 capitalize shrink-0">{setting.key.replace(/^social_/, '').replace(/_/g, ' ')}</dt>
-                        <dd className="font-medium text-gray-900 text-right break-all">{setting.value?.label}</dd>
-                      </div>
-                    ))}
-                    {siteTexts.every(s => !(s.value?.label || '').trim()) && (
-                      <p className="text-gray-400">Fill fields on the left to preview live profile details.</p>
-                    )}
-                  </dl>
-                  <div className="rounded-xl bg-gray-50 px-3.5 py-2.5 text-[11px] text-gray-500 flex items-center justify-between">
-                    <span>Total config keys</span>
-                    <span className="font-semibold text-gray-800">{config.length}</span>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-        </div>
-      )}
+      
 
       {activeSection === 'app' && (
         <Card>
