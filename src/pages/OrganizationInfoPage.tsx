@@ -356,7 +356,7 @@ export function OrganizationInfoPage() {
         <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-4">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/15 backdrop-blur-sm border border-white/25">
-              <img src="/logo.png" alt="Dast-e-Umeed Welfare Logo" className="h-9 w-9 rounded-lg bg-white object-contain p-0.5 shadow-sm" />
+              <img src="/logo.png" alt="Dast-e-Umeed Welfare Logo" className="h-14 w-14 rounded-full object-contain shrink-0" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
