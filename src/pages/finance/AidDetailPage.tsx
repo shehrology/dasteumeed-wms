@@ -395,7 +395,8 @@ setMatchedBeneficiary(byId || foundBen);
           )}
         </CardHeader>
         <CardContent className="space-y-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 bg-gray-50 p-4 rounded-lg border border-gray-200">
+          <div className="bg-gray-50 rounded-lg border border-gray-200 divide-y divide-gray-200">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 p-5">
             <div>
               <p className="text-sm text-gray-500">Welfare Aid ID</p>
               <p className="font-semibold text-gray-900">{aid.aid_number}</p>
@@ -424,10 +425,9 @@ setMatchedBeneficiary(byId || foundBen);
               <p className="text-sm text-gray-500">Reference Number</p>
               <p className="font-semibold text-gray-900">{aid.reference_number || '-'}</p>
             </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 h-full flex flex-col space-y-2">
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-gray-200">
+            <div className="p-5 h-full flex flex-col space-y-2">
               <p className="text-sm font-semibold text-gray-800">Beneficiary Details</p>
               {(() => {
                 const benAny = (matchedBeneficiary || (aid as any)?.beneficiary || null) as any;
@@ -450,7 +450,7 @@ setMatchedBeneficiary(byId || foundBen);
                 );
               })()}
             </div>
-            <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 h-full flex flex-col space-y-2">
+            <div className="p-5 h-full flex flex-col space-y-2">
               <p className="text-sm font-semibold text-gray-800">Delivery Person Details</p>
               {linkedMembers.length > 0 ? (
                 <ul className="text-sm text-gray-700 space-y-2">
@@ -474,6 +474,7 @@ setMatchedBeneficiary(byId || foundBen);
                 <p className="text-sm text-gray-600">No delivery personnel assigned.</p>
               )}
             </div>
+          </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

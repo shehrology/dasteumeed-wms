@@ -627,7 +627,8 @@ export function PresidentDashboard() {
                 if (type !== 'statement' && type !== 'donation') {
                   return (
                     <div className="space-y-4 text-sm">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="rounded-xl border border-gray-200 bg-white divide-y divide-gray-200 overflow-hidden">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4">
                         {rows.map((item) => (
                           <div key={item.label} className="rounded-lg bg-gray-50 p-3 border border-gray-100">
                             <div className="text-[11px] font-semibold uppercase text-gray-500">{item.label}</div>
@@ -636,12 +637,12 @@ export function PresidentDashboard() {
                         ))}
                       </div>
 
-                      <div className="rounded-xl border border-gray-200 bg-white p-3.5 space-y-2">
+                      <div className="p-4 space-y-2">
                         <div className="text-xs font-semibold uppercase tracking-wide text-gray-600">Beneficiary Details</div>
                         {bens.length > 0 ? (
                           <div className="space-y-2">
                             {bens.map((b: any, i: number) => (
-                              <div key={b.id || i} className="rounded-lg bg-gray-50 p-2.5 border border-gray-100 space-y-0.5">
+                              <div key={b.id || i} className="space-y-0.5">
                                 <div><span className="text-gray-500">Beneficiary ID:</span> <span className="font-medium text-gray-900">{b.beneficiary_code || b.beneficiary_id || '—'}</span></div>
                                 <div><span className="text-gray-500">Name:</span> <span className="font-medium text-gray-900">{b.full_name || b.name || '—'}</span></div>
                                 <div><span className="text-gray-500">Address:</span> <span className="font-medium text-gray-900">{resolveBeneficiaryAddress(b, entityDetails)}</span></div>
@@ -654,12 +655,12 @@ export function PresidentDashboard() {
                         )}
                       </div>
 
-                      <div className="rounded-xl border border-gray-200 bg-white p-3.5 space-y-2">
+                      <div className="p-4 space-y-2">
                         <div className="text-xs font-semibold uppercase tracking-wide text-gray-600">Delivery Person Details</div>
                         {dps.length > 0 ? (
                           <ul className="space-y-1.5">
                             {dps.map((d: any, i: number) => (
-                              <li key={d.id || i} className="rounded-lg bg-gray-50 p-2.5 border border-gray-100 space-y-0.5">
+                              <li key={d.id || i} className="space-y-0.5">
                                 <div className="font-medium text-gray-900">
                                   {d.full_name || d.name || '—'} {d.member_code ? `(${d.member_code})` : ''}
                                 </div>
@@ -671,6 +672,7 @@ export function PresidentDashboard() {
                         ) : (
                           <div className="text-xs text-gray-500">No delivery person linked.</div>
                         )}
+                      </div>
                       </div>
 
                       <div className="rounded-xl border border-gray-200 bg-white p-3.5 space-y-2">
