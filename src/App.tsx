@@ -162,6 +162,7 @@ function FinanceRoutes() {
       <RoleLayout allowedRoles={['finance']} title="Finance Dashboard">
         <Routes>
           <Route path="dashboard" element={<FinanceDashboard />} />
+      <Route path="organization-info" element={<OrganizationInfoPage />} />
           <Route path="donations" element={<FinanceDonationsPage />} />
           <Route path="donations/new" element={<FinanceDonationFormPage />} />
           <Route path="donations/:id/edit" element={<FinanceDonationFormPage />} />
