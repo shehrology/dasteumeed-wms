@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import {
   Building2,
   DollarSign,
@@ -33,6 +33,15 @@ type PublicTab =
   | 'statements'
   | 'summary'
   | 'financial-reporting';
+
+const TAB_PATHS: Record<PublicTab, string> = {
+  'organization-info': '/organization-info',
+  'donations': '/donations',
+  'welfare-aid': '/welfare-aid',
+  'statements': '/statements',
+  'summary': '/summary',
+  'financial-reporting': '/financial-reporting',
+};
 
 const TABS: { id: PublicTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'organization-info', label: 'Organization Info', icon: Building2 },
@@ -69,7 +78,17 @@ function isPublicStatement(st: any): boolean {
 
 export function HomePage() {
   const now = new Date();
-  const [activeTab, setActiveTab] = useState<PublicTab>('summary');
+  const location = useLocation();
+  const pathToTab: Record<string, PublicTab> = {
+    '/': 'summary',
+    '/summary': 'summary',
+    '/organization-info': 'organization-info',
+    '/donations': 'donations',
+    '/welfare-aid': 'welfare-aid',
+    '/statements': 'statements',
+    '/financial-reporting': 'financial-reporting',
+  };
+  const activeTab: PublicTab = pathToTab[location.pathname] || 'summary';
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -296,10 +315,9 @@ export function HomePage() {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
               return (
-                <button
+                <Link
                   key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
+                  to={TAB_PATHS[tab.id]}
                   className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs sm:text-sm font-medium transition-all ${
                     isActive
                       ? 'bg-emerald-700 text-white shadow-sm'
@@ -308,7 +326,7 @@ export function HomePage() {
                 >
                   <Icon className="h-4 w-4 shrink-0" />
                   {tab.label}
-                </button>
+                </Link>
               );
             })}
           </nav>

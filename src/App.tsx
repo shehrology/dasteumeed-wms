@@ -5,7 +5,6 @@ import { UndoProvider } from './contexts/UndoContext';
 import { UndoToast } from './components/ui/UndoToast';
 import { LoginPage } from './pages/login/LoginPage';
 import { HomePage } from './pages/public/HomePage';
-import { DonationsPublicPage } from './pages/public/DonationsPublicPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { NotificationHistory } from './pages/NotificationHistory';
 import { OrganizationInfoPage } from './pages/OrganizationInfoPage';
@@ -229,7 +228,12 @@ function AppRoutes() {
     <UndoProvider>
     <Routes>
       <Route path="/" element={<HomePage />} />
-      <Route path="/donations" element={<DonationsPublicPage />} />
+      <Route path="/summary" element={<HomePage />} />
+      <Route path="/organization-info" element={<HomePage />} />
+      <Route path="/donations" element={<HomePage />} />
+      <Route path="/welfare-aid" element={<HomePage />} />
+      <Route path="/statements" element={<HomePage />} />
+      <Route path="/financial-reporting" element={<HomePage />} />
       <Route
         path="/login"
         element={user && rolePath ? <Navigate to={rolePath} replace /> : <LoginPage />}
