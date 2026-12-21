@@ -201,7 +201,7 @@ export function PresidentStatementsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Statements</h1>
           <p className="text-gray-600">Official Statements</p>
@@ -219,6 +219,7 @@ export function PresidentStatementsPage() {
             ]}
             value={typeFilter}
             onChange={e => { setTypeFilter(e.target.value); setPage(1); }}
+            className="w-36 h-9 py-1 text-sm"
           />
         </div>
         <div className="relative flex-1 max-w-md">

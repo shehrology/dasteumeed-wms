@@ -350,6 +350,7 @@ export function AdminStatementsPage() {
           ]}
           value={typeFilter}
           onChange={e => { setTypeFilter(e.target.value); setPage(1); }}
+            className="w-36 h-9 py-1 text-sm"
         />
       </div>
 
