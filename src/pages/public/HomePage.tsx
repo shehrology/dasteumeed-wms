@@ -15,16 +15,27 @@ import {
   ShieldCheck,
   Calendar,
   Download,
+  Copy,
+  Check,
+  Globe,
+  Landmark,
+  Share2,
+  Eye,
+  X,
+  FileSpreadsheet,
+  User,
 } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { formatCurrency, formatDate } from '../../lib/utils/helpers';
 import { AppFooter } from '../../components/layout/AppFooter';
-import { supabasePublic } from '../../lib/supabase/client';
+import { STORAGE_BUCKETS, supabasePublic } from '../../lib/supabase/client';
 import {
   buildFinancialReportDataset,
   type ReportFilterMode,
 } from '../../lib/utils/financialReportEngine';
+import { generateFinancialAuditPdf } from '../../lib/utils/financialAuditPdf';
+import { exportFinancialAuditExcel } from '../../lib/utils/financialAuditExcel';
 
 type PublicTab =
   | 'organization-info'
@@ -57,23 +68,129 @@ const MONTHS = [
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
+type SectionTheme = 'emerald' | 'blue' | 'purple' | 'amber' | 'rose';
+type SectionIcon = 'building' | 'contact' | 'social' | 'bank' | 'document' | 'globe';
+
+interface OrgField {
+  id: string;
+  label: string;
+  value: string;
+}
+
+interface OrgSection {
+  id: string;
+  title: string;
+  description?: string;
+  theme?: SectionTheme;
+  icon?: SectionIcon;
+  fields: OrgField[];
+}
+
+const DEFAULT_ORG_SECTIONS: OrgSection[] = [
+  {
+    id: 'general-info',
+    title: 'General Organization Details',
+    description: 'Core identity, mission, and Social Welfare registration info.',
+    theme: 'emerald',
+    icon: 'building',
+    fields: [
+      { id: 'org-name', label: 'Organization Name', value: 'Dast-e-Umeed Welfare' },
+      { id: 'org-area', label: 'Operational Area', value: 'Swabi, Khyber Pakhtunkhwa, Pakistan' },
+      { id: 'org-reg', label: 'Registration Status', value: 'In Progress — Social Welfare Department' },
+      { id: 'org-mission', label: 'Mission', value: 'Providing ration and food assistance to deserving families with full financial transparency.' },
+    ],
+  },
+  {
+    id: 'contact-info',
+    title: 'Contact & Office Details',
+    description: 'Official channels for donors, volunteers, and beneficiaries.',
+    theme: 'blue',
+    icon: 'contact',
+    fields: [
+      { id: 'org-email', label: 'Official Email', value: 'dasteumeedofficial@gmail.com' },
+      { id: 'org-phone', label: 'Phone / WhatsApp', value: '03401820187' },
+      { id: 'org-address', label: 'Office Address', value: 'Village Hund, Swabi, KPK, Pakistan' },
+      { id: 'org-hours', label: 'Office Hours', value: 'Mon – Sat, 9:00 AM – 5:00 PM' },
+    ],
+  },
+];
+
+const THEME_MAP: Record<SectionTheme, { border: string; iconBg: string; topBar: string; headerBg: string }> = {
+  emerald: { border: 'border-emerald-200/80', iconBg: 'bg-emerald-100 text-emerald-700', topBar: 'bg-emerald-500', headerBg: 'bg-emerald-50/40' },
+  blue: { border: 'border-blue-200/80', iconBg: 'bg-blue-100 text-blue-700', topBar: 'bg-blue-500', headerBg: 'bg-blue-50/40' },
+  purple: { border: 'border-purple-200/80', iconBg: 'bg-purple-100 text-purple-700', topBar: 'bg-purple-500', headerBg: 'bg-purple-50/40' },
+  amber: { border: 'border-amber-200/80', iconBg: 'bg-amber-100 text-amber-700', topBar: 'bg-amber-500', headerBg: 'bg-amber-50/40' },
+  rose: { border: 'border-rose-200/80', iconBg: 'bg-rose-100 text-rose-700', topBar: 'bg-rose-500', headerBg: 'bg-rose-50/40' },
+};
+
+function renderOrgIcon(icon?: SectionIcon) {
+  switch (icon) {
+    case 'contact': return <Phone className="h-4 w-4" />;
+    case 'social': return <Share2 className="h-4 w-4" />;
+    case 'bank': return <Landmark className="h-4 w-4" />;
+    case 'globe': return <Globe className="h-4 w-4" />;
+    case 'document': return <FileText className="h-4 w-4" />;
+    default: return <Building2 className="h-4 w-4" />;
+  }
+}
+
+function isUrl(val: string): boolean {
+  const v = val.trim();
+  return /^https?:\/\/\S+/i.test(v) || /^www\.\S+/i.test(v);
+}
+
+function normalizeUrl(val: string): string {
+  const v = val.trim();
+  return /^https?:\/\//i.test(v) ? v : `https://${v}`;
+}
+
 function isPublicStatement(st: any): boolean {
   const status = String(st?.status || '').toLowerCase();
   if (status !== 'approved') return false;
-
   const stType = String(st?.statement_type || st?.type || st?.visibility || st?.category || '').toLowerCase();
   if (stType === 'official' || stType === 'private' || stType === 'internal') return false;
   if (st?.is_public === false) return false;
-  if (st?.is_public === true) return true;
-  if (stType === 'public') return true;
-
+  if (st?.is_public === true || stType === 'public') return true;
   const url = String(st?.pdf_url || st?.file_url || st?.statement_url || st?.url || '').toLowerCase();
   if (url.includes('official-statements')) return false;
   if (url.includes('public-statements')) return true;
-
   const title = String(st?.title || '').toLowerCase();
   if (title.includes('official') || title.includes('private')) return false;
   return true;
+}
+
+async function resolveStorageUrl(bucket: string, rawPath?: string | null): Promise<string | null> {
+  if (!rawPath) return null;
+  const trimmed = String(rawPath).trim();
+  if (!trimmed) return null;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  try {
+    const { data, error } = await supabasePublic.storage.from(bucket).createSignedUrl(trimmed, 3600);
+    if (!error && data?.signedUrl) return data.signedUrl;
+  } catch {
+    /* fallback below */
+  }
+  const { data: pub } = supabasePublic.storage.from(bucket).getPublicUrl(trimmed);
+  return pub?.publicUrl || null;
+}
+
+async function forcePdfDownload(url: string, filename: string) {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('Fetch failed');
+    const blob = await res.blob();
+    const objectUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = objectUrl;
+    const safe = String(filename || 'statement').replace(/[\\/:*?"<>|]+/g, '_');
+    a.download = safe.toLowerCase().endsWith('.pdf') ? safe : `${safe}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 2000);
+  } catch {
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
 }
 
 export function HomePage() {
@@ -89,6 +206,7 @@ export function HomePage() {
     '/financial-reporting': 'financial-reporting',
   };
   const activeTab: PublicTab = pathToTab[location.pathname] || 'summary';
+
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -96,6 +214,8 @@ export function HomePage() {
   const [donations, setDonations] = useState<any[]>([]);
   const [aid, setAid] = useState<any[]>([]);
   const [statements, setStatements] = useState<any[]>([]);
+  const [orgSections, setOrgSections] = useState<OrgSection[]>(DEFAULT_ORG_SECTIONS);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [openingBalance, setOpeningBalance] = useState<{ balance: number; as_of_date: string | null }>({
     balance: 0,
     as_of_date: null,
@@ -104,12 +224,20 @@ export function HomePage() {
   const [selectedYear, setSelectedYear] = useState<string>('all');
   const [selectedMonth, setSelectedMonth] = useState<string>('all');
 
+  // Welfare Aid Proof Modal
+  const [selectedAid, setSelectedAid] = useState<any | null>(null);
+  const [proofUrls, setProofUrls] = useState<{ label: string; url: string }[]>([]);
+  const [proofLoading, setProofLoading] = useState(false);
+
+  // Statements PDF action state
+  const [openingPdfId, setOpeningPdfId] = useState<string | null>(null);
+
   const loadAll = async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
     else setLoading(true);
     setError(null);
     try {
-      const [donRes, aidRes, obRes, stmtRes] = await Promise.all([
+      const [donRes, aidRes, obRes, stmtRes, orgRes] = await Promise.all([
         supabasePublic
           .from('donations')
           .select('*')
@@ -135,12 +263,13 @@ export function HomePage() {
           .is('deleted_at', null)
           .order('period_end', { ascending: false })
           .order('created_at', { ascending: false }),
+        supabasePublic
+          .from('config_settings')
+          .select('value')
+          .eq('category', 'organization_info')
+          .eq('key', 'sections_json')
+          .maybeSingle(),
       ]);
-
-      if (donRes.error) console.warn('Public donations error:', donRes.error.message);
-      if (aidRes.error) console.warn('Public aid error:', aidRes.error.message);
-      if (obRes.error) console.warn('Public opening_balance error:', obRes.error.message);
-      if (stmtRes.error) console.warn('Public statements error:', stmtRes.error.message);
 
       setDonations(donRes.data || []);
       setAid(aidRes.data || []);
@@ -150,6 +279,17 @@ export function HomePage() {
           : { balance: 0, as_of_date: null }
       );
       setStatements((stmtRes.data || []).filter(isPublicStatement));
+
+      if (!orgRes.error && orgRes.data?.value) {
+        try {
+          const parsed = typeof orgRes.data.value === 'string' ? JSON.parse(orgRes.data.value) : orgRes.data.value;
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setOrgSections(parsed as OrgSection[]);
+          }
+        } catch {
+          /* keep defaults */
+        }
+      }
     } catch (err) {
       console.error('Public sync failed:', err);
       setError('Unable to load latest approved records right now. Please refresh.');
@@ -162,6 +302,70 @@ export function HomePage() {
   useEffect(() => {
     void loadAll(false);
   }, []);
+
+  const handleOpenProof = async (row: any) => {
+    setSelectedAid(row);
+    setProofUrls([]);
+    setProofLoading(true);
+    try {
+      const results: { label: string; url: string }[] = [];
+      const receiptPath = row.receipt_url || row.receipt_image_url || row.receipt_path;
+      if (receiptPath) {
+        const u = await resolveStorageUrl(STORAGE_BUCKETS.AID_RECEIPTS, receiptPath);
+        if (u) results.push({ label: 'Receipt Proof', url: u });
+      }
+      const photoCandidates = [
+        ...(Array.isArray(row.photo_urls) ? row.photo_urls : []),
+        ...(Array.isArray(row.images) ? row.images : []),
+        row.photo_url,
+        row.image_url,
+        row.proof_url,
+      ].filter(Boolean);
+
+      for (let i = 0; i < photoCandidates.length; i++) {
+        const u = await resolveStorageUrl(STORAGE_BUCKETS.AID_PHOTOS, photoCandidates[i]);
+        if (u) results.push({ label: `Distribution Photo ${i + 1}`, url: u });
+      }
+      setProofUrls(results);
+    } finally {
+      setProofLoading(false);
+    }
+  };
+
+  const handleStatementPdf = async (st: any, mode: 'view' | 'download') => {
+    const id = String(st.id || st.statement_number || 'st');
+    const rawPath = st.file_url || st.pdf_url || st.statement_url || st.url;
+    if (!rawPath) {
+      alert('No PDF file attached to this statement.');
+      return;
+    }
+    setOpeningPdfId(id);
+    try {
+      const resolved = await resolveStorageUrl(STORAGE_BUCKETS.PUBLIC_STATEMENTS, rawPath);
+      if (!resolved) {
+        alert('Unable to access this PDF right now.');
+        return;
+      }
+      if (mode === 'view') {
+        window.open(resolved, '_blank', 'noopener,noreferrer');
+      } else {
+        await forcePdfDownload(resolved, `${st.statement_number || st.title || 'statement'}.pdf`);
+      }
+    } finally {
+      setOpeningPdfId(null);
+    }
+  };
+
+  const handleCopy = async (id: string, value: string) => {
+    if (!value.trim()) return;
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedId(id);
+      setTimeout(() => setCopiedId(null), 1500);
+    } catch {
+      /* ignore */
+    }
+  };
 
   const availableYears = useMemo(() => {
     const years = new Set<number>();
@@ -290,12 +494,7 @@ export function HomePage() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void loadAll(true)}
-              disabled={refreshing}
-            >
+            <Button variant="outline" size="sm" onClick={() => void loadAll(true)} disabled={refreshing}>
               <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${refreshing ? 'animate-spin' : ''}`} />
               <span className="hidden sm:inline">Refresh</span>
             </Button>
@@ -308,7 +507,7 @@ export function HomePage() {
           </div>
         </div>
 
-        {/* 6-Tab Public Navigation */}
+        {/* 6-Tab Navigation with Real URLs */}
         <div className="border-t border-gray-100 bg-white">
           <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-1 overflow-x-auto no-scrollbar py-1.5">
             {TABS.map((tab) => {
@@ -340,7 +539,7 @@ export function HomePage() {
           </div>
         )}
 
-        {/* Year / Month Filter Bar (No Report Type dropdown) */}
+        {/* Year / Month Filter Bar */}
         {activeTab !== 'organization-info' && (
           <Card>
             <CardContent className="p-4 flex flex-wrap items-end justify-between gap-4">
@@ -388,49 +587,94 @@ export function HomePage() {
           </Card>
         )}
 
-        {/* TAB 1: ORGANIZATION INFO */}
+        {/* TAB 1: ORGANIZATION INFO (Synced with config_settings) */}
         {activeTab === 'organization-info' && (
           <div className="space-y-6">
-            <Card className="overflow-hidden">
-              <div className="bg-gradient-to-r from-emerald-800 to-teal-700 p-6 sm:p-8 text-white flex flex-col sm:flex-row items-start sm:items-center gap-5">
-                <img
-                  src="/logo.png"
-                  alt="Dast-e-Umeed Welfare"
-                  className="h-20 w-20 rounded-full object-cover border-2 border-white/80 shadow-md bg-white"
-                />
-                <div>
-                  <h2 className="text-2xl font-bold">Dast-e-Umeed Welfare</h2>
-                  <p className="text-emerald-100 text-sm mt-1">
-                    Village Hund, District Swabi, Khyber Pakhtunkhwa, Pakistan
-                  </p>
-                </div>
+            <div className="rounded-2xl border border-emerald-200/80 bg-gradient-to-r from-emerald-600 via-emerald-700 to-teal-700 p-6 text-white shadow-sm flex flex-col sm:flex-row sm:items-center gap-4">
+              <img
+                src="/logo.png"
+                alt="Dast-e-Umeed Welfare"
+                className="h-16 w-16 rounded-full object-cover border-2 border-white/60 bg-white shrink-0"
+              />
+              <div>
+                <h2 className="text-2xl font-bold tracking-tight">Organization Info</h2>
+                <p className="mt-1 text-sm text-emerald-50/90">
+                  Official Dast-e-Umeed Welfare profile, contacts, social links, and verified donation accounts.
+                </p>
               </div>
-              <CardContent className="p-6 grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
-                <div className="flex items-start gap-3">
-                  <Mail className="h-5 w-5 text-emerald-700 mt-0.5 shrink-0" />
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Official Email</p>
-                    <a href="mailto:dasteumeedofficial@gmail.com" className="font-medium text-gray-900 hover:text-emerald-700">
-                      dasteumeedofficial@gmail.com
-                    </a>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <Phone className="h-5 w-5 text-emerald-700 mt-0.5 shrink-0" />
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Phone / WhatsApp</p>
-                    <p className="font-medium text-gray-900">03401820187</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <MapPin className="h-5 w-5 text-emerald-700 mt-0.5 shrink-0" />
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Operational Area</p>
-                    <p className="font-medium text-gray-900">Village Hund, Swabi, Khyber Pakhtunkhwa</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+            </div>
+
+            <div className="grid gap-6 md:grid-cols-2">
+              {orgSections.map((sec, idx) => {
+                const themeKey: SectionTheme =
+                  sec.theme && THEME_MAP[sec.theme]
+                    ? sec.theme
+                    : (['emerald', 'blue', 'purple', 'amber', 'rose'][idx % 5] as SectionTheme);
+                const t = THEME_MAP[themeKey];
+                return (
+                  <Card key={sec.id} className={`flex flex-col overflow-hidden border ${t.border} shadow-sm`}>
+                    <div className={`h-1 w-full ${t.topBar}`} />
+                    <CardHeader className={`border-b border-gray-100 ${t.headerBg} pb-3.5`}>
+                      <div className="flex items-start gap-3">
+                        <div className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${t.iconBg}`}>
+                          {renderOrgIcon(sec.icon)}
+                        </div>
+                        <div>
+                          <CardTitle className="text-base font-bold text-gray-900">{sec.title}</CardTitle>
+                          {sec.description && <p className="mt-0.5 text-xs text-gray-600">{sec.description}</p>}
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="flex-1 bg-white p-5 space-y-3">
+                      {sec.fields.map((f) => {
+                        const val = (f.value || '').trim();
+                        const linkable = val && isUrl(val);
+                        return (
+                          <div
+                            key={f.id}
+                            className="flex flex-col gap-1 rounded-xl border border-gray-100 bg-gray-50/70 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+                          >
+                            <div className="min-w-0 flex-1">
+                              <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{f.label}</p>
+                              {val ? (
+                                linkable ? (
+                                  <a
+                                    href={normalizeUrl(val)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="mt-0.5 inline-flex items-center gap-1 text-sm font-semibold text-blue-600 hover:underline break-all"
+                                  >
+                                    {val} <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                                  </a>
+                                ) : (
+                                  <p className="mt-0.5 text-sm font-medium text-gray-900 break-words">{val}</p>
+                                )
+                              ) : (
+                                <p className="mt-0.5 text-xs italic text-gray-400">Not available</p>
+                              )}
+                            </div>
+                            {val && (
+                              <button
+                                type="button"
+                                onClick={() => void handleCopy(f.id, val)}
+                                title="Copy value"
+                                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-500 hover:bg-gray-100"
+                              >
+                                {copiedId === f.id ? (
+                                  <Check className="h-3.5 w-3.5 text-emerald-600" />
+                                ) : (
+                                  <Copy className="h-3.5 w-3.5" />
+                                )}
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
           </div>
         )}
 
@@ -438,9 +682,7 @@ export function HomePage() {
         {activeTab === 'donations' && (
           <Card>
             <CardHeader className="flex flex-row items-center justify-between gap-4">
-              <CardTitle className="text-base">
-                Approved Donations ({filteredDonations.length})
-              </CardTitle>
+              <CardTitle className="text-base">Approved Donations ({filteredDonations.length})</CardTitle>
               <span className="text-sm font-bold text-emerald-700">
                 {formatCurrency(filteredDonations.reduce((sum, d) => sum + Number(d.amount || 0), 0))}
               </span>
@@ -460,11 +702,7 @@ export function HomePage() {
                   </thead>
                   <tbody>
                     {filteredDonations.length === 0 ? (
-                      <tr>
-                        <td colSpan={6} className="text-center text-gray-500 py-8">
-                          No approved donations found for {periodLabel}.
-                        </td>
-                      </tr>
+                      <tr><td colSpan={6} className="text-center text-gray-500 py-8">No approved donations found for {periodLabel}.</td></tr>
                     ) : (
                       filteredDonations.map((d, idx) => (
                         <tr key={d.id || idx}>
@@ -473,9 +711,7 @@ export function HomePage() {
                           <td>{formatDate(d.received_date || d.date || d.created_at)}</td>
                           <td className="capitalize">{d.payment_method || '-'}</td>
                           <td className="font-mono text-xs">{d.reference_number || '-'}</td>
-                          <td className="text-right font-semibold text-emerald-700">
-                            {formatCurrency(Number(d.amount || 0))}
-                          </td>
+                          <td className="text-right font-semibold text-emerald-700">{formatCurrency(Number(d.amount || 0))}</td>
                         </tr>
                       ))
                     )}
@@ -486,13 +722,11 @@ export function HomePage() {
           </Card>
         )}
 
-        {/* TAB 3: WELFARE AID */}
+        {/* TAB 3: WELFARE AID WITH PROOF MODAL */}
         {activeTab === 'welfare-aid' && (
           <Card>
             <CardHeader className="flex flex-row items-center justify-between gap-4">
-              <CardTitle className="text-base">
-                Approved Welfare Aid ({filteredAid.length})
-              </CardTitle>
+              <CardTitle className="text-base">Approved Welfare Aid ({filteredAid.length})</CardTitle>
               <span className="text-sm font-bold text-rose-600">
                 {formatCurrency(filteredAid.reduce((sum, a) => sum + Number(a.amount || 0), 0))}
               </span>
@@ -506,16 +740,14 @@ export function HomePage() {
                       <th>Aid ID</th>
                       <th>Date</th>
                       <th>Description</th>
+                      <th>Delivery Person</th>
                       <th className="text-right">Amount</th>
+                      <th className="text-right">Proof</th>
                     </tr>
                   </thead>
                   <tbody>
                     {filteredAid.length === 0 ? (
-                      <tr>
-                        <td colSpan={5} className="text-center text-gray-500 py-8">
-                          No approved welfare aid found for {periodLabel}.
-                        </td>
-                      </tr>
+                      <tr><td colSpan={7} className="text-center text-gray-500 py-8">No approved welfare aid found for {periodLabel}.</td></tr>
                     ) : (
                       filteredAid.map((a, idx) => (
                         <tr key={a.id || idx}>
@@ -523,8 +755,17 @@ export function HomePage() {
                           <td className="font-mono text-xs">{a.aid_number || '-'}</td>
                           <td>{formatDate(a.date || a.distribution_date || a.created_at)}</td>
                           <td className="max-w-xs truncate">{a.description || a.note || '-'}</td>
-                          <td className="text-right font-semibold text-rose-600">
-                            {formatCurrency(Number(a.amount || 0))}
+                          <td>{a.delivery_person_name || a.delivery_person || a.distributed_by || '-'}</td>
+                          <td className="text-right font-semibold text-rose-600">{formatCurrency(Number(a.amount || 0))}</td>
+                          <td className="text-right">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => void handleOpenProof(a)}
+                              className="h-7 px-2.5 text-xs"
+                            >
+                              <Eye className="h-3.5 w-3.5 mr-1" /> Proof
+                            </Button>
                           </td>
                         </tr>
                       ))
@@ -536,19 +777,15 @@ export function HomePage() {
           </Card>
         )}
 
-        {/* TAB 4: PUBLIC STATEMENTS ONLY */}
+        {/* TAB 4: PUBLIC STATEMENTS ONLY (Fixed Storage Signed URL) */}
         {activeTab === 'statements' && (
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">
-                Public Statements ({filteredStatements.length})
-              </CardTitle>
+              <CardTitle className="text-base">Public Statements ({filteredStatements.length})</CardTitle>
             </CardHeader>
             <CardContent>
               {filteredStatements.length === 0 ? (
-                <p className="text-sm text-gray-500 py-8 text-center">
-                  No public statements published for {periodLabel}.
-                </p>
+                <p className="text-sm text-gray-500 py-8 text-center">No public statements published for {periodLabel}.</p>
               ) : (
                 <div className="table-container w-full max-w-full overflow-x-auto">
                   <table className="table text-sm">
@@ -563,9 +800,11 @@ export function HomePage() {
                     </thead>
                     <tbody>
                       {filteredStatements.map((st, idx) => {
-                        const pdfUrl = st.pdf_url || st.file_url || st.statement_url || st.url || '';
+                        const rowId = String(st.id || st.statement_number || idx);
+                        const hasFile = Boolean(st.file_url || st.pdf_url || st.statement_url || st.url);
+                        const busy = openingPdfId === rowId;
                         return (
-                          <tr key={st.id || st.statement_number || idx}>
+                          <tr key={rowId}>
                             <td>{idx + 1}</td>
                             <td className="font-mono text-xs">{st.statement_number || '-'}</td>
                             <td className="font-medium">{st.title || 'Public Statement'}</td>
@@ -574,23 +813,26 @@ export function HomePage() {
                               {st.period_end ? ` - ${formatDate(st.period_end)}` : ''}
                             </td>
                             <td className="text-right">
-                              {pdfUrl ? (
-                                <div className="inline-flex items-center gap-3">
-                                  <a
-                                    href={pdfUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1 text-emerald-700 hover:text-emerald-900 font-medium text-xs"
+                              {hasFile ? (
+                                <div className="inline-flex items-center gap-2">
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={busy}
+                                    onClick={() => void handleStatementPdf(st, 'view')}
+                                    className="h-7 px-2.5 text-xs text-emerald-700 border-emerald-200 hover:bg-emerald-50"
                                   >
-                                    View <ExternalLink className="h-3.5 w-3.5" />
-                                  </a>
-                                  <a
-                                    href={pdfUrl}
-                                    download
-                                    className="inline-flex items-center gap-1 text-blue-700 hover:text-blue-900 font-medium text-xs"
+                                    <ExternalLink className="h-3.5 w-3.5 mr-1" /> View
+                                  </Button>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={busy}
+                                    onClick={() => void handleStatementPdf(st, 'download')}
+                                    className="h-7 px-2 text-xs text-blue-700 border-blue-200 hover:bg-blue-50"
                                   >
                                     <Download className="h-3.5 w-3.5" />
-                                  </a>
+                                  </Button>
                                 </div>
                               ) : (
                                 <span className="text-xs text-gray-400">Unavailable</span>
@@ -613,23 +855,17 @@ export function HomePage() {
             <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <Card className="p-5 border-l-4 border-l-emerald-600">
                 <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Total Donations</p>
-                <p className="mt-2 text-2xl font-bold text-emerald-700">
-                  {formatCurrency(dataset.summary.totalDonations)}
-                </p>
+                <p className="mt-2 text-2xl font-bold text-emerald-700">{formatCurrency(dataset.summary.totalDonations)}</p>
                 <p className="mt-1 text-xs text-gray-500">{filteredDonations.length} approved entries</p>
               </Card>
               <Card className="p-5 border-l-4 border-l-rose-500">
                 <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Welfare Aid</p>
-                <p className="mt-2 text-2xl font-bold text-rose-600">
-                  {formatCurrency(dataset.summary.totalAid)}
-                </p>
+                <p className="mt-2 text-2xl font-bold text-rose-600">{formatCurrency(dataset.summary.totalAid)}</p>
                 <p className="mt-1 text-xs text-gray-500">{filteredAid.length} approved entries</p>
               </Card>
               <Card className="p-5 border-l-4 border-l-blue-600">
                 <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Closing Balance</p>
-                <p className="mt-2 text-2xl font-bold text-blue-700">
-                  {formatCurrency(dataset.summary.closingBalance)}
-                </p>
+                <p className="mt-2 text-2xl font-bold text-blue-700">{formatCurrency(dataset.summary.closingBalance)}</p>
                 <p className="mt-1 text-xs text-gray-500">Opening: {formatCurrency(dataset.summary.openingBalance)}</p>
               </Card>
               <Card className="p-5 border-l-4 border-l-purple-600">
@@ -641,19 +877,11 @@ export function HomePage() {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <Card>
-                <CardHeader>
-                  <CardTitle className="text-base">Recent Approved Donations</CardTitle>
-                </CardHeader>
+                <CardHeader><CardTitle className="text-base">Recent Approved Donations</CardTitle></CardHeader>
                 <CardContent>
                   <div className="table-container w-full max-w-full overflow-x-auto">
                     <table className="table text-sm">
-                      <thead>
-                        <tr>
-                          <th>Date</th>
-                          <th>ID</th>
-                          <th className="text-right">Amount</th>
-                        </tr>
-                      </thead>
+                      <thead><tr><th>Date</th><th>ID</th><th className="text-right">Amount</th></tr></thead>
                       <tbody>
                         {filteredDonations.slice(0, 5).map((d, i) => (
                           <tr key={d.id || i}>
@@ -662,9 +890,7 @@ export function HomePage() {
                             <td className="text-right font-semibold text-emerald-700">{formatCurrency(Number(d.amount || 0))}</td>
                           </tr>
                         ))}
-                        {filteredDonations.length === 0 && (
-                          <tr><td colSpan={3} className="text-center text-gray-500 py-4">No records</td></tr>
-                        )}
+                        {filteredDonations.length === 0 && <tr><td colSpan={3} className="text-center text-gray-500 py-4">No records</td></tr>}
                       </tbody>
                     </table>
                   </div>
@@ -672,19 +898,11 @@ export function HomePage() {
               </Card>
 
               <Card>
-                <CardHeader>
-                  <CardTitle className="text-base">Recent Welfare Aid</CardTitle>
-                </CardHeader>
+                <CardHeader><CardTitle className="text-base">Recent Welfare Aid</CardTitle></CardHeader>
                 <CardContent>
                   <div className="table-container w-full max-w-full overflow-x-auto">
                     <table className="table text-sm">
-                      <thead>
-                        <tr>
-                          <th>Date</th>
-                          <th>Description</th>
-                          <th className="text-right">Amount</th>
-                        </tr>
-                      </thead>
+                      <thead><tr><th>Date</th><th>Description</th><th className="text-right">Amount</th></tr></thead>
                       <tbody>
                         {filteredAid.slice(0, 5).map((a, i) => (
                           <tr key={a.id || i}>
@@ -693,9 +911,7 @@ export function HomePage() {
                             <td className="text-right font-semibold text-rose-600">{formatCurrency(Number(a.amount || 0))}</td>
                           </tr>
                         ))}
-                        {filteredAid.length === 0 && (
-                          <tr><td colSpan={3} className="text-center text-gray-500 py-4">No records</td></tr>
-                        )}
+                        {filteredAid.length === 0 && <tr><td colSpan={3} className="text-center text-gray-500 py-4">No records</td></tr>}
                       </tbody>
                     </table>
                   </div>
@@ -705,75 +921,176 @@ export function HomePage() {
           </div>
         )}
 
-        {/* TAB 6: FINANCIAL REPORTING */}
+        {/* TAB 6: FINANCIAL REPORTING (Dashboard Style + PDF/Excel Exports) */}
         {activeTab === 'financial-reporting' && (
           <div className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">Income vs Welfare Aid ({periodLabel})</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {dataset.monthlyBreakdown.length === 0 ? (
-                  <p className="text-sm text-gray-500 py-6 text-center">No approved activity for this period.</p>
-                ) : (
-                  <div className="space-y-3">
-                    {dataset.monthlyBreakdown.map((m) => (
-                      <div key={m.label} className="space-y-1">
-                        <div className="flex items-center justify-between text-xs font-medium text-gray-700">
-                          <span>{m.label}</span>
-                          <span>
-                            <span className="text-emerald-700">{formatCurrency(m.income)}</span>
-                            {' / '}
-                            <span className="text-rose-600">{formatCurrency(m.expense)}</span>
-                          </span>
-                        </div>
-                        <div className="space-y-1">
-                          <div className="h-2.5 w-full rounded-full bg-gray-100 overflow-hidden">
-                            <div
-                              className="h-full rounded-full bg-emerald-600"
-                              style={{ width: `${Math.max(m.income > 0 ? 3 : 0, (m.income / maxChartVal) * 100)}%` }}
-                            />
-                          </div>
-                          <div className="h-2.5 w-full rounded-full bg-gray-100 overflow-hidden">
-                            <div
-                              className="h-full rounded-full bg-rose-500"
-                              style={{ width: `${Math.max(m.expense > 0 ? 3 : 0, (m.expense / maxChartVal) * 100)}%` }}
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+            <div className="rounded-2xl bg-gradient-to-r from-emerald-700 via-emerald-600 to-teal-600 p-6 text-white shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <BarChart3 className="h-6 w-6" />
+                  <h2 className="text-xl font-bold">Financial Reporting</h2>
+                </div>
+                <p className="text-sm text-emerald-50 mt-1">
+                  Approved organizational audit, balance reconciliation, charts, PDF &amp; Excel exports.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  size="sm"
+                  onClick={() => void generateFinancialAuditPdf(dataset)}
+                  className="bg-white text-emerald-800 hover:bg-emerald-50"
+                >
+                  <FileText className="h-4 w-4 mr-1.5" /> Generate PDF Audit Report
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={() => void exportFinancialAuditExcel(dataset)}
+                  className="bg-emerald-900 text-white hover:bg-emerald-950 border border-emerald-400/40"
+                >
+                  <FileSpreadsheet className="h-4 w-4 mr-1.5" /> Export Excel Report
+                </Button>
+              </div>
+            </div>
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">Balance Reconciliation ({periodLabel})</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2 text-sm max-w-md">
-                <div className="flex justify-between py-1.5 border-b border-gray-100">
-                  <span className="text-gray-600">Opening Balance</span>
-                  <span className="font-semibold">{formatCurrency(dataset.summary.openingBalance)}</span>
-                </div>
-                <div className="flex justify-between py-1.5 border-b border-gray-100">
-                  <span className="text-emerald-700">+ Approved Donations</span>
-                  <span className="font-semibold text-emerald-700">{formatCurrency(dataset.summary.totalDonations)}</span>
-                </div>
-                <div className="flex justify-between py-1.5 border-b border-gray-100">
-                  <span className="text-rose-600">- Approved Welfare Aid</span>
-                  <span className="font-semibold text-rose-600">{formatCurrency(dataset.summary.totalAid)}</span>
-                </div>
-                <div className="flex justify-between py-2 text-base font-bold bg-slate-50 px-3 rounded-lg">
-                  <span>Closing Balance</span>
-                  <span className="text-blue-700">{formatCurrency(dataset.summary.closingBalance)}</span>
-                </div>
-              </CardContent>
-            </Card>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <Card className="lg:col-span-2">
+                <CardHeader>
+                  <CardTitle className="text-base">Monthly Donations vs Welfare Aid ({periodLabel})</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {dataset.monthlyBreakdown.length === 0 ? (
+                    <p className="text-sm text-gray-500 py-8 text-center">No approved activity for this period.</p>
+                  ) : (
+                    <div className="space-y-3">
+                      {dataset.monthlyBreakdown.map((m) => (
+                        <div key={m.label} className="space-y-1">
+                          <div className="flex items-center justify-between text-xs font-medium text-gray-700">
+                            <span>{m.label}</span>
+                            <span>
+                              <span className="text-emerald-700">{formatCurrency(m.income)}</span>
+                              {' / '}
+                              <span className="text-rose-600">{formatCurrency(m.expense)}</span>
+                            </span>
+                          </div>
+                          <div className="space-y-1">
+                            <div className="h-2.5 w-full rounded-full bg-gray-100 overflow-hidden">
+                              <div className="h-full rounded-full bg-emerald-600" style={{ width: `${Math.max(m.income > 0 ? 3 : 0, (m.income / maxChartVal) * 100)}%` }} />
+                            </div>
+                            <div className="h-2.5 w-full rounded-full bg-gray-100 overflow-hidden">
+                              <div className="h-full rounded-full bg-rose-500" style={{ width: `${Math.max(m.expense > 0 ? 3 : 0, (m.expense / maxChartVal) * 100)}%` }} />
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">Balance Sheet Reconciliation</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2 text-sm">
+                  <div className="flex justify-between py-2 border-b border-gray-100">
+                    <span className="text-gray-600">Opening Balance</span>
+                    <span className="font-semibold">{formatCurrency(dataset.summary.openingBalance)}</span>
+                  </div>
+                  <div className="flex justify-between py-2 border-b border-gray-100">
+                    <span className="text-emerald-700">+ Approved Donations</span>
+                    <span className="font-semibold text-emerald-700">{formatCurrency(dataset.summary.totalDonations)}</span>
+                  </div>
+                  <div className="flex justify-between py-2 border-b border-gray-100">
+                    <span className="text-rose-600">- Approved Welfare Aid</span>
+                    <span className="font-semibold text-rose-600">{formatCurrency(dataset.summary.totalAid)}</span>
+                  </div>
+                  <div className="flex justify-between py-2.5 text-base font-bold bg-slate-50 px-3 rounded-lg">
+                    <span>Closing Balance</span>
+                    <span className="text-blue-700">{formatCurrency(dataset.summary.closingBalance)}</span>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
           </div>
         )}
       </main>
+
+      {/* Welfare Aid Proof Modal */}
+      {selectedAid && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white shadow-xl border border-gray-200">
+            <div className="sticky top-0 flex items-center justify-between border-b border-gray-100 bg-white px-6 py-4">
+              <div>
+                <h3 className="text-lg font-bold text-gray-900">Welfare Aid Proof &amp; Details</h3>
+                <p className="text-xs font-mono text-gray-500">{selectedAid.aid_number || selectedAid.id}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedAid(null)}
+                className="rounded-lg p-1.5 text-gray-500 hover:bg-gray-100"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm bg-gray-50 p-4 rounded-xl border border-gray-100">
+                <div>
+                  <p className="text-xs text-gray-500">Date</p>
+                  <p className="font-semibold text-gray-900">{formatDate(selectedAid.date || selectedAid.distribution_date || selectedAid.created_at)}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-gray-500">Amount</p>
+                  <p className="font-bold text-rose-600">{formatCurrency(Number(selectedAid.amount || 0))}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-gray-500 flex items-center gap-1"><User className="h-3 w-3" /> Delivery Person</p>
+                  <p className="font-semibold text-gray-900">
+                    {selectedAid.delivery_person_name || selectedAid.delivery_person || selectedAid.distributed_by || 'Not specified'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-gray-500">Status</p>
+                  <p className="font-semibold text-emerald-700 capitalize">{selectedAid.status || 'approved'}</p>
+                </div>
+                <div className="sm:col-span-2">
+                  <p className="text-xs text-gray-500">Description / Notes</p>
+                  <p className="font-medium text-gray-900">{selectedAid.description || selectedAid.note || '-'}</p>
+                </div>
+              </div>
+
+              <div>
+                <h4 className="text-sm font-bold text-gray-900 mb-3">Attached Proof Images &amp; Receipts</h4>
+                {proofLoading ? (
+                  <p className="text-sm text-gray-500 py-6 text-center">Loading proof images...</p>
+                ) : proofUrls.length === 0 ? (
+                  <p className="text-sm text-gray-500 py-6 text-center bg-gray-50 rounded-xl border border-dashed border-gray-200">
+                    No receipt or distribution photos attached to this record.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {proofUrls.map((p, i) => (
+                      <a
+                        key={i}
+                        href={p.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="group block overflow-hidden rounded-xl border border-gray-200 hover:border-emerald-500"
+                      >
+                        <img src={p.url} alt={p.label} className="h-48 w-full object-cover bg-gray-100" />
+                        <div className="flex items-center justify-between px-3 py-2 text-xs font-medium text-gray-700 group-hover:text-emerald-700">
+                          <span>{p.label}</span>
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </div>
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pb-6">
         <AppFooter />
