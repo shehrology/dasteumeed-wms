@@ -63,6 +63,7 @@ export interface FinancialReportDataset {
   filteredDonationsCount: number;
   filteredAidCount: number;
   openingBalanceMeta: OpeningBalanceRow;
+  showLedgerEntries: boolean;
 }
 
 const PAGE_SIZE = 1000;
@@ -391,5 +392,6 @@ export function buildFinancialReportDataset(params: {
     filteredDonationsCount: filteredDonations.length,
     filteredAidCount: filteredAid.length,
     openingBalanceMeta,
+    showLedgerEntries: filters.mode !== 'all' && filters.mode !== 'year',
   };
 }

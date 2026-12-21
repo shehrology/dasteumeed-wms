@@ -34,7 +34,7 @@ const MONTHS = [
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
-type FilterMode = 'all' | 'daily' | 'weekly' | 'monthly' | 'yearly' | 'custom';
+type FilterMode = 'all' | 'monthly' | 'yearly' | 'custom';
 
 interface LedgerRow {
   id: string;
@@ -187,16 +187,8 @@ export function FinancialReportingPage() {
     if (filterMode === 'all') {
       return { periodStart: null as string | null, periodEnd: null as string | null, periodLabel: 'All Time' };
     }
-    if (filterMode === 'daily') {
-      return { periodStart: selectedDate, periodEnd: selectedDate, periodLabel: `Daily: ${selectedDate}` };
-    }
-    if (filterMode === 'weekly') {
-      const end = new Date(`${selectedDate}T00:00:00`);
-      const start = new Date(end);
-      start.setDate(end.getDate() - 6);
-      const s = start.toISOString().slice(0, 10);
-      return { periodStart: s, periodEnd: selectedDate, periodLabel: `Weekly: ${s} to ${selectedDate}` };
-    }
+    
+    
     if (filterMode === 'custom') {
       return {
         periodStart: customStart || null,
@@ -347,8 +339,23 @@ export function FinancialReportingPage() {
 
   // Export PDF Audit Report
   const buildCurrentAuditDataset = () => {
-    const modeValue = typeof filterMode !== 'undefined' ? filterMode : 'all';
-    const yearValue = typeof reportYear !== 'undefined' ? Number(reportYear) : new Date().getFullYear();
+    const modeMap: Record<FilterMode, 'all' | 'year' | 'month' | 'custom'> = {
+      all: 'all',
+      yearly: 'year',
+      monthly: 'month',
+      custom: 'custom',
+    };
+    const engineMode = modeMap[filterMode] ?? 'all';
+    const yearValue =
+      typeof selectedYear !== 'undefined' && selectedYear !== 'all'
+        ? Number(selectedYear)
+        : new Date().getFullYear();
+    const monthValue =
+      typeof selectedMonth !== 'undefined' && selectedMonth !== 'all'
+        ? Number(selectedMonth)
+        : new Date().getMonth() + 1;
+    const startValue = typeof customStart !== 'undefined' ? String(customStart || '') : '';
+    const endValue = typeof customEnd !== 'undefined' ? String(customEnd || '') : '';
 
     return buildFinancialReportDataset({
       donations: Array.isArray(donations) ? donations : [],
@@ -358,16 +365,12 @@ export function FinancialReportingPage() {
         as_of_date: openingBalRow?.as_of_date ?? null,
       },
       filters: {
-        mode: (['year', 'month', 'day', 'week', 'custom'] as const).includes(
-          String(modeValue) as 'year' | 'month' | 'day' | 'week' | 'custom'
-        )
-          ? (String(modeValue) as ReportFilters['mode'])
-          : 'all',
+        mode: engineMode,
         year: yearValue,
-        month: new Date().getMonth() + 1,
+        month: monthValue,
         anchorDate: new Date().toISOString().slice(0, 10),
-        startDate: '',
-        endDate: '',
+        startDate: startValue,
+        endDate: endValue,
         paymentMethod: 'all',
         categoryId: 'all',
         search: '',
@@ -440,9 +443,7 @@ export function FinancialReportingPage() {
                 className="input py-1.5 text-sm"
               >
                 <option value="all">All Time</option>
-                <option value="daily">Daily Report</option>
-                <option value="weekly">Weekly Report (7 Days)</option>
-                <option value="monthly">Monthly Report</option>
+<option value="monthly">Monthly Report</option>
                 <option value="yearly">Yearly Report</option>
                 <option value="custom">Custom Date Range</option>
               </select>
@@ -480,21 +481,7 @@ export function FinancialReportingPage() {
               </div>
             )}
 
-            {(filterMode === 'daily' || filterMode === 'weekly') && (
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-gray-600">
-                  {filterMode === 'daily' ? 'Date' : 'Week Ending'}
-                </label>
-                <input
-                  type="date"
-                  value={selectedDate}
-                  onChange={(e) => setSelectedDate(e.target.value)}
-                  className="input py-1.5 text-sm"
-                />
-              </div>
-            )}
-
-            {filterMode === 'custom' && (
+{filterMode === 'custom' && (
               <>
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-gray-600">Start Date</label>

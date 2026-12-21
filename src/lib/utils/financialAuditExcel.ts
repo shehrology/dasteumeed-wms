@@ -216,17 +216,35 @@ export async function exportFinancialAuditExcel(dataset: FinancialReportDataset)
     { key: 'balance', width: 20 },
   ];
 
+  const showXlsEntries = dataset.showLedgerEntries !== false;
+  const ledgerIncomeForXls = dataset.ledger.reduce((acc, r) => acc + r.income, 0);
+  const ledgerExpenseForXls = dataset.ledger.reduce((acc, r) => acc + r.expense, 0);
+  const finalBalanceForXls =
+    dataset.ledger.length > 0 ? dataset.ledger[dataset.ledger.length - 1].runningBalance : s.openingBalance;
+
   const ledgerRows =
     dataset.ledger.length > 0
-      ? dataset.ledger.map((r) => [
-          r.date,
-          r.txNumber,
-          r.type,
-          r.description,
-          r.income,
-          r.expense,
-          r.runningBalance,
-        ])
+      ? showXlsEntries
+        ? dataset.ledger.map((r) => [
+            r.date,
+            r.txNumber,
+            r.type,
+            r.description,
+            r.income,
+            r.expense,
+            r.runningBalance,
+          ])
+        : [
+            [
+              s.periodLabel,
+              'SUMMARY',
+              'Totals Only',
+              'Individual entries hidden for Year / All filter; monthly totals shown above',
+              ledgerIncomeForXls,
+              ledgerExpenseForXls,
+              finalBalanceForXls,
+            ],
+          ]
       : [['-', '-', '-', 'No approved transactions in selected reporting period', 0, 0, s.openingBalance]];
 
   wsLedger.addTable({

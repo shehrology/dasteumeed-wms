@@ -206,18 +206,31 @@ export async function generateFinancialAuditPdf(dataset: FinancialReportDataset)
   const finalRunningBalance =
     dataset.ledger.length > 0 ? dataset.ledger[dataset.ledger.length - 1].runningBalance : s.openingBalance;
 
+  const showEntries = dataset.showLedgerEntries !== false;
   const ledgerBody =
     dataset.ledger.length > 0
       ? [
-          ...dataset.ledger.map((r) => [
-            r.date,
-            r.txNumber,
-            r.type,
-            r.description,
-            r.income > 0 ? formatCurrency(r.income) : '-',
-            r.expense > 0 ? formatCurrency(r.expense) : '-',
-            formatCurrency(r.runningBalance),
-          ]),
+          ...(showEntries
+            ? dataset.ledger.map((r) => [
+                r.date,
+                r.txNumber,
+                r.type,
+                r.description,
+                r.income > 0 ? formatCurrency(r.income) : '-',
+                r.expense > 0 ? formatCurrency(r.expense) : '-',
+                formatCurrency(r.runningBalance),
+              ])
+            : [
+                [
+                  s.periodLabel,
+                  'SUMMARY',
+                  'Totals Only',
+                  'Individual entries hidden for Year / All filter; monthly totals shown above',
+                  formatCurrency(ledgerIncomeSum),
+                  formatCurrency(ledgerExpenseSum),
+                  formatCurrency(finalRunningBalance),
+                ],
+              ]),
           [
             { content: 'TOTAL', colSpan: 4, styles: { fontStyle: 'bold', fillColor: [243, 244, 246] } },
             { content: formatCurrency(ledgerIncomeSum), styles: { fontStyle: 'bold', fillColor: [243, 244, 246] } },
