@@ -355,6 +355,21 @@ export function AdminSettingsPage() {
                                 )}
                               />
                             </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPendingDelete({
+                                  kind: 'payment',
+                                  category: setting.category,
+                                  key: setting.key,
+                                  label: setting.value.label || setting.key,
+                                })
+                              }
+                              className="rounded-lg border border-red-200 p-1.5 text-red-600 hover:bg-red-50 cursor-pointer"
+                              title="Delete payment method"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
                           </div>
                         </li>
                       );
