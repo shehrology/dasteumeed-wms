@@ -162,6 +162,7 @@ function FinanceRoutes() {
       <RoleLayout allowedRoles={['finance']} title="Finance Dashboard">
         <Routes>
           <Route path="dashboard" element={<FinanceDashboard />} />
+      <Route path="members" element={<AdminMembersPage readOnly />} />
       <Route path="organization-info" element={<OrganizationInfoPage />} />
           <Route path="donations" element={<FinanceDonationsPage />} />
           <Route path="donations/new" element={<FinanceDonationFormPage />} />
@@ -193,6 +194,7 @@ function PresidentRoutes() {
       <RoleLayout allowedRoles={['president']} title="President Dashboard">
         <Routes>
           <Route path="dashboard" element={<PresidentDashboard />} />
+      <Route path="members" element={<AdminMembersPage readOnly />} />
           <Route path="pending" element={<PresidentPendingPage />} />
           <Route path="donations" element={<PresidentDonationsPage />} />
           <Route path="donations/:id" element={<PresidentDonationDetailPage />} />
