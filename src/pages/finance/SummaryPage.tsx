@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { downloadDonationStatementExcel } from '../../lib/utils/donationStatementExcel';
 import { downloadDonationStatementPdf, formatDonationMonth } from '../../lib/utils/donationStatementPdf';
 import { downloadExcelFile } from '../../lib/utils/exportExcel';
 import { Link } from 'react-router-dom';
@@ -169,22 +170,12 @@ export function FinanceSummaryPage() {
   const displayAidTotal = isFilteredPeriod ? aidTotal : (summary?.total_aid ?? aidTotal);
 
   const handleExport = (type: 'pdf' | 'excel') => {
+    const periodLabel = filters.year === 'all' ? 'All Time' : filters.month === 'all' ? String(filters.year) : `${MONTH_NAMES[Number(filters.month) - 1] || filters.month} ${filters.year}`;
     if (type === 'pdf') {
-      const periodLabel = filters.year === 'all' ? 'All Time' : filters.month === 'all' ? String(filters.year) : `${MONTH_NAMES[Number(filters.month) - 1] || filters.month} ${filters.year}`;
       void downloadDonationStatementPdf(filteredDonations, { filename: 'donations-summary.pdf', periodLabel });
       return;
     }
-    const headers = ['#', 'ID', 'Date', 'MONTH', 'Amount', 'Method', 'Reference Number'];
-    const rows = filteredDonations.map((d, i) => [
-      i + 1,
-      d.donation_number,
-      d.received_date,
-      formatDonationMonth(d.received_date, d.month, d.year),
-      d.amount,
-      d.payment_method,
-      d.reference_number || 'N/A',
-    ]);
-    downloadCsvFile('donations-summary.xlsx', headers, rows);
+    void downloadDonationStatementExcel(filteredDonations, { filename: 'donations-summary.xlsx', periodLabel });
   };
 
   return (

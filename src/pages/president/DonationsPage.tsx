@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { downloadDonationStatementExcel } from '../../lib/utils/donationStatementExcel';
 import { downloadDonationStatementPdf, formatDonationMonth } from '../../lib/utils/donationStatementPdf';
 import { downloadExcelFile } from '../../lib/utils/exportExcel';
 import { getDonations } from '../../lib/supabase/queries';
@@ -42,16 +43,7 @@ export function PresidentDonationsPage() {
   }, [page]);
 
   const handleExportExcel = () => {
-    const headers = ['ID', 'Reference Number', 'Date', 'Amount', 'Method'];
-    const rows = donations.map((d) => [
-      d.donation_number || d.id || '',
-      d.reference_number || '-',
-      d.received_date || '',
-      d.amount ?? '',
-      d.payment_method || '',
-    ]);
-
-    downloadExcelFile('president-donations.xlsx', headers, rows, 'Donations');
+    void downloadDonationStatementExcel(donations, { filename: 'president-donations.xlsx' });
   };
 
   const handleExportPdf = () => {

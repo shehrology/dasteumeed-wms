@@ -1,4 +1,5 @@
 import { useLocation } from 'react-router-dom';
+import { downloadDonationStatementExcel } from '../../lib/utils/donationStatementExcel';
 import { downloadDonationStatementPdf, formatDonationMonth } from '../../lib/utils/donationStatementPdf';
 import { downloadExcelFile } from '../../lib/utils/exportExcel';
 import { recordOriginPath } from '../../lib/navigation/smartBack';
@@ -182,19 +183,7 @@ export function AdminDonationsPage() {
   }, [filteredData, sortConfig]);
 
   const handleExportExcel = () => {
-    const headers = ['ID', 'Date', 'Amount', 'Method', 'Reference Number'];
-    const rows = sortedData.map(d => [
-      d.donation_number || '',
-      formatDate(d.received_date),
-      String(d.amount ?? ''),
-      formatPaymentMethod(d.payment_method),
-      d.reference_number || 'N/A',
-      d.status || ''
-    ]);
-    const csv = [headers, ...rows]
-      .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
-      .join('\n');
-    downloadExcelFile(`donations-approved-${new Date().toISOString().slice(0, 10)}.xlsx`, headers, rows, 'Donations');
+    void downloadDonationStatementExcel(sortedData, { filename: `donations-${new Date().toISOString().slice(0, 10)}.xlsx` });
   };
 
   const handleExportPdf = () => {

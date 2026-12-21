@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { downloadDonationStatementExcel } from '../../lib/utils/donationStatementExcel';
 import { downloadDonationStatementPdf, formatDonationMonth } from '../../lib/utils/donationStatementPdf';
 import { downloadExcelFile } from '../../lib/utils/exportExcel';
 import { useLocation } from 'react-router-dom';
@@ -186,23 +187,8 @@ export function FinanceDonationsPage() {
   const handleDownloadExcel = async () => {
     setExporting('excel');
     try {
-      const records = await fetchAllEligibleDonations();
-      const headers = ['ID', 'Date', 'Amount', 'Method', 'Reference Number'];
-      const rows = records.map(d => [
-        d.donation_number,
-        formatDate(d.received_date),
-        formatCurrency(d.amount),
-        formatPaymentMethod(d.payment_method),
-        d.reference_number || 'N/A',
-        d.status,
-      ]);
-      const csv = [
-        headers.map(escapeCsv).join(','),
-        ...rows.map(r => r.map(escapeCsv).join(',')),
-      ].join('\r\n');
-      downloadExcelFile(`donations-${viewStatus}.xlsx`, headers, rows, 'Donations');
-    } catch (err) {
-      console.error('Excel export failed:', err);
+      await downloadDonationStatementExcel(filteredData, { filename: `donations-${viewStatus}.xlsx` });
+    } catch {
       setFeedback({ type: 'error', message: 'Failed to export Excel file.' });
     } finally {
       setExporting(null);

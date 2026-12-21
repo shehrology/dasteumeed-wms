@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { downloadDonationStatementExcel } from '../../lib/utils/donationStatementExcel';
 import { downloadDonationStatementPdf, formatDonationMonth } from '../../lib/utils/donationStatementPdf';
 import { downloadExcelFile } from '../../lib/utils/exportExcel';
 import { Link } from 'react-router-dom';
@@ -185,12 +186,7 @@ export function AdminSummaryPage() {
       void downloadDonationStatementPdf(filteredDonations, { filename: `admin-donations-${slug}.pdf`, periodLabel });
       return;
     }
-    const headers = ['#', 'ID', 'Date', 'MONTH', 'Amount', 'Method', 'Reference Number'];
-    downloadCsv(
-      `admin-donations-${slug}.xlsx`,
-      headers,
-      filteredDonations.map((d, i) => [i + 1, d.donation_number, d.received_date, formatDonationMonth(d.received_date, d.month, d.year), d.amount, d.payment_method, d.reference_number || 'N/A'])
-    );
+    void downloadDonationStatementExcel(filteredDonations, { filename: `admin-donations-${slug}.xlsx`, periodLabel });
   };
 
   return (
