@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft,
   Bell,
   CheckCheck,
   CheckCircle2,
@@ -226,9 +225,6 @@ export function NotificationHistory() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3">
-          <Button variant="outline" size="sm" onClick={() => navigate(-1)} className="mt-0.5 shrink-0">
-            <ArrowLeft className="mr-1.5 h-4 w-4" /> Back
-          </Button>
           <div>
             <div className="flex items-center gap-2">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
