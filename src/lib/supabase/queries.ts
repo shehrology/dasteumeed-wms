@@ -79,7 +79,6 @@ export async function getConfigSettings(category: string): Promise<ConfigSetting
     .from('config_settings')
     .select('*')
     .eq('category', category)
-    .eq('is_active', true)
     .order('sort_order', { ascending: true });
   if (error) {
     throw error;
@@ -1174,7 +1173,7 @@ export async function updateConfigSetting(
 ): Promise<void> {
   const { error } = await supabase
     .from('config_settings')
-    .update({ value })
+    .update({ value, is_active: typeof value?.enabled === 'boolean' ? value.enabled : true })
     .eq('category', category)
     .eq('key', key);
   if (error) throw error;
