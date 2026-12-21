@@ -418,10 +418,6 @@ const formatNotifSender = (n: any) => {
                                   {isDeleteNotif(n) ? null : (t.isCorrection ? 'Correction' : t.isApproved ? 'Approved' : 'Review')}
                                 </span>
                               </div>
-                            
-                <div className="border-t border-gray-100 px-4 py-2 text-center">
-                  <button type="button" onClick={() => { setNotifOpen(false); const r = (profile as any)?.role; navigate(r === "admin" ? "/admin/notifications" : r === "finance" ? "/finance/notifications" : r === "president" ? "/president/notifications" : "/notifications"); }} className="text-xs font-medium text-emerald-700 hover:text-emerald-800 hover:underline">View complete history</button>
-                </div>
               </div>
                           );
                         })}
