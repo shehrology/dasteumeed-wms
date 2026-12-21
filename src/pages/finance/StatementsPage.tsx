@@ -216,7 +216,7 @@ export function FinanceStatementsPage() {
         </Link>
       </div>
 
-      <div className="flex flex-wrap items-end gap-4 mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="w-auto min-w-[160px]">
           <Select
             label="Type"
@@ -227,6 +227,7 @@ export function FinanceStatementsPage() {
             ]}
             value={typeFilter}
             onChange={e => { setTypeFilter(e.target.value); setPage(1); }}
+            className="w-36 h-9 py-1 text-sm"
           />
         </div>
         <div className="relative flex-1 max-w-md">
