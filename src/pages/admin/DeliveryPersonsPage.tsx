@@ -165,6 +165,7 @@ export function AdminMembersPage({ readOnly = false }: { readOnly?: boolean }) {
         <p className="text-gray-600">Manage Dast-e-Umeed Welfare members directory (legacy DP IDs preserved)</p>
       </div>
 
+      {!readOnly && (
       <Card>
         <CardHeader>
           <CardTitle className="text-lg">{editingId ? 'Edit Member' : 'Register New Member'}</CardTitle>
@@ -234,6 +235,7 @@ export function AdminMembersPage({ readOnly = false }: { readOnly?: boolean }) {
           </form>
         </CardContent>
       </Card>
+      )}
 
       <Card>
         <CardHeader>
