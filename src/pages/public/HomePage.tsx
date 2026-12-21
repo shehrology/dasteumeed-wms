@@ -18,7 +18,7 @@ import { Button } from '../../components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { formatCurrency, formatDate } from '../../lib/utils/helpers';
 import { AppFooter } from '../../components/layout/AppFooter';
-import { supabase } from '../../lib/supabase/client';
+import { supabasePublic } from '../../lib/supabase/client';
 import {
   fetchFinancialReportSource,
   buildFinancialReportDataset,
@@ -56,20 +56,48 @@ export function HomePage() {
     else setLoading(true);
     setError(null);
     try {
-      const [finSource, stmtRes] = await Promise.all([
-        fetchFinancialReportSource(),
-        supabase
+      const [donRes, aidRes, obRes, stmtRes] = await Promise.all([
+        supabasePublic
+          .from('donations')
+          .select('*')
+          .eq('status', 'approved')
+          .is('deleted_at', null)
+          .order('received_date', { ascending: false }),
+        supabasePublic
+          .from('welfare_aid')
+          .select('*')
+          .eq('status', 'approved')
+          .is('deleted_at', null)
+          .order('date', { ascending: false }),
+        supabasePublic
+          .from('opening_balance')
+          .select('balance, as_of_date')
+          .order('as_of_date', { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+        supabasePublic
           .from('statements')
           .select('id, statement_number, title, period_start, period_end, pdf_url, file_url, status, created_at')
           .eq('status', 'approved')
           .is('deleted_at', null)
           .order('period_end', { ascending: false })
-          .order('created_at', { ascending: false })
-          .then((r) => (r.error ? { data: [] } : { data: r.data || [] })),
+          .order('created_at', { ascending: false }),
       ]);
-      setSourceData(finSource);
-      const stmtRows = Array.isArray((stmtRes as any)?.data) ? (stmtRes as any).data : [];
-      setStatements(stmtRows.filter((s: any) => String(s?.status || '').toLowerCase() === 'approved'));
+
+      if (donRes.error) console.warn('Public donations error:', donRes.error.message);
+      if (aidRes.error) console.warn('Public aid error:', aidRes.error.message);
+      if (obRes.error) console.warn('Public opening_balance error:', obRes.error.message);
+      if (stmtRes.error) console.warn('Public statements error:', stmtRes.error.message);
+
+      setSourceData({
+        donations: donRes.data || [],
+        aid: aidRes.data || [],
+        openingBalanceMeta: obRes.data
+          ? { balance: Number(obRes.data.balance || 0), as_of_date: obRes.data.as_of_date || null }
+          : { balance: 0, as_of_date: null },
+        profilesMap: new Map<string, string>(),
+      });
+      setStatements((stmtRes.data || []).filter((s: any) => String(s?.status || '').toLowerCase() === 'approved'));
     } catch (err: any) {
       console.error('Public sync failed:', err);
       setError('Unable to load latest approved records right now. Please refresh.');

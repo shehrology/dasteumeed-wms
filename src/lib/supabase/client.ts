@@ -13,6 +13,16 @@ if (!supabaseUrl || !supabaseAnonKey) {
 // Create browser client (for client-side operations)
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
+// Stateless public client (never sends expired/stale localStorage auth tokens)
+export const supabasePublic = createClient(supabaseUrl, supabaseAnonKey, {
+  auth: {
+    persistSession: false,
+    autoRefreshToken: false,
+    detectSessionInUrl: false,
+    storageKey: 'dasteumeed-public-anon',
+  },
+});
+
 // Helper to get current session
 export async function getSession() {
   const { data: { session } } = await supabase.auth.getSession();
