@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { createDonation, getDonation, updateDonation } from '../../lib/supabase/queries';
+import { createDonation, getDonation, updateDonation, getConfigSettings } from '../../lib/supabase/queries';
 import { supabase } from '../../lib/supabase/client';
 import { useUndo } from '../../contexts/UndoContext';
 import { createSignedUrl, STORAGE_BUCKETS } from '../../lib/supabase/client';
@@ -24,6 +24,29 @@ export function FinanceDonationFormPage() {
   const [rejectionReason, setRejectionReason] = useState<string | null>(null);
   const [existingDonation, setExistingDonation] = useState<Awaited<ReturnType<typeof getDonation>> | null>(null);
   const [existingProofUrl, setExistingProofUrl] = useState<string | null>(null);
+  const [paymentOptions, setPaymentOptions] = useState<{ value: string; label: string }[]>([{ value: 'jazzcash', label: 'JazzCash' }]);
+
+  useEffect(() => {
+    let active = true;
+    getConfigSettings('donation_payment_method')
+      .then((rows) => {
+        if (!active) return;
+        const enabled = rows
+          .filter((r) => Boolean(r.value?.enabled))
+          .map((r) => ({ value: r.key, label: r.value.label || r.key }));
+        if (enabled.length > 0) {
+          setPaymentOptions(enabled);
+          setFormData((prev) =>
+            enabled.some((o) => o.value === prev.payment_method)
+              ? prev
+              : { ...prev, payment_method: enabled[0].value }
+          );
+        }
+      })
+      .catch((err) => console.error('Failed to load donation payment methods:', err));
+    return () => { active = false; };
+  }, []);
+
   const [formData, setFormData] = useState({
     received_date: new Date().toISOString().split('T')[0],
     amount: '',
@@ -188,7 +211,7 @@ export function FinanceDonationFormPage() {
               <Select
               label="Payment Method"
               required
-              options={[{ value: 'jazzcash', label: 'JazzCash' }]}
+              options={paymentOptions}
               value={formData.payment_method}
               onChange={e => setFormData({ ...formData, payment_method: e.target.value })}
               />

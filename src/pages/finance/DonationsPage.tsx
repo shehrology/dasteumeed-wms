@@ -7,7 +7,7 @@ import { recordOriginPath } from '../../lib/navigation/smartBack';
 import { useAuth } from '../../contexts/AuthContext';
 import { useUndo } from '../../contexts/UndoContext';
 import { supabase } from '../../lib/supabase/client';
-import { getDonations, createDonation, getWelfareAid } from '../../lib/supabase/queries';
+import { getDonations, createDonation, getWelfareAid, getConfigSettings } from '../../lib/supabase/queries';
 import { DataTable, Column } from '../../components/ui/DataTable';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
@@ -56,6 +56,28 @@ export function FinanceDonationsPage() {
     note: '',
   });
   const [refError, setRefError] = useState('');
+  const [paymentOptions, setPaymentOptions] = useState<{ value: string; label: string }[]>([{ value: 'jazzcash', label: 'JazzCash' }]);
+
+  useEffect(() => {
+    let active = true;
+    getConfigSettings('donation_payment_method')
+      .then((rows) => {
+        if (!active) return;
+        const enabled = rows
+          .filter((r) => Boolean(r.value?.enabled))
+          .map((r) => ({ value: r.key, label: r.value.label || r.key }));
+        if (enabled.length > 0) {
+          setPaymentOptions(enabled);
+          setFormData((prev) =>
+            enabled.some((o) => o.value === prev.payment_method)
+              ? prev
+              : { ...prev, payment_method: enabled[0].value }
+          );
+        }
+      })
+      .catch((err) => console.error('Failed to load donation payment methods:', err));
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     const stateStatus = (location.state as { status?: string } | null)?.status;
@@ -330,7 +352,9 @@ export function FinanceDonationsPage() {
               value={formData.payment_method}
               onChange={e => setFormData({ ...formData, payment_method: e.target.value })}
               >
-              <option value="jazzcash">JazzCash</option>
+              {paymentOptions.map((opt) => (
+                <option key={opt.value} value={opt.value}>{opt.label}</option>
+              ))}
               </select>
               </div>
               <Input
