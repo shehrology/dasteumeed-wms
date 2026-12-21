@@ -1178,3 +1178,32 @@ export async function updateConfigSetting(
     .eq('key', key);
   if (error) throw error;
 }
+
+
+export async function upsertConfigSetting(
+  category: string,
+  key: string,
+  value: Record<string, any>,
+  sortOrder = 99
+): Promise<ConfigSetting> {
+  const isActive = typeof value?.enabled === 'boolean' ? value.enabled : true;
+  const { data, error } = await supabase
+    .from('config_settings')
+    .upsert(
+      { category, key, value, is_active: isActive, sort_order: sortOrder },
+      { onConflict: 'category,key' }
+    )
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+
+export async function deleteExpenseCategory(id: string): Promise<void> {
+  const { error } = await supabase
+    .from('expense_categories')
+    .delete()
+    .eq('id', id);
+  if (error) throw error;
+}
