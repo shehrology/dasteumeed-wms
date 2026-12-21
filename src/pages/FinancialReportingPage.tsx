@@ -183,6 +183,24 @@ export function FinancialReportingPage() {
     return Array.from(yrs).sort((a, b) => b - a);
   }, [allLedger]);
 
+  const availableMonths = useMemo(() => {
+    const months = new Set<number>();
+    const targetYear = selectedYear === 'all' ? null : Number(selectedYear);
+    for (const r of allLedger) {
+      if (targetYear === null || r.year === targetYear) {
+        if (r.month >= 1 && r.month <= 12) months.add(r.month);
+      }
+    }
+    return Array.from(months).sort((a, b) => a - b);
+  }, [allLedger, selectedYear]);
+
+  useEffect(() => {
+    if (selectedMonth === 'all') return;
+    if (!availableMonths.includes(Number(selectedMonth))) {
+      setSelectedMonth('all');
+    }
+  }, [availableMonths, selectedMonth]);
+
   const { periodStart, periodEnd, periodLabel } = useMemo(() => {
     if (filterMode === 'all') {
       return { periodStart: null as string | null, periodEnd: null as string | null, periodLabel: 'All Time' };
@@ -474,9 +492,11 @@ export function FinancialReportingPage() {
                   className="input py-1.5 text-sm"
                 >
                   <option value="all">All Months</option>
-                  {MONTHS.map((m, idx) => (
-                    <option key={m} value={String(idx + 1)}>{m}</option>
-                  ))}
+                  {availableMonths.map((m) => (
+                      <option key={m} value={String(m)}>
+                        {MONTHS[m - 1]}
+                      </option>
+                    ))}
                 </select>
               </div>
             )}
