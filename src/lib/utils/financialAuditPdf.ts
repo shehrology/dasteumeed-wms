@@ -3,7 +3,7 @@ import autoTable from 'jspdf-autotable';
 import type { FinancialReportDataset } from './financialReportEngine';
 import { formatCurrency } from './helpers';
 
-const FOOTER_TEXT = 'Dast-e-Umeed Welfare | Official Financial Audit Report';
+const FOOTER_TEXT = 'This is a system-generated Financial Audit Report; signature not required.';
 
 async function loadCleanedLogoDataUrl(): Promise<{ dataUrl: string; width: number; height: number } | null> {
   try {
