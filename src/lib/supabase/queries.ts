@@ -1165,3 +1165,17 @@ export async function notifyApprovalDecision(entityType: 'donation' | 'welfare_a
     windowMinutes: 10,
   });
 }
+
+
+export async function updateConfigSetting(
+  category: string,
+  key: string,
+  value: Record<string, any>
+): Promise<void> {
+  const { error } = await supabase
+    .from('config_settings')
+    .update({ value })
+    .eq('category', category)
+    .eq('key', key);
+  if (error) throw error;
+}

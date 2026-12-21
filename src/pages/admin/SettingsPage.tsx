@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { getAllConfigSettings } from '../../lib/supabase/queries';
+import { getAllConfigSettings, updateConfigSetting } from '../../lib/supabase/queries';
 import { Select } from '../../components/ui/Select';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { ConfigSetting } from '../../types';
@@ -31,8 +31,6 @@ export function AdminSettingsPage() {
   const [showMessage, setShowMessage] = useState<'success' | 'error' | null>(null);
   const [messageText, setMessageText] = useState<string>('');
   const [activeSection, setActiveSection] = useState<SettingsTab>('payment');
-  const [donationFilter, setDonationFilter] = useState<'all' | 'enabled' | 'disabled'>('all');
-  const [aidFilter, setAidFilter] = useState<'all' | 'enabled' | 'disabled'>('all');
 
   useEffect(() => {
     const fetchSettings = async () => {
@@ -51,17 +49,40 @@ export function AdminSettingsPage() {
     fetchSettings();
   }, []);
 
-  const handleUpdate = async (key: string, _value: string | boolean) => {
+  const handleTogglePayment = async (setting: ConfigSetting, nextEnabled: boolean) => {
+    const prevConfig = config;
+    const nextValue = { ...setting.value, enabled: nextEnabled };
+
+    // Instant UI update
+    setConfig((curr) =>
+      curr.map((c) =>
+        c.category === setting.category && c.key === setting.key
+          ? { ...c, value: nextValue }
+          : c
+      )
+    );
+
     try {
+      await updateConfigSetting(setting.category, setting.key, nextValue);
       setShowMessage('success');
-      setMessageText(`Setting "${key}" updated successfully.`);
+      setMessageText(
+        `"${setting.value.label}" ${nextEnabled ? 'enabled' : 'disabled'} for ${setting.category === 'donation_payment_method' ? 'Donations' : 'Welfare Aid'}.`
+      );
       setTimeout(() => setShowMessage(null), 3000);
     } catch (err) {
+      // Revert UI on error
+      setConfig(prevConfig);
       console.error('Failed to update setting:', err);
       setShowMessage('error');
-      setMessageText('Failed to update setting. Please try again.');
-      setTimeout(() => setShowMessage(null), 3000);
+      setMessageText('Failed to save setting in database. Please check permissions/RLS and try again.');
+      setTimeout(() => setShowMessage(null), 4000);
     }
+  };
+
+  const handleUpdate = async (key: string, _value: string | boolean) => {
+    setShowMessage('success');
+    setMessageText(`Setting "${key}" updated successfully.`);
+    setTimeout(() => setShowMessage(null), 3000);
   };
 
   const paymentMethods = config.filter(
@@ -128,67 +149,39 @@ export function AdminSettingsPage() {
         const donationMethods = paymentMethods.filter((c) => c.category === 'donation_payment_method');
         const aidMethods = paymentMethods.filter((c) => c.category === 'aid_payment_method');
 
-        const filterList = (list: ConfigSetting[], filter: 'all' | 'enabled' | 'disabled') =>
-          list.filter((item) => {
-            const isEnabled = Boolean(item.value?.enabled);
-            if (filter === 'enabled') return isEnabled;
-            if (filter === 'disabled') return !isEnabled;
-            return true;
-          });
-
         const renderSection = (
           title: string,
           subtitle: string,
           badgeClass: string,
-          list: ConfigSetting[],
-          filter: 'all' | 'enabled' | 'disabled',
-          setFilter: (v: 'all' | 'enabled' | 'disabled') => void
+          list: ConfigSetting[]
         ) => {
           const enabledCount = list.filter((i) => Boolean(i.value?.enabled)).length;
-          const visible = filterList(list, filter);
-
           return (
             <Card className="border-gray-200 shadow-sm">
               <CardHeader className="border-b border-gray-100 pb-4">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center justify-between gap-3">
                   <div>
-                    <div className="flex items-center gap-2">
-                      <CardTitle className="text-base font-semibold text-gray-900">{title}</CardTitle>
-                      <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-medium', badgeClass)}>
-                        {enabledCount} / {list.length} Enabled
-                      </span>
-                    </div>
+                    <CardTitle className="text-base font-semibold text-gray-900">{title}</CardTitle>
                     <p className="mt-0.5 text-xs text-gray-500">{subtitle}</p>
                   </div>
-
-                  <div className="w-full sm:w-44">
-                    <Select
-                      options={[
-                        { value: 'all', label: 'Show: All' },
-                        { value: 'enabled', label: 'Show: Enabled Only' },
-                        { value: 'disabled', label: 'Show: Disabled Only' },
-                      ]}
-                      value={filter}
-                      onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
-                        setFilter(e.target.value as 'all' | 'enabled' | 'disabled')
-                      }
-                    />
-                  </div>
+                  <span className={cn('shrink-0 rounded-full px-2.5 py-1 text-xs font-medium', badgeClass)}>
+                    {enabledCount} / {list.length} Enabled
+                  </span>
                 </div>
               </CardHeader>
 
               <CardContent className="p-0">
                 {loading ? (
                   <div className="py-8 text-center text-sm text-gray-500">Loading methods...</div>
-                ) : visible.length === 0 ? (
-                  <div className="py-8 text-center text-sm text-gray-500">No payment methods match this filter.</div>
+                ) : list.length === 0 ? (
+                  <div className="py-8 text-center text-sm text-gray-500">No payment methods configured.</div>
                 ) : (
                   <ul className="divide-y divide-gray-100">
-                    {visible.map((setting) => {
+                    {list.map((setting) => {
                       const enabled = Boolean(setting.value?.enabled);
                       return (
                         <li
-                          key={setting.key}
+                          key={`${setting.category}-${setting.key}`}
                           className="flex items-center justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-gray-50/70"
                         >
                           <div className="flex items-center gap-3 min-w-0">
@@ -206,20 +199,17 @@ export function AdminSettingsPage() {
                           <div className="flex items-center gap-3 shrink-0">
                             <span
                               className={cn(
-                                'hidden sm:inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-medium',
-                                enabled
-                                  ? 'bg-emerald-50 text-emerald-700'
-                                  : 'bg-gray-100 text-gray-500'
+                                'rounded-full px-2.5 py-0.5 text-[11px] font-medium',
+                                enabled ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-500'
                               )}
                             >
                               {enabled ? 'Enabled' : 'Disabled'}
                             </span>
-
                             <button
                               type="button"
                               role="switch"
                               aria-checked={enabled}
-                              onClick={() => handleUpdate(setting.key, !enabled)}
+                              onClick={() => handleTogglePayment(setting, !enabled)}
                               className={cn(
                                 'relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-1',
                                 enabled ? 'bg-emerald-600' : 'bg-gray-200'
@@ -251,24 +241,20 @@ export function AdminSettingsPage() {
                 'Donations',
                 'Allowed payment channels for incoming donations.',
                 'bg-emerald-50 text-emerald-700',
-                donationMethods,
-                donationFilter,
-                setDonationFilter
+                donationMethods
               )}
               {renderSection(
                 'Welfare Aid',
                 'Allowed payment channels for outgoing aid disbursements.',
                 'bg-blue-50 text-blue-700',
-                aidMethods,
-                aidFilter,
-                setAidFilter
+                aidMethods
               )}
             </div>
 
             <div className="flex items-start gap-2.5 rounded-lg border border-blue-100 bg-blue-50/70 p-3.5 text-xs text-blue-800">
               <Info className="h-4 w-4 shrink-0 mt-0.5 text-blue-600" />
               <p>
-                Donations and Welfare Aid payment methods are managed independently. Use the dropdown in each section to quickly filter <strong>Enabled Only</strong> or <strong>Disabled Only</strong> channels, or toggle any switch to update.
+                Donations and Welfare Aid payment methods are managed independently. Toggle any switch to save directly to the database.
               </p>
             </div>
           </div>
