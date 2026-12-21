@@ -32,56 +32,59 @@ export async function generateFinancialAuditPdf(dataset: FinancialReportDataset)
   const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
-  const margin = 36;
+  const margin = 34;
   const contentWidth = pageWidth - margin * 2;
+  const borderColor: [number, number, number] = [156, 163, 175];
 
   const logo = await loadLogoDataUrl();
   let y = margin;
 
+  // --- PAGE 1 OFFICIAL HEADER (NO BORDER/FILL AROUND LOGO) ---
   if (logo) {
-    const maxBox = 54;
+    const maxBox = 68;
     const ratio = logo.width / logo.height;
     const drawW = ratio >= 1 ? maxBox : maxBox * ratio;
     const drawH = ratio >= 1 ? maxBox / ratio : maxBox;
-    doc.addImage(logo.dataUrl, 'PNG', margin, y, drawW, drawH);
+    doc.addImage(logo.dataUrl, 'PNG', margin, y, drawW, drawH, undefined, 'FAST');
   }
 
-  const textX = margin + 66;
+  const textX = margin + 80;
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(15);
+  doc.setFontSize(15.5);
   doc.setTextColor(17, 24, 39);
-  doc.text('Dast-e-Umeed Welfare', textX, y + 14);
+  doc.text('Dast-e-Umeed Welfare', textX, y + 16);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
   doc.setTextColor(75, 85, 99);
-  doc.text('Village Hund, Swabi, Khyber Pakhtunkhwa, Pakistan', textX, y + 28);
-  doc.text('WhatsApp: 03401820187  |  Email: dasteumeedofficial@gmail.com', textX, y + 41);
+  doc.text('Village Hund, Swabi, Khyber Pakhtunkhwa, Pakistan', textX, y + 31);
+  doc.text('WhatsApp: 03401820187  |  Email: dasteumeedofficial@gmail.com', textX, y + 45);
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
   doc.setTextColor(5, 150, 105);
-  doc.text('Official Financial Audit Report', pageWidth - margin, y + 14, { align: 'right' });
+  doc.text('Official Financial Audit Report', pageWidth - margin, y + 16, { align: 'right' });
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
   doc.setTextColor(55, 65, 81);
-  doc.text(`Reporting Period: ${dataset.summary.periodLabel}`, pageWidth - margin, y + 29, { align: 'right' });
-  doc.text(`Generated: ${new Date().toLocaleDateString('en-PK')}`, pageWidth - margin, y + 42, { align: 'right' });
+  doc.text(`Reporting Period: ${dataset.summary.periodLabel}`, pageWidth - margin, y + 31, { align: 'right' });
+  doc.text(`Generated: ${new Date().toLocaleDateString('en-PK')}`, pageWidth - margin, y + 45, { align: 'right' });
 
-  y += 66;
+  y += 78;
   doc.setDrawColor(209, 213, 219);
   doc.setLineWidth(1);
   doc.line(margin, y, pageWidth - margin, y);
   y += 16;
 
+  // --- FINANCIAL SUMMARY (PAGE 1 ONLY) ---
+  const s = dataset.summary;
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11.5);
   doc.setTextColor(17, 24, 39);
   doc.text('Financial Summary', margin, y);
   y += 6;
 
-  const s = dataset.summary;
   autoTable(doc, {
     startY: y,
     margin: { left: margin, right: margin, bottom: 48 },
@@ -92,10 +95,11 @@ export async function generateFinancialAuditPdf(dataset: FinancialReportDataset)
       ['Total Welfare Aid Distributed', formatCurrency(s.totalAid)],
       ['Closing Balance', formatCurrency(s.closingBalance)],
       ['Current Available Organization Balance', formatCurrency(s.currentAvailableBalance)],
-      ['Total Approved Transactions', String(s.totalApprovedTransactions)],
     ],
     theme: 'grid',
-    styles: { fontSize: 9.5, cellPadding: 6, overflow: 'linebreak' },
+    tableLineColor: borderColor,
+    tableLineWidth: 0.6,
+    styles: { fontSize: 9.5, cellPadding: 6, lineColor: borderColor, lineWidth: 0.6, overflow: 'linebreak' },
     headStyles: { fillColor: [5, 150, 105], textColor: 255, fontStyle: 'bold' },
     columnStyles: {
       0: { cellWidth: contentWidth * 0.68 },
@@ -103,63 +107,124 @@ export async function generateFinancialAuditPdf(dataset: FinancialReportDataset)
     },
   });
 
-  y = (doc as any).lastAutoTable.finalY + 18;
+  y = (doc as any).lastAutoTable.finalY + 14;
+
+  // --- TRANSACTION & AID DISTRIBUTION SUMMARY ---
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.setTextColor(17, 24, 39);
+  doc.text('Transaction & Aid Distribution Summary', margin, y);
+  y += 6;
+
+  autoTable(doc, {
+    startY: y,
+    margin: { left: margin, right: margin, bottom: 48 },
+    head: [['Metric', 'Count']],
+    body: [
+      ['Total Transactions', String(s.totalApprovedTransactions)],
+      ['Total Aid Distributions', String(s.totalAidDistributions ?? dataset.filteredAidCount)],
+    ],
+    theme: 'grid',
+    tableLineColor: borderColor,
+    tableLineWidth: 0.6,
+    styles: { fontSize: 9.5, cellPadding: 5.5, lineColor: borderColor, lineWidth: 0.6 },
+    headStyles: { fillColor: [17, 24, 39], textColor: 255, fontStyle: 'bold' },
+    columnStyles: {
+      0: { cellWidth: contentWidth * 0.68 },
+      1: { cellWidth: contentWidth * 0.32, halign: 'right', fontStyle: 'bold' },
+    },
+  });
+
+  y = (doc as any).lastAutoTable.finalY + 16;
+
+  // --- DYNAMIC FINANCIAL BREAKDOWN ---
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11.5);
   doc.setTextColor(17, 24, 39);
-  doc.text('Monthly Financial Breakdown', margin, y);
+  doc.text(s.breakdownHeading || 'Financial Breakdown', margin, y);
   y += 6;
+
+  const totalIncome = dataset.monthlyBreakdown.reduce((acc, m) => acc + m.income, 0);
+  const totalExpense = dataset.monthlyBreakdown.reduce((acc, m) => acc + m.expense, 0);
+  const totalNet = totalIncome - totalExpense;
 
   const monthlyBody =
     dataset.monthlyBreakdown.length > 0
-      ? dataset.monthlyBreakdown.map((m) => [
-          m.label,
-          formatCurrency(m.income),
-          formatCurrency(m.expense),
-          formatCurrency(m.netMovement),
-        ])
+      ? [
+          ...dataset.monthlyBreakdown.map((m) => [
+            m.label,
+            formatCurrency(m.income),
+            formatCurrency(m.expense),
+            formatCurrency(m.netMovement),
+          ]),
+          [
+            { content: 'TOTAL', styles: { fontStyle: 'bold', fillColor: [243, 244, 246] } },
+            { content: formatCurrency(totalIncome), styles: { fontStyle: 'bold', fillColor: [243, 244, 246] } },
+            { content: formatCurrency(totalExpense), styles: { fontStyle: 'bold', fillColor: [243, 244, 246] } },
+            { content: formatCurrency(totalNet), styles: { fontStyle: 'bold', fillColor: [243, 244, 246] } },
+          ],
+        ]
       : [['No approved financial activity in selected period', '-', '-', '-']];
 
   autoTable(doc, {
     startY: y,
     margin: { left: margin, right: margin, bottom: 48 },
-    head: [['Month and Year', 'Total Income', 'Total Welfare Aid / Expenses', 'Net Movement']],
-    body: monthlyBody,
-    theme: 'striped',
-    styles: { fontSize: 9, cellPadding: 5.5, overflow: 'linebreak' },
-    headStyles: { fillColor: [17, 24, 39], textColor: 255 },
+    head: [['Period', 'Total Income', 'Total Welfare Aid / Expenses', 'Net Movement']],
+    body: monthlyBody as any,
+    theme: 'grid',
+    tableLineColor: borderColor,
+    tableLineWidth: 0.6,
+    styles: { fontSize: 9, cellPadding: 5.5, lineColor: borderColor, lineWidth: 0.6, overflow: 'linebreak' },
+    headStyles: { fillColor: [17, 24, 39], textColor: 255, fontStyle: 'bold' },
     columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' }, 3: { halign: 'right' } },
   });
 
-  y = (doc as any).lastAutoTable.finalY + 18;
+  y = (doc as any).lastAutoTable.finalY + 16;
+
+  // --- COMPLETE TRANSACTION LEDGER (SINGLE FINAL TOTAL ROW) ---
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11.5);
   doc.setTextColor(17, 24, 39);
   doc.text('Complete Transaction Ledger', margin, y);
   y += 6;
 
+  const ledgerIncomeSum = dataset.ledger.reduce((acc, r) => acc + r.income, 0);
+  const ledgerExpenseSum = dataset.ledger.reduce((acc, r) => acc + r.expense, 0);
+  const finalRunningBalance =
+    dataset.ledger.length > 0 ? dataset.ledger[dataset.ledger.length - 1].runningBalance : s.openingBalance;
+
   const ledgerBody =
     dataset.ledger.length > 0
-      ? dataset.ledger.map((r) => [
-          r.date,
-          r.txNumber,
-          r.type,
-          r.description,
-          r.income > 0 ? formatCurrency(r.income) : '-',
-          r.expense > 0 ? formatCurrency(r.expense) : '-',
-          formatCurrency(r.runningBalance),
-        ])
+      ? [
+          ...dataset.ledger.map((r) => [
+            r.date,
+            r.txNumber,
+            r.type,
+            r.description,
+            r.income > 0 ? formatCurrency(r.income) : '-',
+            r.expense > 0 ? formatCurrency(r.expense) : '-',
+            formatCurrency(r.runningBalance),
+          ]),
+          [
+            { content: 'TOTAL', colSpan: 4, styles: { fontStyle: 'bold', fillColor: [243, 244, 246] } },
+            { content: formatCurrency(ledgerIncomeSum), styles: { fontStyle: 'bold', fillColor: [243, 244, 246] } },
+            { content: formatCurrency(ledgerExpenseSum), styles: { fontStyle: 'bold', fillColor: [243, 244, 246] } },
+            { content: formatCurrency(finalRunningBalance), styles: { fontStyle: 'bold', fillColor: [243, 244, 246] } },
+          ],
+        ]
       : [['-', '-', '-', 'No approved transactions in selected reporting period', '-', '-', formatCurrency(s.openingBalance)]];
 
   autoTable(doc, {
     startY: y,
     margin: { left: margin, right: margin, bottom: 48 },
     head: [['Date', 'TX ID', 'Type', 'Description / Beneficiary', 'Income', 'Expense', 'Running Balance']],
-    body: ledgerBody,
+    body: ledgerBody as any,
     theme: 'grid',
+    tableLineColor: borderColor,
+    tableLineWidth: 0.6,
     rowPageBreak: 'avoid',
-    styles: { fontSize: 8, cellPadding: 4.5, overflow: 'linebreak' },
-    headStyles: { fillColor: [5, 150, 105], textColor: 255 },
+    styles: { fontSize: 8, cellPadding: 4.5, lineColor: borderColor, lineWidth: 0.6, overflow: 'linebreak' },
+    headStyles: { fillColor: [5, 150, 105], textColor: 255, fontStyle: 'bold' },
     columnStyles: {
       0: { cellWidth: 62 },
       1: { cellWidth: 66 },
@@ -174,7 +239,7 @@ export async function generateFinancialAuditPdf(dataset: FinancialReportDataset)
   const totalPages = doc.getNumberOfPages();
   for (let i = 1; i <= totalPages; i++) {
     doc.setPage(i);
-    doc.setDrawColor(229, 231, 235);
+    doc.setDrawColor(209, 213, 219);
     doc.setLineWidth(0.75);
     doc.line(margin, pageHeight - 34, pageWidth - margin, pageHeight - 34);
 

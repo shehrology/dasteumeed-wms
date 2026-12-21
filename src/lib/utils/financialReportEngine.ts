@@ -51,7 +51,9 @@ export interface FinancialSummary {
   closingBalance: number;
   currentAvailableBalance: number;
   totalApprovedTransactions: number;
+  totalAidDistributions: number;
   periodLabel: string;
+  breakdownHeading: string;
 }
 
 export interface FinancialReportDataset {
@@ -373,7 +375,16 @@ export function buildFinancialReportDataset(params: {
       closingBalance,
       currentAvailableBalance,
       totalApprovedTransactions: ledger.length,
+      totalAidDistributions: filteredAid.length,
       periodLabel: bounds.label,
+      breakdownHeading:
+        filters.mode === 'month'
+          ? 'Monthly Financial Breakdown'
+          : filters.mode === 'week'
+          ? 'Weekly Financial Breakdown'
+          : filters.mode === 'day'
+          ? 'Daily Financial Breakdown'
+          : 'Financial Breakdown',
     },
     monthlyBreakdown: Array.from(monthMap.values()).sort((a, b) => a.key.localeCompare(b.key)),
     ledger,
