@@ -297,7 +297,7 @@ export function openAidStatementPdf(data: AidStatementPdfData): void {
     </div>
 
     <div class="footer-note">
-      This is a system-generated statement; signature not required.
+      This is a system-generated welfare aid record; signature not required.
     </div>
   </div>
 </body>
