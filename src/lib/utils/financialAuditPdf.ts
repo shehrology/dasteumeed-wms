@@ -3,26 +3,61 @@ import autoTable from 'jspdf-autotable';
 import type { FinancialReportDataset } from './financialReportEngine';
 import { formatCurrency } from './helpers';
 
-const FOOTER_TEXT = 'This is a system-generated statement; signature not required';
+const FOOTER_TEXT = 'Dast-e-Umeed Welfare | Official Financial Audit Report';
 
-async function loadLogoDataUrl(): Promise<{ dataUrl: string; width: number; height: number } | null> {
+async function loadCleanedLogoDataUrl(): Promise<{ dataUrl: string; width: number; height: number } | null> {
   try {
     const res = await fetch('/logo.png', { cache: 'no-store' });
     if (!res.ok) return null;
     const blob = await res.blob();
-    const dataUrl = await new Promise<string>((resolve, reject) => {
+    const rawUrl = await new Promise<string>((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(String(reader.result));
       reader.onerror = reject;
       reader.readAsDataURL(blob);
     });
-    const dims = await new Promise<{ width: number; height: number }>((resolve) => {
-      const img = new Image();
-      img.onload = () => resolve({ width: img.naturalWidth || 1, height: img.naturalHeight || 1 });
-      img.onerror = () => resolve({ width: 1, height: 1 });
-      img.src = dataUrl;
+
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = reject;
+      el.src = rawUrl;
     });
-    return { dataUrl, ...dims };
+
+    const width = img.naturalWidth || 1;
+    const height = img.naturalHeight || 1;
+
+    // Remove light/cream outer backdrop pixels while keeping artwork & gold elements intact
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return { dataUrl: rawUrl, width, height };
+
+    ctx.drawImage(img, 0, 0);
+    const imgData = ctx.getImageData(0, 0, width, height);
+    const d = imgData.data;
+
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i];
+      const g = d[i + 1];
+      const b = d[i + 2];
+      const a = d[i + 3];
+      if (a === 0) continue;
+
+      const isWarmCreamBackdrop = r >= 235 && g >= 225 && b >= 200 && r - b < 38;
+      const isNearWhiteBackdrop = r >= 242 && g >= 242 && b >= 242;
+      if (isWarmCreamBackdrop || isNearWhiteBackdrop) {
+        d[i + 3] = 0;
+      }
+    }
+
+    ctx.putImageData(imgData, 0, 0);
+    return {
+      dataUrl: canvas.toDataURL('image/png'),
+      width,
+      height,
+    };
   } catch {
     return null;
   }
@@ -36,29 +71,29 @@ export async function generateFinancialAuditPdf(dataset: FinancialReportDataset)
   const contentWidth = pageWidth - margin * 2;
   const borderColor: [number, number, number] = [156, 163, 175];
 
-  const logo = await loadLogoDataUrl();
+  const logo = await loadCleanedLogoDataUrl();
   let y = margin;
 
-  // --- PAGE 1 OFFICIAL HEADER (NO BORDER/FILL AROUND LOGO) ---
+  // --- PAGE 1 OFFICIAL HEADER (CLEAN, LARGER, NO YELLOW BOX) ---
   if (logo) {
-    const maxBox = 68;
+    const maxBox = 76;
     const ratio = logo.width / logo.height;
     const drawW = ratio >= 1 ? maxBox : maxBox * ratio;
     const drawH = ratio >= 1 ? maxBox / ratio : maxBox;
-    doc.addImage(logo.dataUrl, 'PNG', margin, y, drawW, drawH, undefined, 'FAST');
+    doc.addImage(logo.dataUrl, 'PNG', margin, y - 4, drawW, drawH, undefined, 'FAST');
   }
 
-  const textX = margin + 80;
+  const textX = margin + 88;
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(15.5);
+  doc.setFontSize(16);
   doc.setTextColor(17, 24, 39);
   doc.text('Dast-e-Umeed Welfare', textX, y + 16);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
   doc.setTextColor(75, 85, 99);
-  doc.text('Village Hund, Swabi, Khyber Pakhtunkhwa, Pakistan', textX, y + 31);
-  doc.text('WhatsApp: 03401820187  |  Email: dasteumeedofficial@gmail.com', textX, y + 45);
+  doc.text('Village Hund, Swabi, Khyber Pakhtunkhwa, Pakistan', textX, y + 32);
+  doc.text('WhatsApp: 03401820187  |  Email: dasteumeedofficial@gmail.com', textX, y + 46);
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
@@ -68,17 +103,22 @@ export async function generateFinancialAuditPdf(dataset: FinancialReportDataset)
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
   doc.setTextColor(55, 65, 81);
-  doc.text(`Reporting Period: ${dataset.summary.periodLabel}`, pageWidth - margin, y + 31, { align: 'right' });
-  doc.text(`Generated: ${new Date().toLocaleDateString('en-PK')}`, pageWidth - margin, y + 45, { align: 'right' });
+  doc.text(`Reporting Period: ${dataset.summary.periodLabel}`, pageWidth - margin, y + 32, { align: 'right' });
+  doc.text(`Generated: ${new Date().toLocaleDateString('en-PK')}`, pageWidth - margin, y + 46, { align: 'right' });
 
-  y += 78;
+  y += 82;
   doc.setDrawColor(209, 213, 219);
   doc.setLineWidth(1);
   doc.line(margin, y, pageWidth - margin, y);
-  y += 16;
+  y += 18;
 
-  // --- FINANCIAL SUMMARY (PAGE 1 ONLY) ---
-  const s = dataset.summary;
+  // --- FINANCIAL SUMMARY (COMBINED COUNTS ROW, NO SEPARATE TABLE) ---
+  const s = dataset.summary as FinancialReportDataset['summary'] & {
+    totalAidDistributions?: number;
+    breakdownHeading?: string;
+  };
+  const aidCount = s.totalAidDistributions ?? dataset.filteredAidCount;
+
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11.5);
   doc.setTextColor(17, 24, 39);
@@ -95,6 +135,7 @@ export async function generateFinancialAuditPdf(dataset: FinancialReportDataset)
       ['Total Welfare Aid Distributed', formatCurrency(s.totalAid)],
       ['Closing Balance', formatCurrency(s.closingBalance)],
       ['Current Available Organization Balance', formatCurrency(s.currentAvailableBalance)],
+      ['Total Transactions / Aid Distributions', `${s.totalApprovedTransactions} / ${aidCount}`],
     ],
     theme: 'grid',
     tableLineColor: borderColor,
@@ -107,35 +148,7 @@ export async function generateFinancialAuditPdf(dataset: FinancialReportDataset)
     },
   });
 
-  y = (doc as any).lastAutoTable.finalY + 14;
-
-  // --- TRANSACTION & AID DISTRIBUTION SUMMARY ---
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(11);
-  doc.setTextColor(17, 24, 39);
-  doc.text('Transaction & Aid Distribution Summary', margin, y);
-  y += 6;
-
-  autoTable(doc, {
-    startY: y,
-    margin: { left: margin, right: margin, bottom: 48 },
-    head: [['Metric', 'Count']],
-    body: [
-      ['Total Transactions', String(s.totalApprovedTransactions)],
-      ['Total Aid Distributions', String(s.totalAidDistributions ?? dataset.filteredAidCount)],
-    ],
-    theme: 'grid',
-    tableLineColor: borderColor,
-    tableLineWidth: 0.6,
-    styles: { fontSize: 9.5, cellPadding: 5.5, lineColor: borderColor, lineWidth: 0.6 },
-    headStyles: { fillColor: [17, 24, 39], textColor: 255, fontStyle: 'bold' },
-    columnStyles: {
-      0: { cellWidth: contentWidth * 0.68 },
-      1: { cellWidth: contentWidth * 0.32, halign: 'right', fontStyle: 'bold' },
-    },
-  });
-
-  y = (doc as any).lastAutoTable.finalY + 16;
+  y = (doc as any).lastAutoTable.finalY + 18;
 
   // --- DYNAMIC FINANCIAL BREAKDOWN ---
   doc.setFont('helvetica', 'bold');
@@ -179,7 +192,7 @@ export async function generateFinancialAuditPdf(dataset: FinancialReportDataset)
     columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' }, 3: { halign: 'right' } },
   });
 
-  y = (doc as any).lastAutoTable.finalY + 16;
+  y = (doc as any).lastAutoTable.finalY + 18;
 
   // --- COMPLETE TRANSACTION LEDGER (SINGLE FINAL TOTAL ROW) ---
   doc.setFont('helvetica', 'bold');
@@ -236,6 +249,7 @@ export async function generateFinancialAuditPdf(dataset: FinancialReportDataset)
     },
   });
 
+  // --- EVERY PAGE FOOTER (CENTERED TEXT + RIGHT PAGE NUMBER) ---
   const totalPages = doc.getNumberOfPages();
   for (let i = 1; i <= totalPages; i++) {
     doc.setPage(i);
@@ -243,12 +257,10 @@ export async function generateFinancialAuditPdf(dataset: FinancialReportDataset)
     doc.setLineWidth(0.75);
     doc.line(margin, pageHeight - 34, pageWidth - margin, pageHeight - 34);
 
-    doc.setFont('helvetica', 'italic');
+    doc.setFont('helvetica', 'normal');
     doc.setFontSize(8.5);
     doc.setTextColor(107, 114, 128);
-    doc.text(FOOTER_TEXT, margin, pageHeight - 20);
-
-    doc.setFont('helvetica', 'normal');
+    doc.text(FOOTER_TEXT, pageWidth / 2, pageHeight - 20, { align: 'center' });
     doc.text(`Page ${i} of ${totalPages}`, pageWidth - margin, pageHeight - 20, { align: 'right' });
   }
 
