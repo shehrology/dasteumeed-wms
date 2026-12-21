@@ -19,7 +19,7 @@ export interface AidStatementPdfData {
 const ORG_INFO = {
   name: 'Dast-e-Umeed Welfare',
   email: 'dasteumeedofficial@gmail.com',
-  phone: '03401820187',
+  whatsapp: '03401820187',
   area: 'Village Hund, Swabi, Khyber Pakhtunkhwa, Pakistan',
   logoPath: '/logo.png',
 };
@@ -36,12 +36,21 @@ export function openAidStatementPdf(data: AidStatementPdfData): void {
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
   const logoUrl = `${origin}${ORG_INFO.logoPath}`;
 
-  const proofBlock = (title: string, url?: string | null) => {
-    if (!url) {
-      return `<div class="proof-card"><div class="proof-title">${esc(title)}</div><div class="proof-empty">No ${esc(title)}</div></div>`;
-    }
-    return `<div class="proof-card"><div class="proof-title">${esc(title)}</div><img src="${esc(url)}" alt="${esc(title)}" class="proof-img" /></div>`;
-  };
+  const imagesList = [
+    { title: 'Original Receipt', url: data.receiptUrl },
+    { title: 'Distribution Photo', url: data.photoUrl },
+    { title: 'Additional Proof', url: data.additionalProofUrl },
+  ].filter((img) => Boolean(img.url));
+
+  const proofImagesHtml = imagesList.length > 0
+    ? imagesList
+        .map(
+          (img) => `<div class="proof-item">
+            <img src="${esc(img.url!)}" alt="${esc(img.title)}" class="proof-img" />
+          </div>`
+        )
+        .join('')
+    : '';
 
   const historyLine = data.reviewedLine
     ? `${esc(data.submittedLine)} &nbsp;|&nbsp; ${esc(data.reviewedLine)}`
@@ -53,7 +62,7 @@ export function openAidStatementPdf(data: AidStatementPdfData): void {
   <meta charset="utf-8" />
   <title>${esc(data.aidNumber)} - Welfare Aid Statement</title>
   <style>
-    @page { size: A4; margin: 14mm; }
+    @page { size: A4; margin: 12mm; }
     * { box-sizing: border-box; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
@@ -82,25 +91,47 @@ export function openAidStatementPdf(data: AidStatementPdfData): void {
       font-weight: 600;
       cursor: pointer;
     }
-    .page { max-width: 820px; margin: 0 auto; padding: 20px; }
+    .page { max-width: 820px; margin: 0 auto; padding: 18px; }
     .org-header {
+      position: relative;
       display: flex;
       align-items: center;
-      gap: 16px;
+      justify-content: center;
+      min-height: 92px;
       padding-bottom: 14px;
       border-bottom: 2px solid #059669;
       margin-bottom: 16px;
     }
     .org-logo {
-      width: 64px;
-      height: 64px;
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 88px;
+      height: 88px;
       object-fit: contain;
-      border-radius: 8px;
-      flex-shrink: 0;
     }
-    .org-meta { flex: 1; }
-    .org-name { font-size: 20px; font-weight: 700; color: #065f46; margin: 0 0 2px 0; }
-    .org-sub { font-size: 11px; color: #4b5563; margin: 2px 0; }
+    .org-meta {
+      text-align: center;
+      padding: 0 96px;
+    }
+    .org-name {
+      font-size: 24px;
+      font-weight: 700;
+      color: #065f46;
+      margin: 0 0 4px 0;
+      letter-spacing: 0.01em;
+    }
+    .org-area {
+      font-size: 12px;
+      color: #374151;
+      margin: 0 0 3px 0;
+    }
+    .org-contact {
+      font-size: 11.5px;
+      color: #4b5563;
+      margin: 0;
+      white-space: nowrap;
+    }
     .title-bar {
       display: flex;
       align-items: center;
@@ -123,7 +154,7 @@ export function openAidStatementPdf(data: AidStatementPdfData): void {
       border-radius: 8px;
       background: #f9fafb;
       overflow: hidden;
-      margin-bottom: 16px;
+      margin-bottom: 18px;
     }
     .grid-3 {
       display: grid;
@@ -136,39 +167,38 @@ export function openAidStatementPdf(data: AidStatementPdfData): void {
       display: grid;
       grid-template-columns: 1fr 1fr;
     }
-    .col-pane {
-      padding: 14px 16px;
-    }
-    .col-pane + .col-pane {
-      border-left: 1px solid #e5e7eb;
-    }
+    .col-pane { padding: 14px 16px; }
+    .col-pane + .col-pane { border-left: 1px solid #e5e7eb; }
     .field-label { font-size: 10px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 2px; }
     .field-value { font-size: 12.5px; font-weight: 600; color: #111827; word-break: break-word; }
     .field-amount { color: #dc2626; font-size: 14px; font-weight: 700; }
     .pane-title { font-size: 11.5px; font-weight: 700; color: #1f2937; margin: 0 0 6px 0; }
     .proofs {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-bottom: 16px;
-      page-break-inside: avoid;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-bottom: 18px;
     }
-    .proof-card {
-      border: 1px solid #e5e7eb;
-      border-radius: 8px;
-      padding: 8px;
+    .proof-item {
       text-align: center;
-      background: #fff;
+      page-break-inside: avoid;
+      break-inside: avoid;
     }
-    .proof-title { font-size: 10.5px; font-weight: 600; color: #374151; margin-bottom: 6px; }
-    .proof-img { max-width: 100%; max-height: 150px; object-fit: contain; border-radius: 4px; }
-    .proof-empty { font-size: 10px; color: #9ca3af; padding: 24px 0; }
+    .proof-img {
+      width: auto;
+      max-width: 100%;
+      max-height: 460px;
+      height: auto;
+      object-fit: contain;
+      display: block;
+      margin: 0 auto;
+    }
     .history-box {
       border: 1px solid #e5e7eb;
       border-radius: 8px;
       background: #f9fafb;
       padding: 10px 14px;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
       page-break-inside: avoid;
     }
     .history-title { font-size: 11px; font-weight: 700; color: #1f2937; margin: 0 0 4px 0; }
@@ -196,8 +226,8 @@ export function openAidStatementPdf(data: AidStatementPdfData): void {
       <img src="${esc(logoUrl)}" alt="Dast-e-Umeed Welfare Logo" class="org-logo" />
       <div class="org-meta">
         <h2 class="org-name">${esc(ORG_INFO.name)}</h2>
-        <p class="org-sub"><strong>Email:</strong> ${esc(ORG_INFO.email)} &nbsp;&bull;&nbsp; <strong>Phone / WhatsApp:</strong> ${esc(ORG_INFO.phone)}</p>
-        <p class="org-sub"><strong>Operational Area:</strong> ${esc(ORG_INFO.area)}</p>
+        <p class="org-area">${esc(ORG_INFO.area)}</p>
+        <p class="org-contact">Email: ${esc(ORG_INFO.email)} &nbsp;&bull;&nbsp; WhatsApp: ${esc(ORG_INFO.whatsapp)}</p>
       </div>
     </div>
 
@@ -249,11 +279,7 @@ export function openAidStatementPdf(data: AidStatementPdfData): void {
       </div>
     </div>
 
-    <div class="proofs">
-      ${proofBlock('Original Receipt', data.receiptUrl)}
-      ${proofBlock('Distribution Photo', data.photoUrl)}
-      ${proofBlock('Additional Proof', data.additionalProofUrl)}
-    </div>
+    ${proofImagesHtml ? `<div class="proofs">${proofImagesHtml}</div>` : ''}
 
     <div class="history-box">
       <div class="history-title">Submission Information &amp; Approval History</div>
