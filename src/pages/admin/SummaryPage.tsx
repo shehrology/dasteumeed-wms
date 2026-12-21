@@ -10,9 +10,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Ca
 import { Donation, WelfareAid, Statement } from '../../types';
 import { formatCurrency, formatDate, formatNumber, formatPaymentMethod } from '../../lib/utils/helpers';
 import { FileText, FileSpreadsheet } from 'lucide-react';
-import { fetchFinancialReportSource, buildFinancialReportDataset, type ReportFilterMode } from '../../lib/utils/financialReportEngine';
-import { generateFinancialAuditPdf } from '../../lib/utils/financialAuditPdf';
-import { exportFinancialAuditExcel } from '../../lib/utils/financialAuditExcel';
 
 const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
@@ -51,51 +48,6 @@ async function resolveStatementPdfUrl(st: Statement): Promise<string> {
 
 export function AdminSummaryPage() {
 
-  const [exportingAudit, setExportingAudit] = useState<'pdf' | 'excel' | null>(null);
-
-  const handleExportAuditReport = async (format: 'pdf' | 'excel') => {
-    setExportingAudit(format);
-    try {
-      const source = await fetchFinancialReportSource();
-      const now = new Date();
-      const mode: ReportFilterMode =
-        selectedYear === 'all'
-          ? 'all'
-          : selectedMonth !== 'all'
-          ? 'month'
-          : 'year';
-
-      const yearVal = selectedYear !== 'all' ? Number(selectedYear) : now.getFullYear();
-      const monthVal = selectedMonth !== 'all' ? Number(selectedMonth) : now.getMonth() + 1;
-
-      const dataset = buildFinancialReportDataset({
-        donations: source.donations,
-        aid: source.aid,
-        openingBalanceMeta: source.openingBalanceMeta,
-        filters: {
-          mode,
-          year: Number.isFinite(yearVal) ? yearVal : now.getFullYear(),
-          month: Number.isFinite(monthVal) ? monthVal : now.getMonth() + 1,
-          anchorDate: now.toISOString().slice(0, 10),
-          startDate: '',
-          endDate: '',
-          paymentMethod: 'all',
-          categoryId: 'all',
-          search: '',
-        },
-      });
-
-      if (format === 'pdf') {
-        await generateFinancialAuditPdf(dataset);
-      } else {
-        await exportFinancialAuditExcel(dataset);
-      }
-    } catch (err) {
-      console.error('Failed to export financial audit report:', err);
-    } finally {
-      setExportingAudit(null);
-    }
-  };
 
   const [donations, setDonations] = useState<Donation[]>([]);
   const [aid, setAid] = useState<WelfareAid[]>([]);
@@ -182,23 +134,6 @@ export function AdminSummaryPage() {
       <Card><CardContent className="py-4"><div className="flex flex-wrap items-end gap-4">
         <Select label="Year" options={[{ value: 'all', label: 'All' }, ...availableYears.map(y => ({ value: String(y), label: String(y) }))]} value={selectedYear} onChange={e => { setSelectedYear(e.target.value); setSelectedMonth('all'); }} />
         {selectedYear !== 'all' && <Select label="Month" options={[{ value: 'all', label: 'All' }, ...availableMonths.map(m => ({ value: String(m), label: MONTH_NAMES[m - 1] }))]} value={selectedMonth} onChange={e => setSelectedMonth(e.target.value)} />}
-          <div className="flex flex-wrap items-center gap-2 ml-auto">
-            <Button
-              size="sm"
-              disabled={loading || exportingAudit !== null}
-              onClick={() => void handleExportAuditReport('pdf')}
-            >
-              {exportingAudit === 'pdf' ? 'Generating PDF...' : 'Audit PDF'}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={loading || exportingAudit !== null}
-              onClick={() => void handleExportAuditReport('excel')}
-            >
-              {exportingAudit === 'excel' ? 'Exporting Excel...' : 'Audit Excel'}
-            </Button>
-          </div>
       </div></CardContent></Card>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card className="p-6"><p className="text-sm text-gray-500">Total Donations {periodLabel}</p><p className="text-2xl font-bold text-green-600">{formatCurrency(donationTotal)}</p><p className="text-xs text-gray-500 mt-1">{formatNumber(filteredDonations.length)} Transactions</p></Card>
