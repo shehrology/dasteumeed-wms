@@ -216,17 +216,17 @@ const formatNotifSender = (n: any) => {
       items.push(
         { label: 'Dashboard', href: '/admin/dashboard', icon: <LayoutDashboard className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Organization Info', href: '/admin/organization-info', icon: <Building2 className="h-5 w-5" />, roles: ['admin'] },
-        { label: 'Financial Reporting', href: '/admin/financial-reporting', icon: <BarChart3 className="h-5 w-5" />, roles: ['admin'] },
-        { label: 'User Management', href: '/admin/users', icon: <Users className="h-5 w-5" />, roles: ['admin'] },
-        { label: 'Pending Approvals', href: '/admin/pending-approvals', icon: <ClipboardList className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Donations', href: '/admin/donations', icon: <Wallet className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Welfare Aid', href: '/admin/welfare-aid', icon: <Heart className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Statements', href: '/admin/statements', icon: <FileText className="h-5 w-5" />, roles: ['admin'] },
+        { label: 'Pending Approvals', href: '/admin/pending-approvals', icon: <ClipboardList className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Summary', href: '/admin/summary', icon: <BarChart2 className="h-5 w-5" />, roles: ['admin'] },
+        { label: 'Financial Reporting', href: '/admin/financial-reporting', icon: <BarChart3 className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Members', href: '/admin/members', icon: <Users className="h-5 w-5" />, roles: ['admin'] },
-        { label: 'Categories', href: '/admin/categories', icon: <ClipboardList className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Settings', href: '/admin/settings', icon: <Settings className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Audit Logs', href: '/admin/audit', icon: <Activity className="h-5 w-5" />, roles: ['admin'] },
+        { label: 'User Management', href: '/admin/users', icon: <Users className="h-5 w-5" />, roles: ['admin'] },
+        { label: 'Categories', href: '/admin/categories', icon: <ClipboardList className="h-5 w-5" />, roles: ['admin'] },
       );
     }
 
