@@ -118,7 +118,7 @@ export function FinanceAidPage() {
         </div>
         <Link
           to="/finance/aid/new"
-          className="inline-flex items-center justify-center rounded-md text-sm font-medium bg-emerald-600 px-4 py-2 text-white hover:bg-emerald-700 shadow-sm"
+          className="inline-flex items-center justify-center rounded-md text-sm font-medium px-4 py-2 transition-colors bg-primary-600 text-white hover:bg-primary-700 focus:ring-primary-500"
         >
           <Plus className="h-4 w-4 mr-2" /> Add Aid Entry
         </Link>
