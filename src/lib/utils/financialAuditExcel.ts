@@ -44,35 +44,41 @@ export async function exportFinancialAuditExcel(dataset: FinancialReportDataset)
   });
 
   wsSummary.columns = [
-    { key: 'desc', width: 46 },
-    { key: 'amt', width: 28 },
-    { key: 'spacer', width: 4 },
-    { key: 'right', width: 38 },
+    { key: 'desc', width: 48 },
+    { key: 'amt', width: 46 },
   ];
 
-  // Organization Header (Left) & Report Meta (Right)
-  wsSummary.getRow(1).height = 24;
-  wsSummary.getCell('A1').value = 'Dast-e-Umeed Welfare';
-  wsSummary.getCell('A1').font = { name: 'Calibri', size: 16, bold: true, color: { argb: 'FF111827' } };
-  wsSummary.getCell('A1').alignment = { vertical: 'middle', horizontal: 'left' };
+  // Row 1: Merged A1:B1 Organization Name (Centered, Bold, Larger, Green)
+  wsSummary.mergeCells('A1:B1');
+  wsSummary.getRow(1).height = 30;
+  const orgCell = wsSummary.getCell('A1');
+  orgCell.value = 'Dast-e-Umeed Welfare';
+  orgCell.font = { name: 'Calibri', size: 18, bold: true, color: { argb: 'FF059669' } };
+  orgCell.alignment = { vertical: 'middle', horizontal: 'center' };
 
-  wsSummary.getCell('D1').value = 'Official Financial Audit Report';
-  wsSummary.getCell('D1').font = { name: 'Calibri', size: 12, bold: true, color: { argb: 'FF059669' } };
-  wsSummary.getCell('D1').alignment = { vertical: 'middle', horizontal: 'right' };
+  // Row 2: Address (A2) & Official Financial Audit Report (B2)
+  wsSummary.getRow(2).height = 20;
+  const addrCell = wsSummary.getCell('A2');
+  addrCell.value = 'Village Hund, Swabi, Khyber Pakhtunkhwa, Pakistan';
+  addrCell.font = { name: 'Calibri', size: 10, color: { argb: 'FF4B5563' } };
+  addrCell.alignment = { vertical: 'middle', horizontal: 'left' };
 
-  wsSummary.getRow(2).height = 18;
-  wsSummary.getCell('A2').value = 'Village Hund, Swabi, Khyber Pakhtunkhwa, Pakistan';
-  wsSummary.getCell('A2').font = { name: 'Calibri', size: 10, color: { argb: 'FF4B5563' } };
-  wsSummary.getCell('D2').value = `Reporting Period: ${s.periodLabel}`;
-  wsSummary.getCell('D2').font = { name: 'Calibri', size: 10, color: { argb: 'FF374151' } };
-  wsSummary.getCell('D2').alignment = { vertical: 'middle', horizontal: 'right' };
+  const reportTitleCell = wsSummary.getCell('B2');
+  reportTitleCell.value = 'Official Financial Audit Report';
+  reportTitleCell.font = { name: 'Calibri', size: 12, bold: true, color: { argb: 'FF059669' } };
+  reportTitleCell.alignment = { vertical: 'middle', horizontal: 'right' };
 
-  wsSummary.getRow(3).height = 18;
-  wsSummary.getCell('A3').value = 'WhatsApp: 03401820187 | Email: dasteumeedofficial@gmail.com';
-  wsSummary.getCell('A3').font = { name: 'Calibri', size: 10, color: { argb: 'FF4B5563' } };
-  wsSummary.getCell('D3').value = `Generated: ${generatedStr}`;
-  wsSummary.getCell('D3').font = { name: 'Calibri', size: 10, color: { argb: 'FF374151' } };
-  wsSummary.getCell('D3').alignment = { vertical: 'middle', horizontal: 'right' };
+  // Row 3: Contact (A3) & Combined Reporting Period | Generated (B3)
+  wsSummary.getRow(3).height = 20;
+  const contactCell = wsSummary.getCell('A3');
+  contactCell.value = 'WhatsApp: 03401820187 | Email: dasteumeedofficial@gmail.com';
+  contactCell.font = { name: 'Calibri', size: 10, color: { argb: 'FF4B5563' } };
+  contactCell.alignment = { vertical: 'middle', horizontal: 'left' };
+
+  const metaCell = wsSummary.getCell('B3');
+  metaCell.value = `Reporting Period: ${s.periodLabel} | Generated: ${generatedStr}`;
+  metaCell.font = { name: 'Calibri', size: 10, color: { argb: 'FF374151' } };
+  metaCell.alignment = { vertical: 'middle', horizontal: 'right', wrapText: true };
 
   wsSummary.getRow(4).height = 10;
 
