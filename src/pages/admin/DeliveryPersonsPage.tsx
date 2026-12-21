@@ -6,7 +6,7 @@ import { Textarea } from '../../components/ui/Textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { Plus, Edit2, Trash2, Check, X } from 'lucide-react';
 
-export function AdminMembersPage() {
+export function AdminMembersPage({ readOnly = false }: { readOnly?: boolean }) {
   const [persons, setPersons] = useState<MemberRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -253,7 +253,7 @@ export function AdminMembersPage() {
                     <th>Father's Name</th>
                     <th>Mobile Number</th>
                     <th>Role/Designation</th>
-                    <th>Actions</th>
+                    {!readOnly && <th>Actions</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -265,6 +265,7 @@ export function AdminMembersPage() {
                       <td>{dp.father_name}</td>
                       <td>{dp.mobile_number || 'N/A'}</td>
                       <td>{dp.role_designation || 'N/A'}</td>
+                      {!readOnly && (
                       <td>
                         <div className="flex items-center gap-2">
                           <Button variant="outline" size="sm" onClick={() => startEdit(dp)}>
@@ -275,6 +276,7 @@ export function AdminMembersPage() {
                           </Button>
                         </div>
                       </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>

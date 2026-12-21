@@ -238,6 +238,7 @@ const formatNotifSender = (n: any) => {
         { label: 'Statements', href: '/finance/statements', icon: <ClipboardList className="h-5 w-5" />, roles: ['finance'] },
         { label: 'Summary', href: '/finance/summary', icon: <BarChart2 className="h-5 w-5" />, roles: ['finance'] },
         { label: 'Financial Reporting', href: '/finance/financial-reporting', icon: <BarChart3 className="h-5 w-5" />, roles: ['finance'] },
+  { label: 'Registered Members', href: '/finance/members', icon: <Users className="h-5 w-5" />, roles: ['finance'] },
       );
     }
 
@@ -250,6 +251,7 @@ const formatNotifSender = (n: any) => {
         { label: 'Welfare Aid', href: '/president/aid', icon: <FileText className="h-5 w-5" />, roles: ['president'] },
         { label: 'Statements', href: '/president/statements', icon: <ClipboardList className="h-5 w-5" />, roles: ['president'] },
         { label: 'Summary', href: '/president/summary', icon: <BarChart2 className="h-5 w-5" />, roles: ['president'] },
+  { label: 'Registered Members', href: '/president/members', icon: <Users className="h-5 w-5" />, roles: ['president'] },
         { label: 'Audit Logs', href: '/president/audit', icon: <Activity className="h-5 w-5" />, roles: ['president'] },
       );
     }
