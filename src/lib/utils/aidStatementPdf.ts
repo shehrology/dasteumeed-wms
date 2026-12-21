@@ -63,7 +63,7 @@ export function openAidStatementPdf(data: AidStatementPdfData): void {
   <meta charset="utf-8" />
   <title>${esc(data.aidNumber)} - Welfare Aid Statement</title>
   <style>
-    @page { size: A4; margin: 10mm; }
+    @page { size: A4; margin: 7mm; }
     * { box-sizing: border-box; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
@@ -92,7 +92,7 @@ export function openAidStatementPdf(data: AidStatementPdfData): void {
       font-weight: 600;
       cursor: pointer;
     }
-    .page { max-width: 820px; margin: 0 auto; padding: 14px 16px; }
+    .page { max-width: 100%; margin: 0 auto; padding: 10px 12px; }
     .org-header {
       position: relative;
       display: flex;
@@ -182,8 +182,8 @@ export function openAidStatementPdf(data: AidStatementPdfData): void {
     .proofs {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
-      margin-bottom: 14px;
+      gap: 6px;
+      margin-bottom: 12px;
       page-break-inside: avoid;
       break-inside: avoid;
     }
@@ -198,7 +198,7 @@ export function openAidStatementPdf(data: AidStatementPdfData): void {
     }
     .proof-img {
       width: 100%;
-      max-height: 280px;
+      max-height: 430px;
       object-fit: contain;
       display: block;
       margin: 0 auto;
