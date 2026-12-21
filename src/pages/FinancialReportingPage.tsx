@@ -21,6 +21,13 @@ import { supabase } from '../lib/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { formatCurrency, formatDate, formatPaymentMethod } from '../lib/utils/helpers';
+import {
+  buildFinancialReportDataset,
+  fetchFinancialReportSource,
+  type ReportFilters,
+} from '../lib/utils/financialReportEngine';
+import { generateFinancialAuditPdf } from '../lib/utils/financialAuditPdf';
+import { exportFinancialAuditExcel } from '../lib/utils/financialAuditExcel';
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -339,182 +346,43 @@ export function FinancialReportingPage() {
   }, [monthlyBreakdown]);
 
   // Export PDF Audit Report
-  const handleExportPdf = () => {
-    const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
-    doc.setFontSize(18);
-    doc.setTextColor(6, 95, 70);
-    doc.text('Dast-e-Umeed Welfare', 40, 46);
-    doc.setFontSize(12);
-    doc.setTextColor(55, 65, 81);
-    doc.text('Official Financial Audit Report (Approved Records Only)', 40, 64);
-    doc.setFontSize(10);
-    doc.text(`Period: ${periodLabel}   |   Generated: ${new Date().toLocaleDateString('en-GB')}`, 40, 80);
+  const buildCurrentAuditDataset = () => {
+    const modeValue = typeof filterMode !== 'undefined' ? filterMode : 'all';
+    const yearValue = typeof reportYear !== 'undefined' ? Number(reportYear) : new Date().getFullYear();
 
-    autoTable(doc, {
-      startY: 96,
-      head: [['Financial Summary Metric', 'Amount (PKR)']],
-      body: [
-        ['Opening Balance', formatCurrency(openingBalance)],
-        ['Total Approved Donations (Income)', formatCurrency(totalDonations)],
-        ['Total Approved Welfare Aid Distributed', formatCurrency(totalAid)],
-        ['Closing Balance (Opening + Income - Aid)', formatCurrency(closingBalance)],
-        ['Current Available Organization Balance', formatCurrency(currentAvailableBalance)],
-        ['Total Approved Transactions in Period', String(filteredLedger.length)],
-      ],
-      headStyles: { fillColor: [5, 150, 105] },
+    return buildFinancialReportDataset({
+      donations: Array.isArray(donations) ? donations : [],
+      aid: Array.isArray(aid) ? aid : [],
+      openingBalanceMeta: {
+        balance: Number(openingBalance ?? openingBalRow?.balance ?? 0) || 0,
+        as_of_date: openingBalRow?.as_of_date ?? null,
+      },
+      filters: {
+        mode: (['year', 'month', 'day', 'week', 'custom'] as const).includes(
+          String(modeValue) as 'year' | 'month' | 'day' | 'week' | 'custom'
+        )
+          ? (String(modeValue) as ReportFilters['mode'])
+          : 'all',
+        year: yearValue,
+        month: new Date().getMonth() + 1,
+        anchorDate: new Date().toISOString().slice(0, 10),
+        startDate: '',
+        endDate: '',
+        paymentMethod: 'all',
+        categoryId: 'all',
+        search: '',
+      },
     });
-
-    const afterSummaryY = (doc as any).lastAutoTable?.finalY || 240;
-    doc.setFontSize(12);
-    doc.setTextColor(17, 24, 39);
-    doc.text(`Monthly Breakdown (${reportYear})`, 40, afterSummaryY + 24);
-
-    autoTable(doc, {
-      startY: afterSummaryY + 32,
-      head: [['Month', 'Income (PKR)', 'Welfare Aid (PKR)', 'Closing Balance (PKR)']],
-      body: monthlyBreakdown.map((m) => [
-        m.month,
-        formatCurrency(m.income),
-        formatCurrency(m.aid),
-        formatCurrency(m.closing),
-      ]),
-      headStyles: { fillColor: [31, 41, 55] },
-    });
-
-    const afterMonthY = (doc as any).lastAutoTable?.finalY || 500;
-    if (afterMonthY > 680) doc.addPage();
-    const ledgerY = afterMonthY > 680 ? 40 : afterMonthY + 24;
-    doc.setFontSize(12);
-    doc.text('Approved Transaction Ledger', 40, ledgerY);
-
-    autoTable(doc, {
-      startY: ledgerY + 8,
-      head: [['ID', 'Type', 'Date', 'Description / Party', 'Amount']],
-      body: filteredLedger.map((r) => [
-        r.refNumber,
-        r.type === 'Income (Donation)' ? 'Income' : 'Aid',
-        r.date,
-        `${r.description} | ${r.party}`.slice(0, 55),
-        formatCurrency(r.amount),
-      ]),
-      styles: { fontSize: 8 },
-      headStyles: { fillColor: [5, 150, 105] },
-    });
-
-    doc.save(`Dast-e-Umeed-Audit-Report-${periodLabel.replace(/[^a-zA-Z0-9_-]+/g, '_')}.pdf`);
   };
 
-  // Export 8-Sheet Excel Report
+  const handleExportPdf = async () => {
+    const dataset = buildCurrentAuditDataset();
+    await generateFinancialAuditPdf(dataset);
+  };
+
   const handleExportExcel = () => {
-    const wb = XLSX.utils.book_new();
-
-    const summarySheet = XLSX.utils.json_to_sheet([
-      { Metric: 'Reporting Period', Value: periodLabel },
-      { Metric: 'Generated Date', Value: new Date().toISOString().slice(0, 10) },
-      { Metric: 'Opening Balance (PKR)', Value: openingBalance },
-      { Metric: 'Total Approved Donations (PKR)', Value: totalDonations },
-      { Metric: 'Total Approved Welfare Aid (PKR)', Value: totalAid },
-      { Metric: 'Closing Balance (PKR)', Value: closingBalance },
-      { Metric: 'Current Available Balance (PKR)', Value: currentAvailableBalance },
-      { Metric: 'Approved Transactions Count', Value: filteredLedger.length },
-    ]);
-    XLSX.utils.book_append_sheet(wb, summarySheet, 'Financial Summary');
-
-    XLSX.utils.book_append_sheet(
-      wb,
-      XLSX.utils.json_to_sheet(filteredDonations.map((r) => ({
-        'Donation ID': r.refNumber,
-        Date: r.date,
-        Amount: r.amount,
-        Method: r.paymentMethod,
-        Reference: r.party,
-        Description: r.description,
-        Status: r.status,
-        'Approved By': r.approvedBy,
-      }))),
-      'Donations & Income'
-    );
-
-    XLSX.utils.book_append_sheet(
-      wb,
-      XLSX.utils.json_to_sheet(filteredAid.map((r) => ({
-        'Aid ID': r.refNumber,
-        Date: r.date,
-        Amount: r.amount,
-        Method: r.paymentMethod,
-        Beneficiary: r.party,
-        Description: r.description,
-        Status: r.status,
-        'Approved By': r.approvedBy,
-      }))),
-      'Expenses'
-    );
-
-    XLSX.utils.book_append_sheet(
-      wb,
-      XLSX.utils.json_to_sheet(filteredAid.map((r) => ({
-        'Aid ID': r.refNumber,
-        Date: r.date,
-        Beneficiary: r.party,
-        Description: r.description,
-        Amount: r.amount,
-        'Approved Date': r.approvedAt,
-      }))),
-      'Financial Aid Distribution'
-    );
-
-    XLSX.utils.book_append_sheet(
-      wb,
-      XLSX.utils.json_to_sheet(monthlyBreakdown.map((m) => ({
-        Month: m.month,
-        'Total Income (PKR)': m.income,
-        'Welfare Aid (PKR)': m.aid,
-        'Closing Balance (PKR)': m.closing,
-      }))),
-      'Monthly Financial Report'
-    );
-
-    XLSX.utils.book_append_sheet(
-      wb,
-      XLSX.utils.json_to_sheet(yearlySummary.map((y) => ({
-        Year: y.year,
-        'Total Income (PKR)': y.income,
-        'Total Aid (PKR)': y.aid,
-        'Net Change (PKR)': y.net,
-      }))),
-      'Yearly Financial Summary'
-    );
-
-    XLSX.utils.book_append_sheet(
-      wb,
-      XLSX.utils.json_to_sheet(filteredLedger.map((r) => ({
-        'Transaction ID': r.refNumber,
-        Type: r.type,
-        Date: r.date,
-        Description: r.description,
-        'Donor / Beneficiary': r.party,
-        Method: r.paymentMethod,
-        Amount: r.amount,
-        Status: r.status,
-        'Approved By': r.approvedBy,
-        'Approval Date': r.approvedAt,
-      }))),
-      'Complete Transaction Ledger'
-    );
-
-    XLSX.utils.book_append_sheet(
-      wb,
-      XLSX.utils.json_to_sheet([
-        { Item: 'Opening Balance', Amount: openingBalance },
-        { Item: 'Add: Approved Donations', Amount: totalDonations },
-        { Item: 'Less: Approved Welfare Aid', Amount: -totalAid },
-        { Item: 'Calculated Closing Balance', Amount: closingBalance },
-        { Item: 'Formula', Amount: 'Opening + Income - Aid' },
-      ]),
-      'Balance Reconciliation'
-    );
-
-    XLSX.writeFile(wb, `Dast-e-Umeed-Financial-Report-${periodLabel.replace(/[^a-zA-Z0-9_-]+/g, '_')}.xlsx`);
+    const dataset = buildCurrentAuditDataset();
+    exportFinancialAuditExcel(dataset);
   };
 
   return (
