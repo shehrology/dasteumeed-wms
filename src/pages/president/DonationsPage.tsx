@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { downloadExcelFile } from '../../lib/utils/exportExcel';
 import { getDonations } from '../../lib/supabase/queries';
 import { Donation } from '../../types';
 import { DataTable, Column } from '../../components/ui/DataTable';
@@ -41,29 +42,15 @@ export function PresidentDonationsPage() {
 
   const handleExportExcel = () => {
     const headers = ['ID', 'Reference Number', 'Date', 'Amount', 'Method'];
-    const escapeCsv = (val: unknown) => `"${String(val ?? '').replace(/"/g, '""')}"`;
-    const csv = [
-      headers.map(escapeCsv).join(','),
-      ...donations.map((d) =>
-        [
-          d.donation_number || d.id || '',
-          d.reference_number || '-',
-          d.received_date || '',
-          d.amount ?? '',
-          d.payment_method || '',
-        ]
-          .map(escapeCsv)
-          .join(',')
-      ),
-    ].join('\n');
+    const rows = donations.map((d) => [
+      d.donation_number || d.id || '',
+      d.reference_number || '-',
+      d.received_date || '',
+      d.amount ?? '',
+      d.payment_method || '',
+    ]);
 
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'president-donations.csv';
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadExcelFile('president-donations.xlsx', headers, rows, 'Donations');
   };
 
   const handleExportPdf = () => {

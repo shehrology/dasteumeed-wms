@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { downloadExcelFile } from '../../lib/utils/exportExcel';
 import { useLocation } from 'react-router-dom';
 import { recordOriginPath } from '../../lib/navigation/smartBack';
 import { useAuth } from '../../contexts/AuthContext';
@@ -198,15 +199,7 @@ export function FinanceDonationsPage() {
         headers.map(escapeCsv).join(','),
         ...rows.map(r => r.map(escapeCsv).join(',')),
       ].join('\r\n');
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.setAttribute('download', `donations-${viewStatus}.csv`);
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      downloadExcelFile(`donations-${viewStatus}.xlsx`, headers, rows, 'Donations');
     } catch (err) {
       console.error('Excel export failed:', err);
       setFeedback({ type: 'error', message: 'Failed to export Excel file.' });

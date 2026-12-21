@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { downloadExcelFile } from '../../lib/utils/exportExcel';
 import { Link } from 'react-router-dom';
 import { getDonations, getWelfareAid, getStatements, getFinancialSummary } from '../../lib/supabase/queries';
 import { supabase } from '../../lib/supabase/client';
@@ -15,15 +16,7 @@ const MONTH_NAMES = [
 ];
 
 function downloadCsv(filename: string, headers: string[], rows: Array<Array<string | number>>) {
-  const esc = (v: string | number) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const csv = [headers.map(esc).join(','), ...rows.map(r => r.map(esc).join(','))].join('\r\n');
-  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
+  downloadExcelFile(filename, headers, rows);
 }
 
 function openPrintReport(
@@ -190,7 +183,7 @@ export function AdminSummaryPage() {
     const headers = ['#', 'ID', 'Date', 'Amount', 'Method', 'Reference Number'];
     if (type === 'excel') {
       downloadCsv(
-        `admin-donations-${slug}.csv`,
+        `admin-donations-${slug}.xlsx`,
         headers,
         filteredDonations.map((d, i) => [i + 1, d.donation_number, d.received_date, d.amount, d.payment_method, d.reference_number || 'N/A'])
       );

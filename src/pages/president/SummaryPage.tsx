@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { downloadExcelFile } from '../../lib/utils/exportExcel';
 import { getDonations, getWelfareAid, getStatements } from '../../lib/supabase/queries';
 import { supabase } from '../../lib/supabase/client';
 import { Button } from '../../components/ui/Button';
@@ -11,13 +12,7 @@ import { FileText, FileSpreadsheet } from 'lucide-react';
 const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
 function downloadCsv(filename: string, headers: string[], rows: Array<Array<string | number>>) {
-  const esc = (v: string | number) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const csv = [headers.map(esc).join(','), ...rows.map(r => r.map(esc).join(','))].join('\n');
-  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = filename; a.click();
-  URL.revokeObjectURL(url);
+  downloadExcelFile(filename, headers, rows);
 }
 
 function openPrintReport(title: string, periodLabel: string, headers: string[], rows: Array<Array<string | number>>, footerSummary: string) {
@@ -114,9 +109,9 @@ export function PresidentSummaryPage() {
 
   const exportCsv = (kind: 'donations' | 'aid' | 'statements') => {
     const slug = periodLabel.toLowerCase().replace(/\s+/g, '-');
-    if (kind === 'donations') downloadCsv(`president-donations-${slug}.csv`, ['#','ID','Date','Amount','Method','Reference'], filteredDonations.map((d, i) => [i+1, d.donation_number, d.received_date, d.amount, d.payment_method, d.reference_number || '']));
-    else if (kind === 'aid') downloadCsv(`president-aid-${slug}.csv`, ['#','ID','Date','Description','Amount','Method'], filteredAid.map((a, i) => [i+1, a.aid_number, a.date, a.description, a.amount, a.payment_method]));
-    else downloadCsv(`president-statements-${slug}.csv`, ['#','ID','Title','Period'], filteredStatements.map((s, i) => [i+1, s.statement_number || s.id, s.title || '', s.period_start ? new Date(s.period_start).toLocaleDateString('en-GB', { timeZone: 'Asia/Karachi', day: '2-digit', month: 'short', year: 'numeric' }) : '']));
+    if (kind === 'donations') downloadCsv(`president-donations-${slug}.xlsx`, ['#','ID','Date','Amount','Method','Reference'], filteredDonations.map((d, i) => [i+1, d.donation_number, d.received_date, d.amount, d.payment_method, d.reference_number || '']));
+    else if (kind === 'aid') downloadCsv(`president-aid-${slug}.xlsx`, ['#','ID','Date','Description','Amount','Method'], filteredAid.map((a, i) => [i+1, a.aid_number, a.date, a.description, a.amount, a.payment_method]));
+    else downloadCsv(`president-statements-${slug}.xlsx`, ['#','ID','Title','Period'], filteredStatements.map((s, i) => [i+1, s.statement_number || s.id, s.title || '', s.period_start ? new Date(s.period_start).toLocaleDateString('en-GB', { timeZone: 'Asia/Karachi', day: '2-digit', month: 'short', year: 'numeric' }) : '']));
   };
 
   const exportPdf = (kind: 'donations' | 'aid' | 'statements') => {

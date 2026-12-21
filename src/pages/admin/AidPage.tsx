@@ -1,4 +1,5 @@
 import { useLocation } from 'react-router-dom';
+import { downloadExcelFile } from '../../lib/utils/exportExcel';
 import { recordOriginPath } from '../../lib/navigation/smartBack';
 import { dispatchBatchedNotification, getUserIdsByRoles } from '../../lib/supabase/notifications';
 import { supabase } from '../../lib/supabase/client';
@@ -176,13 +177,7 @@ export function AdminAidPage() {
     const csv = [headers, ...rows]
       .map(row => row.map(cell => '"' + String(cell).replace(/"/g, '""') + '"' ).join(','))
       .join('\n');
-    const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `welfare-aid-approved-${new Date().toISOString().slice(0, 10)}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadExcelFile(`welfare-aid-approved-${new Date().toISOString().slice(0, 10)}.xlsx`, headers, rows, 'Welfare Aid');
   };
 
   const handleExportPdf = () => {

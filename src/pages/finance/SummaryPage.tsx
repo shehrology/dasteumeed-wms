@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { downloadExcelFile } from '../../lib/utils/exportExcel';
 import { Link } from 'react-router-dom';
 import { getFinancialSummary, getDonations, getWelfareAid, getStatements } from '../../lib/supabase/queries';
 import { Button } from '../../components/ui/Button';
@@ -21,20 +22,8 @@ function escapeCsv(val: unknown): string {
   return str;
 }
 
-function downloadCsvFile(filename: string, headers: string[], rows: (string | number)[][]) {
-  const csvContent = [
-    headers.map(escapeCsv).join(','),
-    ...rows.map(r => r.map(escapeCsv).join(',')),
-  ].join('\r\n');
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.setAttribute('download', filename);
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+function downloadCsvFile(filename: string, headers: string[], rows: Array<Array<string | number>>) {
+  downloadExcelFile(filename, headers, rows);
 }
 
 function openPrintReport(title: string, headers: string[], rows: string[][], totalLabel: string) {
@@ -188,7 +177,7 @@ export function FinanceSummaryPage() {
       d.reference_number || 'N/A',
     ]);
     if (type === 'excel') {
-      downloadCsvFile('donations-summary.csv', headers, rows);
+      downloadCsvFile('donations-summary.xlsx', headers, rows);
     } else {
       openPrintReport('Donations Summary', headers, rows, `Total Donations: ${formatCurrency(donationTotal)}`);
     }

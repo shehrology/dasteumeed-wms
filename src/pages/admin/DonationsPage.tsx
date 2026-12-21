@@ -1,4 +1,5 @@
 import { useLocation } from 'react-router-dom';
+import { downloadExcelFile } from '../../lib/utils/exportExcel';
 import { recordOriginPath } from '../../lib/navigation/smartBack';
 import { dispatchBatchedNotification, getUserIdsByRoles } from '../../lib/supabase/notifications';
 import { supabase } from '../../lib/supabase/client';
@@ -192,13 +193,7 @@ export function AdminDonationsPage() {
     const csv = [headers, ...rows]
       .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
       .join('\n');
-    const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `donations-approved-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadExcelFile(`donations-approved-${new Date().toISOString().slice(0, 10)}.xlsx`, headers, rows, 'Donations');
   };
 
   const handleExportPdf = () => {
