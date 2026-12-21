@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { getAllConfigSettings, updateConfigSetting } from '../../lib/supabase/queries';
+import { getAllConfigSettings, updateConfigSetting, getAllExpenseCategories, createExpenseCategory, updateExpenseCategory } from '../../lib/supabase/queries';
 import { Select } from '../../components/ui/Select';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
+import { Button } from '../../components/ui/Button';
+import { Input } from '../../components/ui/Input';
 import { ConfigSetting } from '../../types';
 import {
   CheckCircle,
@@ -12,6 +14,8 @@ import {
   Users,
   Lock,
   Info,
+  FolderKanban,
+  Plus,
 } from 'lucide-react';
 import { cn } from '../../lib/utils/helpers';
 import { AdminUsersPage } from './UsersPage';
@@ -19,11 +23,19 @@ import { AdminUsersPage } from './UsersPage';
 type SettingsTab = 'payment' | 'app' | 'security' | 'users';
 
 const TABS: { id: SettingsTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-  { id: 'payment', label: 'Payment Methods', icon: CreditCard },
+  { id: 'payment', label: 'Payments & Categories', icon: CreditCard },
   { id: 'app', label: 'Application Settings', icon: Sliders },
   { id: 'security', label: 'Security & Access', icon: Shield },
   { id: 'users', label: 'User Management', icon: Users },
 ];
+
+interface ExpenseCategory {
+  id: string;
+  name: string;
+  name_en?: string | null;
+  description?: string | null;
+  is_active?: boolean | null;
+}
 
 export function AdminSettingsPage() {
   const [config, setConfig] = useState<ConfigSetting[]>([]);
@@ -31,6 +43,12 @@ export function AdminSettingsPage() {
   const [showMessage, setShowMessage] = useState<'success' | 'error' | null>(null);
   const [messageText, setMessageText] = useState<string>('');
   const [activeSection, setActiveSection] = useState<SettingsTab>('payment');
+  const [categories, setCategories] = useState<ExpenseCategory[]>([]);
+  const [catLoading, setCatLoading] = useState(true);
+  const [catName, setCatName] = useState('');
+  const [catDesc, setCatDesc] = useState('');
+  const [catEnabled, setCatEnabled] = useState(true);
+  const [savingCat, setSavingCat] = useState(false);
 
   useEffect(() => {
     const fetchSettings = async () => {
@@ -47,6 +65,11 @@ export function AdminSettingsPage() {
       }
     };
     fetchSettings();
+    setCatLoading(true);
+    getAllExpenseCategories()
+      .then((cats) => setCategories(cats))
+      .catch((err) => console.error('Failed to fetch categories:', err))
+      .finally(() => setCatLoading(false));
   }, []);
 
   const handleTogglePayment = async (setting: ConfigSetting, nextEnabled: boolean) => {
@@ -257,6 +280,167 @@ export function AdminSettingsPage() {
                 Donations and Welfare Aid payment methods are managed independently. Toggle any switch to save directly to the database.
               </p>
             </div>
+
+            <Card className="border-gray-200 shadow-sm">
+              <CardHeader className="border-b border-gray-100 pb-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
+                      <FolderKanban className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <CardTitle className="text-base font-semibold text-gray-900">Aid Categories</CardTitle>
+                      <p className="text-xs text-gray-500">
+                        Manage welfare aid categories (Ration is active by default; add more in the future).
+                      </p>
+                    </div>
+                  </div>
+                  <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
+                    {categories.filter((c) => c.is_active).length} Active
+                  </span>
+                </div>
+              </CardHeader>
+
+              <CardContent className="pt-5 space-y-5">
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const trimmed = catName.trim();
+                    if (!trimmed) return;
+                    setSavingCat(true);
+                    try {
+                      const created = await createExpenseCategory({
+                        name: trimmed,
+                        name_en: trimmed,
+                        description: catDesc.trim() || 'Welfare aid category',
+                        is_active: catEnabled,
+                        created_by: null,
+                      });
+                      setCategories((prev) => (created ? [created, ...prev] : prev));
+                      setCatName('');
+                      setCatDesc('');
+                      setCatEnabled(true);
+                      setShowMessage('success');
+                      setMessageText(`Category "${trimmed}" saved.`);
+                      setTimeout(() => setShowMessage(null), 3000);
+                    } catch (err) {
+                      console.error('Failed to add category:', err);
+                      setShowMessage('error');
+                      setMessageText('Failed to save category.');
+                      setTimeout(() => setShowMessage(null), 3500);
+                    } finally {
+                      setSavingCat(false);
+                    }
+                  }}
+                  className="grid gap-3 rounded-xl border border-gray-200 bg-gray-50/60 p-4 sm:grid-cols-12 sm:items-end"
+                >
+                  <div className="sm:col-span-4">
+                    <Input
+                      label="Category Name"
+                      required
+                      value={catName}
+                      onChange={(e) => setCatName(e.target.value)}
+                      placeholder="e.g., Ration"
+                    />
+                  </div>
+                  <div className="sm:col-span-5">
+                    <Input
+                      label="Description"
+                      value={catDesc}
+                      onChange={(e) => setCatDesc(e.target.value)}
+                      placeholder="Short description"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between gap-2 sm:col-span-3 sm:justify-end">
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={catEnabled}
+                      onClick={() => setCatEnabled((v) => !v)}
+                      className={cn(
+                        'inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium cursor-pointer',
+                        catEnabled
+                          ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                          : 'border-gray-200 bg-white text-gray-600'
+                      )}
+                    >
+                      <span>{catEnabled ? 'Enabled' : 'Disabled'}</span>
+                    </button>
+                    <Button type="submit" disabled={savingCat} className="inline-flex items-center gap-1.5">
+                      <Plus className="h-4 w-4" />
+                      <span>Add</span>
+                    </Button>
+                  </div>
+                </form>
+
+                {catLoading ? (
+                  <div className="py-6 text-center text-sm text-gray-500">Loading categories...</div>
+                ) : categories.length === 0 ? (
+                  <div className="py-6 text-center text-sm text-gray-500">No categories found.</div>
+                ) : (
+                  <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white">
+                    {categories.map((cat) => {
+                      const active = Boolean(cat.is_active);
+                      return (
+                        <li
+                          key={cat.id}
+                          className="flex items-center justify-between gap-4 px-5 py-3.5"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-medium text-gray-900">
+                              {cat.name_en || cat.name}
+                            </p>
+                            <p className="truncate text-xs text-gray-500">
+                              {cat.description || 'Welfare aid category'}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-3 shrink-0">
+                            <span
+                              className={cn(
+                                'rounded-full px-2.5 py-0.5 text-[11px] font-medium',
+                                active ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-500'
+                              )}
+                            >
+                              {active ? 'Enabled' : 'Disabled'}
+                            </span>
+                            <button
+                              type="button"
+                              role="switch"
+                              aria-checked={active}
+                              onClick={async () => {
+                                const next = !active;
+                                setCategories((prev) =>
+                                  prev.map((c) => (c.id === cat.id ? { ...c, is_active: next } : c))
+                                );
+                                try {
+                                  await updateExpenseCategory(cat.id, { is_active: next });
+                                } catch (err) {
+                                  console.error('Failed to update category status:', err);
+                                  setCategories((prev) =>
+                                    prev.map((c) => (c.id === cat.id ? { ...c, is_active: active } : c))
+                                  );
+                                }
+                              }}
+                              className={cn(
+                                'relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors',
+                                active ? 'bg-emerald-600' : 'bg-gray-200'
+                              )}
+                            >
+                              <span
+                                className={cn(
+                                  'inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform',
+                                  active ? 'translate-x-6' : 'translate-x-1'
+                                )}
+                              />
+                            </button>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
           </div>
         );
       })()}
