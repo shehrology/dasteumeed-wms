@@ -24,6 +24,8 @@ const MONTH_NAMES = [
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
+const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
 export function formatDonationMonth(
   receivedDate?: string | null,
   monthField?: number | string | null,
@@ -64,17 +66,62 @@ function formatPkr(amount: number): string {
   return `Rs ${safe.toLocaleString('en-PK')}`;
 }
 
-async function loadLogoDataUrl(): Promise<string | null> {
+function computePeriodRange(donations: DonationPdfRow[], fallbackLabel?: string): string {
+  const times = donations
+    .map((d) => (d.received_date ? new Date(d.received_date).getTime() : NaN))
+    .filter((t) => Number.isFinite(t));
+
+  if (times.length === 0) return fallbackLabel || 'All Time';
+
+  const minDt = new Date(Math.min(...times));
+  const maxDt = new Date(Math.max(...times));
+  const fmt = (dt: Date) => `${SHORT_MONTHS[dt.getMonth()]} ${dt.getFullYear()}`;
+  const start = fmt(minDt);
+  const end = fmt(maxDt);
+  return start === end ? start : `${start} - ${end}`;
+}
+
+async function loadCleanLogoDataUrl(): Promise<string | null> {
   try {
     const res = await fetch(ORG_INFO.logoPath);
     if (!res.ok) return null;
     const blob = await res.blob();
-    return await new Promise<string | null>((resolve) => {
-      const reader = new FileReader();
-      reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : null);
-      reader.onerror = () => resolve(null);
-      reader.readAsDataURL(blob);
-    });
+    const objUrl = URL.createObjectURL(blob);
+
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = reject;
+        el.src = objUrl;
+      });
+
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth || img.width;
+      canvas.height = img.naturalHeight || img.height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return null;
+
+      ctx.drawImage(img, 0, 0);
+      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const data = imgData.data;
+
+      // Convert off-white / pale cream background pixels to pure white
+      for (let i = 0; i < data.length; i += 4) {
+        const r = data[i];
+        const g = data[i + 1];
+        const b = data[i + 2];
+        if (r > 232 && g > 226 && b > 210) {
+          data[i] = 255;
+          data[i + 1] = 255;
+          data[i + 2] = 255;
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+      return canvas.toDataURL('image/png');
+    } finally {
+      URL.revokeObjectURL(objUrl);
+    }
   } catch {
     return null;
   }
@@ -89,46 +136,44 @@ export async function downloadDonationStatementPdf(
   const pageHeight = doc.internal.pageSize.getHeight();
   const marginX = 12;
 
-  // First Page Only: Organization Header
-  const logoDataUrl = await loadLogoDataUrl();
+  // --- First Page Only: Organization Header ---
+  const logoDataUrl = await loadCleanLogoDataUrl();
   if (logoDataUrl) {
     try {
-      doc.addImage(logoDataUrl, 'PNG', marginX, 10, 22, 22);
+      doc.addImage(logoDataUrl, 'PNG', marginX, 8, 28, 28);
     } catch {
       // Continue gracefully if image cannot be embedded
     }
   }
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(17);
+  doc.setFontSize(18);
   doc.setTextColor(6, 95, 70);
-  doc.text(ORG_INFO.name, pageWidth / 2, 16, { align: 'center' });
+  doc.text(ORG_INFO.name, pageWidth / 2, 17, { align: 'center' });
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
   doc.setTextColor(55, 65, 81);
-  doc.text(ORG_INFO.address, pageWidth / 2, 22, { align: 'center' });
-  doc.text(ORG_INFO.contact, pageWidth / 2, 27, { align: 'center' });
+  doc.text(ORG_INFO.address, pageWidth / 2, 23, { align: 'center' });
+  doc.text(ORG_INFO.contact, pageWidth / 2, 28.5, { align: 'center' });
 
   doc.setDrawColor(5, 150, 105);
-  doc.setLineWidth(0.5);
-  doc.line(marginX, 34, pageWidth - marginX, 34);
+  doc.setLineWidth(0.6);
+  doc.line(marginX, 37, pageWidth - marginX, 37);
 
+  // Heading row: DONATION STATEMENT centered + Period on the RIGHT side
+  const periodText = computePeriodRange(donations, options?.periodLabel);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(12.5);
   doc.setTextColor(17, 24, 39);
-  doc.text('DONATION STATEMENT', pageWidth / 2, 41, { align: 'center' });
+  doc.text('DONATION STATEMENT', pageWidth / 2, 45, { align: 'center' });
 
-  let startY = 46;
-  if (options?.periodLabel) {
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9);
-    doc.setTextColor(75, 85, 99);
-    doc.text(`Period: ${options.periodLabel}`, pageWidth / 2, 46, { align: 'center' });
-    startY = 50;
-  }
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(55, 65, 81);
+  doc.text(`Period: ${periodText}`, pageWidth - marginX, 45, { align: 'right' });
 
-  // Exact 7-Column Table Body
+  // --- Exact 7-Column Table Body (NO empty total boxes) ---
   let totalAmount = 0;
   const body = donations.map((d, i) => {
     const amt = Number(d.amount ?? 0);
@@ -144,19 +189,16 @@ export async function downloadDonationStatementPdf(
     ];
   });
 
-  // Total row ONLY after the final donation record (last page only)
-  body.push(['', '', '', 'TOTAL', formatPkr(totalAmount), '', '']);
-
   autoTable(doc, {
-    startY,
-    margin: { left: marginX, right: marginX, top: 12, bottom: 18 },
+    startY: 50,
+    margin: { left: marginX, right: marginX, top: 12, bottom: 20 },
     head: [['#', 'ID', 'Date', 'MONTH', 'Amount', 'Method', 'Reference Number']],
     body,
     theme: 'grid',
     styles: {
       font: 'helvetica',
       fontSize: 8.5,
-      cellPadding: 2.5,
+      cellPadding: 3,
       textColor: [17, 24, 39],
       lineColor: [209, 213, 219],
       lineWidth: 0.2,
@@ -168,25 +210,44 @@ export async function downloadDonationStatementPdf(
       textColor: [17, 24, 39],
       fontStyle: 'bold',
       fontSize: 8.5,
+      lineColor: [156, 163, 175],
+      lineWidth: 0.25,
+    },
+    alternateRowStyles: {
+      fillColor: [249, 250, 251],
     },
     columnStyles: {
       0: { halign: 'center', cellWidth: 10 },
       1: { cellWidth: 28 },
       2: { cellWidth: 24 },
       3: { cellWidth: 28 },
-      4: { halign: 'right', cellWidth: 24 },
-      5: { cellWidth: 28 },
+      4: { halign: 'right', cellWidth: 25 },
+      5: { cellWidth: 27 },
       6: { cellWidth: 'auto' },
-    },
-    didParseCell: (data) => {
-      if (data.section === 'body' && data.row.index === body.length - 1) {
-        data.cell.styles.fontStyle = 'bold';
-        data.cell.styles.fillColor = [243, 244, 246];
-      }
     },
   });
 
-  // Footer on final page + Page Numbering on every page
+  // --- Clean Standalone TOTAL Line (Last Page Only, No Empty Boxes) ---
+  const finalY = ((doc as any).lastAutoTable?.finalY ?? 60) as number;
+  let totalY = finalY + 9;
+  if (totalY > pageHeight - 20) {
+    doc.addPage();
+    totalY = 20;
+  }
+
+  const totalLabel = `TOTAL:  ${formatPkr(totalAmount)}`;
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10.5);
+  doc.setTextColor(17, 24, 39);
+  doc.text(totalLabel, pageWidth - marginX, totalY, { align: 'right' });
+
+  const textWidth = doc.getTextWidth(totalLabel);
+  doc.setDrawColor(17, 24, 39);
+  doc.setLineWidth(0.35);
+  doc.line(pageWidth - marginX - textWidth, totalY + 1.5, pageWidth - marginX, totalY + 1.5);
+  doc.line(pageWidth - marginX - textWidth, totalY + 2.6, pageWidth - marginX, totalY + 2.6);
+
+  // --- Footer on final page + Page Numbering on every page ---
   const totalPages = doc.getNumberOfPages();
   for (let p = 1; p <= totalPages; p++) {
     doc.setPage(p);
