@@ -23,7 +23,7 @@ const formatDisplayDate = (value?: string | null) => {
   if (!value) return '-';
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return String(value);
-  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  return d.toLocaleDateString('en-GB', { timeZone: 'Asia/Karachi', day: '2-digit', month: 'short', year: 'numeric'  });
 };
 
 const formatRoleLabel = (role?: string | null) => {

@@ -385,7 +385,7 @@ export function AdminSummaryPage() {
                   {filteredStatements.map((st, i) => {
                     const typeLabel = st.title || ((st as any).statement_type === 'official' ? 'Official Statement' : ((st as any).statement_type || 'Statement'));
                     const periodRow = st.period_start
-                      ? new Date(st.period_start).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })
+                      ? new Date(st.period_start).toLocaleDateString('en-GB', { timeZone: 'Asia/Karachi', month: 'short', year: 'numeric'  })
                       : 'N/A';
                     return (
                       <tr key={st.id}>

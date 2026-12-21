@@ -67,7 +67,7 @@ const formatDate = (val: string) => {
   const d = new Date(val);
   return Number.isNaN(d.getTime())
     ? String(val)
-    : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    : d.toLocaleDateString('en-GB', { timeZone: 'Asia/Karachi', day: '2-digit', month: 'short', year: 'numeric'  });
 };
 function resolveBeneficiaryAddress(b: any, aid: any): string {
   const direct = [
@@ -546,7 +546,7 @@ export function PresidentDashboard() {
                   const d = new Date(rawDate);
                   return Number.isNaN(d.getTime())
                     ? String(rawDate)
-                    : d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+                    : d.toLocaleDateString('en-US', { timeZone: 'Asia/Karachi', month: 'short', year: 'numeric'  });
                 })();
 
                 const stmtNum = String(entityDetails.statement_number || selectedDeletionReq.entity_ref || '—');

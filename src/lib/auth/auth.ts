@@ -91,11 +91,11 @@ export function formatCurrency(amount: number): string {
 
 // Format date
 export function formatDate(dateString: string): string {
-  return new Date(dateString).toLocaleDateString('en-GB', {
+  return new Date(dateString).toLocaleDateString('en-GB', { timeZone: 'Asia/Karachi',
     day: '2-digit',
     month: 'short',
     year: 'numeric',
-  });
+   });
 }
 
 // Format date for input (YYYY-MM-DD)

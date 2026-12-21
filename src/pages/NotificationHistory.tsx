@@ -107,7 +107,7 @@ function getDateGroupLabel(iso: string): string {
   const diffDays = Math.round((today - target) / 86400000);
   if (diffDays === 0) return 'Today';
   if (diffDays === 1) return 'Yesterday';
-  return d.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' });
+  return d.toLocaleDateString(undefined, { timeZone: 'Asia/Karachi', day: '2-digit', month: 'short', year: 'numeric'  });
 }
 
 function formatTime(iso: string): string {

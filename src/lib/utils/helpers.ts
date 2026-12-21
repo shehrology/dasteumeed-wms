@@ -1,3 +1,5 @@
+export const PKT_TIMEZONE = 'Asia/Karachi';
+
 ﻿import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
@@ -30,6 +32,7 @@ export function formatDate(dateString: string | Date): string {
   const date = typeof dateString === 'string' ? new Date(dateString) : dateString;
   if (isNaN(date.getTime())) return '-';
   return date.toLocaleDateString('en-GB', {
+    timeZone: PKT_TIMEZONE,
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -47,12 +50,14 @@ export function formatDateForInput(dateString: string | Date): string {
 export function formatDateTime(dateString: string | Date): string {
   const date = typeof dateString === 'string' ? new Date(dateString) : dateString;
   if (isNaN(date.getTime())) return '-';
-  return date.toLocaleDateString('en-GB', {
+  return date.toLocaleString('en-US', {
+    timeZone: PKT_TIMEZONE,
     day: '2-digit',
     month: 'short',
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
+    hour12: true,
   });
 }
 
@@ -218,10 +223,14 @@ export function formatPaymentMethod(method?: string | null): string {
 }
 
 export function formatMonth(value?: string | Date | null): string {
-  if (!value) return "-";
+  if (!value) return '-';
   const d = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(d.getTime())) return String(value);
-  return d.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+  return d.toLocaleDateString('en-US', {
+    timeZone: PKT_TIMEZONE,
+    month: 'short',
+    year: 'numeric',
+  });
 }
 
 export function formatStatementType(type?: string | null): string {

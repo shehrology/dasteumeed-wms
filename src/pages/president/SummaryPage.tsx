@@ -116,7 +116,7 @@ export function PresidentSummaryPage() {
     const slug = periodLabel.toLowerCase().replace(/\s+/g, '-');
     if (kind === 'donations') downloadCsv(`president-donations-${slug}.csv`, ['#','ID','Date','Amount','Method','Reference'], filteredDonations.map((d, i) => [i+1, d.donation_number, d.received_date, d.amount, d.payment_method, d.reference_number || '']));
     else if (kind === 'aid') downloadCsv(`president-aid-${slug}.csv`, ['#','ID','Date','Description','Amount','Method'], filteredAid.map((a, i) => [i+1, a.aid_number, a.date, a.description, a.amount, a.payment_method]));
-    else downloadCsv(`president-statements-${slug}.csv`, ['#','ID','Title','Period'], filteredStatements.map((s, i) => [i+1, s.statement_number || s.id, s.title || '', s.period_start ? new Date(s.period_start).toLocaleDateString() : '']));
+    else downloadCsv(`president-statements-${slug}.csv`, ['#','ID','Title','Period'], filteredStatements.map((s, i) => [i+1, s.statement_number || s.id, s.title || '', s.period_start ? new Date(s.period_start).toLocaleDateString('en-GB', { timeZone: 'Asia/Karachi', day: '2-digit', month: 'short', year: 'numeric' }) : '']));
   };
 
   const exportPdf = (kind: 'donations' | 'aid' | 'statements') => {
@@ -125,7 +125,7 @@ export function PresidentSummaryPage() {
     } else if (kind === 'aid') {
       openPrintReport('Approved Welfare Aid Summary', periodLabel, ['#','ID','Date','Description','Amount','Method'], filteredAid.map((a, i) => [i+1, a.aid_number, formatDate(a.date), a.description, formatCurrency(a.amount), formatPaymentMethod(a.payment_method)]), `Total: ${formatCurrency(aidTotal)} (${filteredAid.length} Transactions)`);
     } else {
-      openPrintReport('Approved Statements Summary', periodLabel, ['#','Statement ID','Title','Period'], filteredStatements.map((s, i) => [i+1, s.statement_number || s.id, s.title || '-', s.period_start ? new Date(s.period_start).toLocaleDateString() : '-']), `Total Statements: ${filteredStatements.length}`);
+      openPrintReport('Approved Statements Summary', periodLabel, ['#','Statement ID','Title','Period'], filteredStatements.map((s, i) => [i+1, s.statement_number || s.id, s.title || '-', s.period_start ? new Date(s.period_start).toLocaleDateString('en-GB', { timeZone: 'Asia/Karachi', day: '2-digit', month: 'short', year: 'numeric' }) : '-']), `Total Statements: ${filteredStatements.length}`);
     }
   };
 
@@ -157,7 +157,7 @@ export function PresidentSummaryPage() {
         <CardContent><div className="table-container w-full max-w-full overflow-x-auto"><table className="table"><thead><tr><th>#</th><th>Statement ID</th><th>Type</th><th>Period</th><th>Actions</th></tr></thead><tbody>{loading ? <tr><td colSpan={5} className="text-center py-6 text-gray-500">Loading...</td></tr> : filteredStatements.length === 0 ? <tr><td colSpan={5} className="text-center py-6 text-gray-500">No approved statements for this period.</td></tr> : filteredStatements.map((st, i) => {
   const pdfUrl = (st as any).file_url || (st as any).pdf_url || "";
   const typeLabel = (st as any).statement_type === "official" ? "Official" : ((st as any).statement_type || "Statement");
-  const periodLabelRow = st.period_start ? new Date(st.period_start).toLocaleDateString("en-GB", { month: "short", year: "numeric" }) : (st.title || "-");
+  const periodLabelRow = st.period_start ? new Date(st.period_start).toLocaleDateString("en-GB", { timeZone: 'Asia/Karachi', month: "short", year: "numeric"  }) : (st.title || "-");
   return (
     <tr key={st.id}>
                     <td>{i + 1}</td>
