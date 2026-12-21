@@ -127,7 +127,6 @@ const toEnglishCategoryLabel = (cat: any, rawName: unknown): string => {
   const candidate = String(fromObj || rawName || '').trim();
   if (!candidate) return '—';
   const urMap: Record<string, string> = {
-    'راشن': 'Ration',
     'طبی امداد': 'Medical Aid',
     'تعلیم': 'Education',
     'نقد امداد': 'Cash Assistance',
