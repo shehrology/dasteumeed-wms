@@ -232,6 +232,7 @@ const formatNotifSender = (n: any) => {
     if (isFinance) {
       items.push(
         { label: 'Dashboard', href: '/finance/dashboard', icon: <LayoutDashboard className="h-5 w-5" />, roles: ['finance'] },
+  { label: 'Organization Info', href: '/finance/organization-info', icon: <Building2 className="h-5 w-5" />, roles: ['finance'] },
         { label: 'Donations', href: '/finance/donations', icon: <DollarSign className="h-5 w-5" />, roles: ['finance'] },
         { label: 'Welfare Aid', href: '/finance/aid', icon: <FileText className="h-5 w-5" />, roles: ['finance'] },
         { label: 'Statements', href: '/finance/statements', icon: <ClipboardList className="h-5 w-5" />, roles: ['finance'] },
