@@ -1207,3 +1207,13 @@ export async function deleteExpenseCategory(id: string): Promise<void> {
     .eq('id', id);
   if (error) throw error;
 }
+
+
+export async function deleteConfigSetting(category: string, key: string): Promise<void> {
+  const { error } = await supabase
+    .from('config_settings')
+    .delete()
+    .eq('category', category)
+    .eq('key', key);
+  if (error) throw error;
+}

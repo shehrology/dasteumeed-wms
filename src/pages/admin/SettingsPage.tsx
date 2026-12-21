@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { getAllConfigSettings, updateConfigSetting, getAllExpenseCategories, createExpenseCategory, updateExpenseCategory , upsertConfigSetting , deleteExpenseCategory } from '../../lib/supabase/queries';
+import { getAllConfigSettings, updateConfigSetting, getAllExpenseCategories, createExpenseCategory, updateExpenseCategory , upsertConfigSetting , deleteExpenseCategory , deleteConfigSetting } from '../../lib/supabase/queries';
 import { Select } from '../../components/ui/Select';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -61,6 +61,12 @@ export function AdminSettingsPage() {
   const [editCatName, setEditCatName] = useState('');
   const [editCatDesc, setEditCatDesc] = useState('');
   const [editCatEnabled, setEditCatEnabled] = useState(true);
+  const [pendingDelete, setPendingDelete] = useState<
+    | { kind: 'category'; id: string; label: string }
+    | { kind: 'payment'; category: string; key: string; label: string }
+    | null
+  >(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     const fetchSettings = async () => {
@@ -617,23 +623,13 @@ export function AdminSettingsPage() {
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={async () => {
-                                    if (!confirm(`Delete category "${cat.name_en || cat.name}"?`)) return;
-                                    const prevCats = categories;
-                                    setCategories((curr) => curr.filter((c) => c.id !== cat.id));
-                                    try {
-                                      await deleteExpenseCategory(cat.id);
-                                      setShowMessage('success');
-                                      setMessageText(`Deleted category "${cat.name_en || cat.name}".`);
-                                      setTimeout(() => setShowMessage(null), 3000);
-                                    } catch (err) {
-                                      console.error('Failed to delete category:', err);
-                                      setCategories(prevCats);
-                                      setShowMessage('error');
-                                      setMessageText('Failed to delete category.');
-                                      setTimeout(() => setShowMessage(null), 3500);
-                                    }
-                                  }}
+                                  onClick={() =>
+    setPendingDelete({
+      kind: 'category',
+      id: cat.id,
+      label: cat.name_en || cat.name,
+    })
+  }
                                   className="rounded-lg border border-red-200 p-1.5 text-red-600 hover:bg-red-50 cursor-pointer"
                                   title="Delete category"
                                 >
@@ -822,6 +818,84 @@ export function AdminSettingsPage() {
           <AdminUsersPage />
         </div>
       )}
+      {pendingDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[1px]">
+          <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-xl">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600">
+                <Trash2 className="h-5 w-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h3 className="text-base font-semibold text-gray-900">
+                  {pendingDelete.kind === 'category' ? 'Delete Category' : 'Delete Payment Method'}
+                </h3>
+                <p className="mt-1 text-sm text-gray-600">
+                  Are you sure you want to delete <span className="font-medium text-gray-900">"{pendingDelete.label}"</span>? This action cannot be undone.
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-6 flex justify-end gap-2.5">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setPendingDelete(null)}
+                className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 cursor-pointer disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={async () => {
+                  setDeleting(true);
+                  const target = pendingDelete;
+                  try {
+                    if (target.kind === 'category') {
+                      const prevCats = categories;
+                      setCategories((curr) => curr.filter((c) => c.id !== target.id));
+                      try {
+                        await deleteExpenseCategory(target.id);
+                        setShowMessage('success');
+                        setMessageText(`Deleted category "${target.label}".`);
+                      } catch (err) {
+                        setCategories(prevCats);
+                        throw err;
+                      }
+                    } else {
+                      const prevConfig = config;
+                      setConfig((curr) =>
+                        curr.filter((c) => !(c.category === target.category && c.key === target.key))
+                      );
+                      try {
+                        await deleteConfigSetting(target.category, target.key);
+                        setShowMessage('success');
+                        setMessageText(`Deleted payment method "${target.label}".`);
+                      } catch (err) {
+                        setConfig(prevConfig);
+                        throw err;
+                      }
+                    }
+                    setPendingDelete(null);
+                    setTimeout(() => setShowMessage(null), 3000);
+                  } catch (err) {
+                    console.error('Delete failed:', err);
+                    setShowMessage('error');
+                    setMessageText('Failed to delete item.');
+                    setTimeout(() => setShowMessage(null), 3500);
+                  } finally {
+                    setDeleting(false);
+                  }
+                }}
+                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 cursor-pointer disabled:opacity-50"
+              >
+                {deleting ? 'Deleting...' : 'Delete'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }
