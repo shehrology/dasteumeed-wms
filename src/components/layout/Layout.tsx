@@ -74,9 +74,9 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
       const { data, error } = await supabase
         .from('notifications')
         .select('id,title,description,link,metadata,actor_id,created_at,is_read')
-        .or(`recipient_id.eq.${user.id},user_id.eq.${user.id}`).order('created_at', { ascending: false }).limit(20)
+        .or(`recipient_id.eq.${user.id},user_id.eq.${user.id}`).order('created_at', { ascending: false }).limit(50)
         .order('created_at', { ascending: false })
-        .limit(10);
+        .limit(50);
       if (error) { console.error('Layout notifications fetch error:', error); } if (!error && Array.isArray(data)) {
         setNotifications((data || []).map((n) => ({ ...n, message: String((n as { description?: string }).description || '') })));
       }
@@ -383,7 +383,7 @@ const formatNotifSender = (n: any) => {
                       <div className="flex items-center justify-between border-b border-gray-100 bg-gray-50/80 px-4 py-3">
                         <div className="flex items-center gap-2">
                           <button type="button" onClick={() => { setNotifOpen(false); const r = (profile as any)?.role; navigate(r === "admin" ? "/admin/notifications" : r === "finance" ? "/finance/notifications" : r === "president" ? "/president/notifications" : "/notifications"); }} className="text-sm font-semibold text-gray-900 hover:text-emerald-700 hover:underline cursor-pointer text-left" title="View complete notification history">Notifications</button>
-                          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-800">{notifications.length}</span>
+                          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-800">{unreadCount}</span>
                         </div>
                         <button type="button" onClick={() => { void handleMarkAllRead?.(); }} className="text-xs font-medium text-emerald-700 hover:text-emerald-800">Mark all read</button>
                       </div>
@@ -418,7 +418,11 @@ const formatNotifSender = (n: any) => {
                                   {isDeleteNotif(n) ? null : (t.isCorrection ? 'Correction' : t.isApproved ? 'Approved' : 'Review')}
                                 </span>
                               </div>
-                            </div>
+                            
+                <div className="border-t border-gray-100 px-4 py-2 text-center">
+                  <button type="button" onClick={() => { setNotifOpen(false); const r = (profile as any)?.role; navigate(r === "admin" ? "/admin/notifications" : r === "finance" ? "/finance/notifications" : r === "president" ? "/president/notifications" : "/notifications"); }} className="text-xs font-medium text-emerald-700 hover:text-emerald-800 hover:underline">View complete history</button>
+                </div>
+              </div>
                           );
                         })}
                       </div>

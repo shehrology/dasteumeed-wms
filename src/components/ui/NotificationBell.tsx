@@ -45,7 +45,7 @@ export function NotificationBell() {
       .select('id, title, message, description, link, metadata, is_read, read, created_at')
       .or(`recipient_id.eq.${user.id},user_id.eq.${user.id}`)
       .order('created_at', { ascending: false })
-      .limit(30);
+      .limit(50);
     if (!error && Array.isArray(data)) setItems(normalize(data as NotificationRow[]));
   };
 
