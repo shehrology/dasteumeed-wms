@@ -568,16 +568,6 @@ export function FinanceAidFormPage() {
 
               {beneficiaryMode === 'existing' ? (
                 <div className="space-y-3">
-                  <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                    <input
-                      type="text"
-                      placeholder="Search by Beneficiary ID (DEU-...), Name, or Village/Area..."
-                      value={beneficiarySearch}
-                      onChange={e => setBeneficiarySearch(e.target.value)}
-                      className="input pl-10"
-                    />
-                  </div>
                   <Select
                     label="Beneficiary ID & Name"
                     required
@@ -585,7 +575,7 @@ export function FinanceAidFormPage() {
                       { value: '', label: 'Select Beneficiary...' },
                       ...filteredBeneficiaries.map(b => ({
                         value: b.id,
-                        label: `${b.beneficiary_code} � ${b.name} (${b.village_area})`,
+                        label: `${b.beneficiary_code} • ${b.name} (${b.village_area})`,
                       })),
                     ]}
                     value={selectedBeneficiaryId}
@@ -594,7 +584,7 @@ export function FinanceAidFormPage() {
                   {activeBeneficiary && (
                     <div className="p-3 rounded-lg bg-gray-50 border border-gray-200 text-xs space-y-1">
                       <p className="font-semibold text-gray-800">
-                        {activeBeneficiary.beneficiary_code} � {activeBeneficiary.name} ({activeBeneficiary.village_area})
+                        {activeBeneficiary.beneficiary_code} • {activeBeneficiary.name} ({activeBeneficiary.village_area})
                       </p>
                       <p className="text-gray-600">
                         Total Aid Received (Approved): <span className="font-semibold text-gray-900">{formatCurrency(beneficiaryHistory.totalApproved)}</span>
@@ -636,73 +626,56 @@ export function FinanceAidFormPage() {
             <div className="border-t border-gray-200 pt-4 space-y-3">
               <h3 className="text-sm font-semibold text-gray-800">Delivery Person Details</h3>
               <p className="text-xs text-gray-500">
-                Select one or more Administrator-registered delivery persons from the list below.
+                Select one or more Administrator-registered delivery persons from the dropdown below.
               </p>
 
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                <input
-                  type="text"
-                  placeholder="Search delivery person by ID, Name, Father's Name, or Mobile..."
-                  value={deliverySearch}
-                  onChange={e => setDeliverySearch(e.target.value)}
-                  className="input pl-10"
-                />
-              </div>
+              <Select
+                label="Delivery Person"
+                options={[
+                  { value: '', label: 'Select Delivery Person...' },
+                  ...activeMembers
+                    .filter((dp: any) => !selectedDeliveryIds.includes(dp.id))
+                    .map((dp: any) => ({
+                      value: dp.id,
+                      label: `${dp.name} (${dp.member_code})`,
+                    })),
+                ]}
+                value=""
+                onChange={e => {
+                  const val = e.target.value;
+                  if (val && !selectedDeliveryIds.includes(val)) {
+                    toggleMember(val);
+                  }
+                }}
+              />
 
               {selectedMembers.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                  {selectedMembers.map(dp => (
-                    <span
+                <div className="space-y-2">
+                  {selectedMembers.map((dp: any) => (
+                    <div
                       key={dp.id}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-primary-50 text-primary-800 border border-primary-200"
+                      className="flex items-center justify-between gap-3 p-3 rounded-lg border border-gray-200 bg-gray-50"
                     >
-                      {dp.member_code} � {dp.name}
+                      <div className="min-w-0">
+                        <div className="text-sm font-medium text-gray-900">
+                          {dp.name} <span className="text-xs font-normal text-gray-500">({dp.member_code})</span>
+                        </div>
+                        <div className="text-xs text-gray-600 mt-0.5">
+                          S/O {dp.father_name} • {dp.mobile_number}
+                          {dp.role_designation ? ` • ${dp.role_designation}` : ''}
+                        </div>
+                      </div>
                       <button
                         type="button"
                         onClick={() => toggleMember(dp.id)}
-                        className="text-primary-700 hover:text-primary-900"
-                        aria-label={`Remove ${dp.name}`}
+                        className="shrink-0 px-2.5 py-1 text-xs font-medium text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-md transition-colors"
                       >
-                        <X className="h-3 w-3" />
+                        Remove
                       </button>
-                    </span>
+                    </div>
                   ))}
                 </div>
               )}
-
-              <div className="max-h-44 overflow-y-auto border border-gray-200 rounded-lg divide-y divide-gray-100 bg-white">
-                {filteredMembers.length === 0 ? (
-                  <div className="p-3 text-xs text-gray-500">No delivery persons found.</div>
-                ) : (
-                  filteredMembers.map(dp => {
-                    const checked = selectedDeliveryIds.includes(dp.id);
-                    return (
-                      <label
-                        key={dp.id}
-                        className="flex items-center justify-between p-2.5 text-sm hover:bg-gray-50 cursor-pointer"
-                      >
-                        <div className="flex items-center gap-2.5">
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() => toggleMember(dp.id)}
-                            className="h-4 w-4 rounded border-gray-300"
-                          />
-                          <div>
-                            <span className="font-medium text-gray-900">{dp.name}</span>
-                            <span className="text-xs text-gray-500 ml-2">({dp.member_code})</span>
-                            <div className="text-xs text-gray-500">
-                              S/O {dp.father_name} � {dp.mobile_number}
-                              {dp.role_designation ? ` � ${dp.role_designation}` : ''}
-                            </div>
-                          </div>
-                        </div>
-                      </label>
-                    );
-                  })
-                )}
-              </div>
             </div>
 
             <div className="border-t border-gray-200 pt-4 space-y-4">
