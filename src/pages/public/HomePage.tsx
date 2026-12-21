@@ -1,258 +1,632 @@
-﻿import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getFinancialSummary, getPublicDonations, getPublicWelfareAid } from '../../lib/supabase/queries';
+import {
+  FileText,
+  FileSpreadsheet,
+  HeartHandshake,
+  TrendingUp,
+  Wallet,
+  ExternalLink,
+  Mail,
+  Phone,
+  MapPin,
+  Filter,
+  ShieldCheck,
+  RefreshCw,
+} from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { formatCurrency, formatDate } from '../../lib/utils/helpers';
-import { Download } from 'lucide-react';
-import { cn } from '../../lib/utils/helpers';
 import { AppFooter } from '../../components/layout/AppFooter';
+import { getStatements } from '../../lib/supabase/queries';
+import {
+  fetchFinancialReportSource,
+  buildFinancialReportDataset,
+  type ReportFilterMode,
+} from '../../lib/utils/financialReportEngine';
+import { generateFinancialAuditPdf } from '../../lib/utils/financialAuditPdf';
+import { exportFinancialAuditExcel } from '../../lib/utils/financialAuditExcel';
+
+const MONTHS = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+
+type PublicFilterMode = 'all' | 'year' | 'month' | 'custom';
 
 export function HomePage() {
-  const [summary, setSummary] = useState<Awaited<ReturnType<typeof getFinancialSummary>> | null>(null);
-  const [publicDonations, setPublicDonations] = useState<Awaited<ReturnType<typeof getPublicDonations>> | null>(null);
-  const [publicAid, setPublicAid] = useState<Awaited<ReturnType<typeof getPublicWelfareAid>> | null>(null);
+  const now = new Date();
   const [loading, setLoading] = useState(true);
-  const [filters, setFilters] = useState({
-    month: new Date().getMonth() + 1,
-    year: new Date().getFullYear(),
-  });
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const [sourceData, setSourceData] = useState<Awaited<ReturnType<typeof fetchFinancialReportSource>> | null>(null);
+  const [statements, setStatements] = useState<any[]>([]);
+
+  const [filterMode, setFilterMode] = useState<PublicFilterMode>('all');
+  const [selectedYear, setSelectedYear] = useState<number>(now.getFullYear());
+  const [selectedMonth, setSelectedMonth] = useState<number>(now.getMonth() + 1);
+  const [customStart, setCustomStart] = useState<string>(
+    new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10)
+  );
+  const [customEnd, setCustomEnd] = useState<string>(now.toISOString().slice(0, 10));
+
+  const loadAll = async (isRefresh = false) => {
+    if (isRefresh) setRefreshing(true);
+    else setLoading(true);
+    setError(null);
+    try {
+      const [finSource, stmtRes] = await Promise.all([
+        fetchFinancialReportSource(),
+        getStatements({
+          page: 1,
+          page_size: 200,
+          status: 'approved',
+          start_date: null,
+          end_date: null,
+          month: null,
+          year: null,
+        }).catch(() => ({ data: [] })),
+      ]);
+      setSourceData(finSource);
+      const stmtRows = Array.isArray((stmtRes as any)?.data) ? (stmtRes as any).data : [];
+      setStatements(stmtRows.filter((s: any) => String(s?.status || '').toLowerCase() === 'approved'));
+    } catch (err: any) {
+      console.error('Public sync failed:', err);
+      setError('Unable to load latest approved records right now. Please refresh.');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
 
   useEffect(() => {
-    let active = true;
-    const loadPublicData = async () => {
-      setLoading(true);
-      try {
-        const [fin, donations, aid] = await Promise.all([
-          getFinancialSummary(),
-          getPublicDonations,
-          getPublicWelfareAid({ page: 1, page_size: 10, month: filters.month, year: filters.year, start_date: null, end_date: null }),
-        ]);
-        if (!active) return;
-        setSummary(fin);
-        setPublicDonations(donations as any);
-        setPublicAid(aid);
-      } catch (err) {
-        console.error('Failed to fetch public data:', err);
-      } finally {
-        if (active) setLoading(false);
+    void loadAll(false);
+  }, []);
+
+  const availableYears = useMemo(() => {
+    const years = new Set<number>();
+    const add = (raw?: string | null, y?: number | null) => {
+      if (y && Number.isFinite(Number(y))) years.add(Number(y));
+      else if (raw) {
+        const dt = new Date(raw);
+        if (!Number.isNaN(dt.getTime())) years.add(dt.getFullYear());
       }
     };
-    void loadPublicData();
-    return () => {
-      active = false;
-    };
-  }, [filters.month, filters.year]);
+    sourceData?.donations?.forEach((d: any) => add(d?.received_date || d?.date || d?.created_at, d?.year));
+    sourceData?.aid?.forEach((a: any) => add(a?.date || a?.distribution_date || a?.created_at, a?.year));
+    if (years.size === 0) years.add(now.getFullYear());
+    return Array.from(years).sort((a, b) => b - a);
+  }, [sourceData]);
 
-  const handleExport = () => {
-    alert('Export coming soon - PDF/Excel of approved public data');
+  const availableMonths = useMemo(() => {
+    const months = new Set<number>();
+    const add = (raw?: string | null, y?: number | null, m?: number | null) => {
+      const dt = raw ? new Date(raw) : null;
+      const yr = y ?? (dt && !Number.isNaN(dt.getTime()) ? dt.getFullYear() : NaN);
+      const mo = m ?? (dt && !Number.isNaN(dt.getTime()) ? dt.getMonth() + 1 : NaN);
+      if (yr === selectedYear && mo >= 1 && mo <= 12) months.add(mo);
+    };
+    sourceData?.donations?.forEach((d: any) => add(d?.received_date || d?.date || d?.created_at, d?.year, d?.month));
+    sourceData?.aid?.forEach((a: any) => add(a?.date || a?.distribution_date || a?.created_at, a?.year, a?.month));
+    return Array.from(months).sort((a, b) => a - b);
+  }, [sourceData, selectedYear]);
+
+  useEffect(() => {
+    if (filterMode === 'month' && availableMonths.length > 0 && !availableMonths.includes(selectedMonth)) {
+      setSelectedMonth(availableMonths[availableMonths.length - 1]);
+    }
+  }, [filterMode, availableMonths, selectedMonth]);
+
+  const dataset = useMemo(() => {
+    if (!sourceData) return null;
+    return buildFinancialReportDataset({
+      donations: sourceData.donations,
+      aid: sourceData.aid,
+      openingBalanceMeta: sourceData.openingBalanceMeta,
+      filters: {
+        mode: filterMode as ReportFilterMode,
+        year: selectedYear,
+        month: selectedMonth,
+        anchorDate: now.toISOString().slice(0, 10),
+        startDate: customStart,
+        endDate: customEnd,
+        paymentMethod: 'all',
+        categoryId: 'all',
+        search: '',
+      },
+    });
+  }, [sourceData, filterMode, selectedYear, selectedMonth, customStart, customEnd]);
+
+  const donationRows = useMemo(
+    () => (dataset?.ledger || []).filter((r) => r.income > 0),
+    [dataset]
+  );
+
+  const aidRows = useMemo(
+    () => (dataset?.ledger || []).filter((r) => r.expense > 0),
+    [dataset]
+  );
+
+  const maxChartVal = useMemo(() => {
+    const vals = (dataset?.monthlyBreakdown || []).flatMap((m) => [m.income, m.expense]);
+    return Math.max(100, ...vals);
+  }, [dataset]);
+
+  const showDetailedRows = filterMode === 'month' || filterMode === 'custom';
+
+  const handleExportPdf = async () => {
+    if (!dataset) return;
+    await generateFinancialAuditPdf(dataset);
+  };
+
+  const handleExportExcel = async () => {
+    if (!dataset) return;
+    await exportFinancialAuditExcel(dataset);
   };
 
   if (loading) {
-    return <div className="min-h-screen flex items-center justify-center py-12">Loading public data...</div>;
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 p-6">
+        <div className="h-10 w-10 animate-spin rounded-full border-4 border-emerald-200 border-t-emerald-700 mb-4" />
+        <p className="text-sm font-medium text-gray-600">Loading verified public financial records...</p>
+      </div>
+    );
   }
 
-  const donationTotal = publicDonations?.data?.reduce((sum: number, d: any) => sum + Number(d.Amount || 0), 0) || 0;
-  const aidTotal = publicAid?.data?.reduce((sum: number, a: any) => sum + Number(a.Amount || 0), 0) || 0;
-
   return (
-    <div className="max-w-6xl mx-auto p-4 sm:p-6 lg:p-8">
-      <div className="flex justify-end mb-4">
-        <Link
-          to="/login"
-          className="inline-flex items-center justify-center rounded-md text-sm font-medium border border-gray-300 bg-white px-3.5 py-1.5 text-gray-700 hover:bg-gray-50"
-        >
-          Staff / Admin Login
-        </Link>
-      </div>
-
-      {/* Hero Section */}
-      <div className="grid gap-6 md:grid-cols-2 mb-8">
-        <div>
-          <h1 className="text-4xl font-bold text-gray-900">
-            Dast-e-Umeed Welfare
-          </h1>
-          <p className="text-lg text-gray-600 mt-2">
-            Serving Humanity with Hope since 2026
-          </p>
-          <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-            <div className="p-4 bg-primary-100 rounded-xl text-center">
-              <p className="text-2xl font-bold text-primary-800">{formatCurrency(summary?.total_donations || 0)}</p>
-              <p className="text-sm text-gray-500">Total Donations</p>
+    <div className="min-h-screen bg-gray-50 text-gray-900">
+      {/* Top Navbar */}
+      <header className="sticky top-0 z-20 border-b border-gray-200 bg-white/95 backdrop-blur">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-full bg-emerald-700 text-white font-bold flex items-center justify-center text-sm shadow-sm">
+              DU
             </div>
-            <div className="p-4 bg-green-100 rounded-xl text-center">
-              <p className="text-2xl font-bold text-green-800">{formatCurrency(summary?.total_aid || 0)}</p>
-              <p className="text-sm text-gray-500">Total Aid</p>
-            </div>
-            <div className="p-4 bg-purple-100 rounded-xl text-center">
-              <p className="text-2xl font-bold text-purple-800">{formatCurrency(summary?.balance || 0)}</p>
-              <p className="text-sm text-gray-500">Current Balance</p>
+            <div>
+              <h1 className="text-base sm:text-lg font-bold text-gray-900 leading-tight">
+                Dast-e-Umeed Welfare
+              </h1>
+              <p className="text-xs text-gray-500 flex items-center gap-1">
+                <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" /> Public Transparency Portal
+              </p>
             </div>
           </div>
+
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void loadAll(true)}
+              disabled={refreshing}
+            >
+              <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${refreshing ? 'animate-spin' : ''}`} />
+              Refresh
+            </Button>
+            <Link
+              to="/login"
+              className="inline-flex items-center justify-center rounded-md text-sm font-medium bg-emerald-700 text-white px-3.5 py-1.5 hover:bg-emerald-800 transition-colors"
+            >
+              Staff Login
+            </Link>
+          </div>
         </div>
+      </header>
 
-        <div className="space-y-4">
-          <Card className="p-6">
-            <h3 className="text-lg font-medium text-gray-700">Monthly Stats</h3>
-            <div className="grid grid-cols-2 gap-2 mt-3">
-              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(m => (
-                <Button
-                  key={m}
-                  variant="outline"
-                  size="sm"
-                  className={cn(
-                    'justify-start items-center gap-2',
-                    filters.month === m ? 'bg-primary-100 text-primary-700' : 'text-gray-400 hover:bg-gray-100'
-                  )}
-                  onClick={() => setFilters({ ...filters, month: m })}
-                >
-                  {new Date(2000, m - 1).toLocaleString('default', { month: 'short' })}
-                </Button>
-              ))}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+        {/* Hero Banner */}
+        <section className="rounded-2xl bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-700 text-white p-6 sm:p-8 shadow-sm">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+            <div>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-medium mb-3">
+                <ShieldCheck className="h-3.5 w-3.5" /> 100% Approved &amp; Verified Records Only
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
+                Serving Humanity with Hope &amp; Full Transparency
+              </h2>
+              <p className="mt-2 text-sm sm:text-base text-emerald-50 max-w-2xl">
+                Live financial summary of approved donations, welfare aid distributions, and official statements for Village Hund, Swabi.
+              </p>
             </div>
-          </Card>
-
-          <Card className="p-6">
-            <h3 className="text-lg font-medium text-gray-700">Yearly Stats</h3>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">
-              {[2026, 2025, 2024, 2023].map(y => (
-                <Button
-                  key={y}
-                  variant={filters.year === y ? 'primary' : 'outline'}
-                  size="sm"
-                  onClick={() => setFilters({ ...filters, year: y })}
-                >
-                  {y}
-                </Button>
-              ))}
-            </div>
-          </Card>
-        </div>
-      </div>
-
-      {/* Key Stats Summary */}
-      <div className="grid gap-4 mb-8">
-        <Card className="p-6">
-          <h3 className="text-lg font-medium text-gray-700">Financial Summary</h3>
-          <div className="grid gap-2">
-            <div className="p-3 bg-gray-50 rounded-lg">
-              <p className="text-xs text-gray-500">Total Donations</p>
-              <p className="text-2xl font-bold text-green-600">{formatCurrency(donationTotal)}</p>
-            </div>
-            <div className="p-3 bg-gray-50 rounded-lg">
-              <p className="text-xs text-gray-500">Total Aid</p>
-              <p className="text-2xl font-bold text-red-600">{formatCurrency(aidTotal)}</p>
-            </div>
-            <div className="p-3 bg-gray-50 rounded-lg">
-              <p className="text-xs text-gray-500">Balance</p>
-              <p className="text-2xl font-bold text-purple-600">{formatCurrency((summary?.total_donations || 0) - (summary?.total_aid || 0))}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                onClick={() => void handleExportPdf()}
+                disabled={!dataset}
+                className="bg-white text-emerald-800 hover:bg-emerald-50"
+              >
+                <FileText className="h-4 w-4 mr-1.5" /> Audit PDF
+              </Button>
+              <Button
+                size="sm"
+                onClick={() => void handleExportExcel()}
+                disabled={!dataset}
+                className="bg-emerald-900 text-white hover:bg-emerald-950 border border-emerald-500/40"
+              >
+                <FileSpreadsheet className="h-4 w-4 mr-1.5" /> Audit Excel
+              </Button>
             </div>
           </div>
+        </section>
+
+        {error && (
+          <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            {error}
+          </div>
+        )}
+
+        {/* Filter Bar (Same 4 modes as Internal Dashboards) */}
+        <Card>
+          <CardContent className="p-4 flex flex-wrap items-end justify-between gap-4">
+            <div className="flex flex-wrap items-end gap-3">
+              <div>
+                <label className="mb-1 flex items-center gap-1 text-xs font-semibold text-gray-600">
+                  <Filter className="h-3.5 w-3.5" /> Report Type
+                </label>
+                <select
+                  value={filterMode}
+                  onChange={(e) => setFilterMode(e.target.value as PublicFilterMode)}
+                  className="h-9 rounded-md border border-gray-300 bg-white px-3 text-sm focus:border-emerald-600 focus:outline-none"
+                >
+                  <option value="all">All Time</option>
+                  <option value="year">Yearly Report</option>
+                  <option value="month">Monthly Report</option>
+                  <option value="custom">Custom Date Range</option>
+                </select>
+              </div>
+
+              {(filterMode === 'year' || filterMode === 'month') && (
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-gray-600">Year</label>
+                  <select
+                    value={selectedYear}
+                    onChange={(e) => setSelectedYear(Number(e.target.value))}
+                    className="h-9 rounded-md border border-gray-300 bg-white px-3 text-sm focus:border-emerald-600 focus:outline-none"
+                  >
+                    {availableYears.map((y) => (
+                      <option key={y} value={y}>{y}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {filterMode === 'month' && (
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-gray-600">Month</label>
+                  <select
+                    value={selectedMonth}
+                    onChange={(e) => setSelectedMonth(Number(e.target.value))}
+                    className="h-9 rounded-md border border-gray-300 bg-white px-3 text-sm focus:border-emerald-600 focus:outline-none"
+                  >
+                    {availableMonths.length === 0 ? (
+                      <option value={selectedMonth}>No approved months</option>
+                    ) : (
+                      availableMonths.map((m) => (
+                        <option key={m} value={m}>{MONTHS[m - 1]}</option>
+                      ))
+                    )}
+                  </select>
+                </div>
+              )}
+
+              {filterMode === 'custom' && (
+                <>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-gray-600">From</label>
+                    <input
+                      type="date"
+                      value={customStart}
+                      onChange={(e) => setCustomStart(e.target.value)}
+                      className="h-9 rounded-md border border-gray-300 bg-white px-3 text-sm focus:border-emerald-600 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-gray-600">To</label>
+                    <input
+                      type="date"
+                      value={customEnd}
+                      onChange={(e) => setCustomEnd(e.target.value)}
+                      className="h-9 rounded-md border border-gray-300 bg-white px-3 text-sm focus:border-emerald-600 focus:outline-none"
+                    />
+                  </div>
+                </>
+              )}
+            </div>
+
+            <span className="inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-semibold text-emerald-800">
+              Active Period: {dataset?.summary.periodLabel || 'All Time'}
+            </span>
+          </CardContent>
         </Card>
 
-        <Card className="p-6">
-          <h3 className="text-lg font-medium text-gray-700">Financial Charts</h3>
-          <div className="h-64 bg-gray-100 rounded-lg flex items-center justify-center text-gray-400">
-            <p>Income vs Expense Chart</p>
-            <small className="text-xs">Chart.js integration coming soon</small>
-          </div>
+        {/* Summary KPI Cards */}
+        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <Card className="p-5 border-l-4 border-l-emerald-600">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Total Donations</p>
+              <TrendingUp className="h-4 w-4 text-emerald-600" />
+            </div>
+            <p className="mt-2 text-2xl font-bold text-emerald-700">
+              {formatCurrency(dataset?.summary.totalDonations || 0)}
+            </p>
+            <p className="mt-1 text-xs text-gray-500">{donationRows.length} approved entries</p>
+          </Card>
+
+          <Card className="p-5 border-l-4 border-l-rose-500">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Welfare Aid Distributed</p>
+              <HeartHandshake className="h-4 w-4 text-rose-500" />
+            </div>
+            <p className="mt-2 text-2xl font-bold text-rose-600">
+              {formatCurrency(dataset?.summary.totalAid || 0)}
+            </p>
+            <p className="mt-1 text-xs text-gray-500">{aidRows.length} approved distributions</p>
+          </Card>
+
+          <Card className="p-5 border-l-4 border-l-blue-600">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Period Closing Balance</p>
+              <Wallet className="h-4 w-4 text-blue-600" />
+            </div>
+            <p className="mt-2 text-2xl font-bold text-blue-700">
+              {formatCurrency(dataset?.summary.closingBalance || 0)}
+            </p>
+            <p className="mt-1 text-xs text-gray-500">
+              Opening: {formatCurrency(dataset?.summary.openingBalance || 0)}
+            </p>
+          </Card>
+
+          <Card className="p-5 border-l-4 border-l-purple-600">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Available Balance</p>
+              <ShieldCheck className="h-4 w-4 text-purple-600" />
+            </div>
+            <p className="mt-2 text-2xl font-bold text-purple-700">
+              {formatCurrency(dataset?.summary.currentAvailableBalance || 0)}
+            </p>
+            <p className="mt-1 text-xs text-gray-500">
+              {dataset?.summary.totalApprovedTransactions || 0} total period txns
+            </p>
+          </Card>
+        </section>
+
+        {/* Income vs Expense Breakdown Chart */}
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">
+              Financial Breakdown ({dataset?.summary.periodLabel || 'All Time'})
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {(!dataset?.monthlyBreakdown || dataset.monthlyBreakdown.length === 0) ? (
+              <div className="py-10 text-center text-sm text-gray-500">
+                No approved financial activity found for the selected period.
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="flex items-center gap-4 text-xs text-gray-600">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-sm bg-emerald-600" /> Donations (Income)
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-sm bg-rose-500" /> Welfare Aid (Expense)
+                  </span>
+                </div>
+                <div className="space-y-3">
+                  {dataset.monthlyBreakdown.map((m) => (
+                    <div key={m.label} className="space-y-1">
+                      <div className="flex items-center justify-between text-xs font-medium text-gray-700">
+                        <span>{m.label}</span>
+                        <span>
+                          <span className="text-emerald-700">{formatCurrency(m.income)}</span>
+                          {' / '}
+                          <span className="text-rose-600">{formatCurrency(m.expense)}</span>
+                        </span>
+                      </div>
+                      <div className="space-y-1">
+                        <div className="h-2.5 w-full rounded-full bg-gray-100 overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-emerald-600 transition-all"
+                            style={{ width: `${Math.max(m.income > 0 ? 3 : 0, (m.income / maxChartVal) * 100)}%` }}
+                          />
+                        </div>
+                        <div className="h-2.5 w-full rounded-full bg-gray-100 overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-rose-500 transition-all"
+                            style={{ width: `${Math.max(m.expense > 0 ? 3 : 0, (m.expense / maxChartVal) * 100)}%` }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </CardContent>
         </Card>
-      </div>
 
-      {/* Approved Transactions */}
-      <Card className="mt-8">
-        <CardHeader>
-          <CardTitle>Approved Donations</CardTitle>
-          <Button
-            variant="outline"
-            size="sm"
-            className="float-right"
-            onClick={() => handleExport()}
-          >
-            <Download className="h-4 w-4 mr-1" /> Export
-          </Button>
-        </CardHeader>
-        <CardContent>
-          <div className="table-container w-full max-w-full overflow-x-auto">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Amount</th>
-                  <th>Reference</th>
-                  <th>Month</th>
-                </tr>
-              </thead>
-              <tbody>
-                {publicDonations?.data?.map((d: any) => (
-                  <tr key={d['Donation ID']}>
-                    <td>{new Date(d['Date Received']).toLocaleDateString('en-GB')}</td>
-                    <td>{formatCurrency(d.Amount)}</td>
-                    <td>{d['Reference Number'] || 'N/A'}</td>
-                    <td>{d.Month}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
-      </Card>
+        {/* Approved Donations & Welfare Aid */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">
+                Approved Donations ({showDetailedRows ? `${donationRows.length} entries` : 'Period Summary'})
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {!showDetailedRows ? (
+                <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-4 text-sm text-emerald-900">
+                  <p className="font-semibold">Total Approved Donations: {formatCurrency(dataset?.summary.totalDonations || 0)}</p>
+                  <p className="text-xs text-emerald-700 mt-1">
+                    Select <strong>Monthly Report</strong> or <strong>Custom Date Range</strong> to view individual donation entries.
+                  </p>
+                </div>
+              ) : (
+                <div className="table-container w-full max-w-full overflow-x-auto">
+                  <table className="table text-sm">
+                    <thead>
+                      <tr>
+                        <th>Date</th>
+                        <th>TX ID</th>
+                        <th>Amount</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {donationRows.length === 0 ? (
+                        <tr>
+                          <td colSpan={3} className="text-center text-gray-500 py-6">
+                            No approved donations in this period.
+                          </td>
+                        </tr>
+                      ) : (
+                        donationRows.map((d) => (
+                          <tr key={`${d.txNumber}-${d.date}`}>
+                            <td>{formatDate(d.date)}</td>
+                            <td className="font-mono text-xs">{d.txNumber}</td>
+                            <td className="font-semibold text-emerald-700">{formatCurrency(d.income)}</td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
 
-      {/* Approved Aid */}
-      <Card className="mt-6">
-        <CardHeader>
-          <CardTitle>Approved Welfare Aid</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="table-container w-full max-w-full overflow-x-auto">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Description</th>
-                  <th>Amount</th>
-                  <th>Month</th>
-                </tr>
-              </thead>
-              <tbody>
-                {publicAid?.data?.map((a: any) => (
-                  <tr key={a['Aid ID']}>
-                    <td>{formatDate(a.Date)}</td>
-                    <td>{a.Description}</td>
-                    <td>{formatCurrency(a.Amount)}</td>
-                    <td>{a.Month}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Social / Contact */}
-      <div className="mt-8 pt-8 border-t border-gray-200">
-        <h2 className="text-xl font-bold text-gray-900 mb-4">Contact Us</h2>
-        <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-          <div>
-            <p className="text-sm text-gray-500">Email</p>
-            <p className="font-medium text-gray-900">info@dasteumeed.org</p>
-          </div>
-          <div>
-            <p className="text-sm text-gray-500">Address</p>
-            <p className="font-medium text-gray-900 truncate">Village Hund, District Swabi, KP, Pakistan</p>
-          </div>
-          <div>
-            <p className="text-sm text-gray-500">Phone</p>
-            <p className="font-medium text-gray-900">+92-xxx-xxxxxxx</p>
-          </div>
-          <div>
-            <p className="text-sm text-gray-500">Follow Us</p>
-          </div>
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">
+                Approved Welfare Aid ({showDetailedRows ? `${aidRows.length} entries` : 'Period Summary'})
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {!showDetailedRows ? (
+                <div className="rounded-lg bg-rose-50 border border-rose-200 p-4 text-sm text-rose-900">
+                  <p className="font-semibold">Total Welfare Aid Distributed: {formatCurrency(dataset?.summary.totalAid || 0)}</p>
+                  <p className="text-xs text-rose-700 mt-1">
+                    Select <strong>Monthly Report</strong> or <strong>Custom Date Range</strong> to view individual aid entries.
+                  </p>
+                </div>
+              ) : (
+                <div className="table-container w-full max-w-full overflow-x-auto">
+                  <table className="table text-sm">
+                    <thead>
+                      <tr>
+                        <th>Date</th>
+                        <th>Description</th>
+                        <th>Amount</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {aidRows.length === 0 ? (
+                        <tr>
+                          <td colSpan={3} className="text-center text-gray-500 py-6">
+                            No approved welfare aid in this period.
+                          </td>
+                        </tr>
+                      ) : (
+                        aidRows.map((a) => (
+                          <tr key={`${a.txNumber}-${a.date}`}>
+                            <td>{formatDate(a.date)}</td>
+                            <td className="max-w-[200px] truncate">{a.description}</td>
+                            <td className="font-semibold text-rose-600">{formatCurrency(a.expense)}</td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </div>
-      </div>
-      <AppFooter />
+
+        {/* Official Public Statements */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Official Public Statements ({statements.length})</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {statements.length === 0 ? (
+              <p className="text-sm text-gray-500 py-4 text-center">
+                No approved statements published yet.
+              </p>
+            ) : (
+              <div className="table-container w-full max-w-full overflow-x-auto">
+                <table className="table text-sm">
+                  <thead>
+                    <tr>
+                      <th>Statement ID</th>
+                      <th>Title</th>
+                      <th>Period</th>
+                      <th className="text-right">Document</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {statements.map((st) => {
+                      const pdfUrl = st.pdf_url || st.file_url || st.statement_url || st.url || '';
+                      return (
+                        <tr key={st.id || st.statement_number}>
+                          <td className="font-mono text-xs">{st.statement_number || '-'}</td>
+                          <td className="font-medium">{st.title || 'Official Statement'}</td>
+                          <td>{st.period_start ? formatDate(st.period_start) : '-'}</td>
+                          <td className="text-right">
+                            {pdfUrl ? (
+                              <a
+                                href={pdfUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-emerald-700 hover:text-emerald-900 font-medium text-xs"
+                              >
+                                View PDF <ExternalLink className="h-3.5 w-3.5" />
+                              </a>
+                            ) : (
+                              <span className="text-xs text-gray-400">Unavailable</span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Contact Us */}
+        <section className="rounded-xl border border-gray-200 bg-white p-6">
+          <h2 className="text-lg font-bold text-gray-900 mb-4">Contact Dast-e-Umeed Welfare</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+            <div className="flex items-start gap-2.5">
+              <Mail className="h-4 w-4 text-emerald-700 mt-0.5 shrink-0" />
+              <div>
+                <p className="text-xs text-gray-500">Email</p>
+                <a href="mailto:dasteumeedofficial@gmail.com" className="font-medium text-gray-900 hover:text-emerald-700">
+                  dasteumeedofficial@gmail.com
+                </a>
+              </div>
+            </div>
+            <div className="flex items-start gap-2.5">
+              <Phone className="h-4 w-4 text-emerald-700 mt-0.5 shrink-0" />
+              <div>
+                <p className="text-xs text-gray-500">WhatsApp / Phone</p>
+                <p className="font-medium text-gray-900">03401820187</p>
+              </div>
+            </div>
+            <div className="flex items-start gap-2.5">
+              <MapPin className="h-4 w-4 text-emerald-700 mt-0.5 shrink-0" />
+              <div>
+                <p className="text-xs text-gray-500">Address</p>
+                <p className="font-medium text-gray-900">Village Hund, Swabi, Khyber Pakhtunkhwa, Pakistan</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <AppFooter />
+      </main>
     </div>
   );
 }
-
-
