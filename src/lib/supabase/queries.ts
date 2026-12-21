@@ -1205,7 +1205,10 @@ export async function deleteExpenseCategory(id: string): Promise<void> {
     .from('expense_categories')
     .delete()
     .eq('id', id);
-  if (error) throw error;
+  if (!error) return;
+
+  const { error: rpcError } = await supabase.rpc('admin_delete_expense_category', { p_id: id });
+  if (rpcError) throw error;
 }
 
 
