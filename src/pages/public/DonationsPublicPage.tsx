@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { formatCurrency, formatDate } from "../../lib/utils/helpers";;
+import { AppFooter } from '../../components/layout/AppFooter';
 
 export function DonationsPublicPage() {
   const [data, setData] = useState<any[]>([]);
@@ -55,6 +56,7 @@ export function DonationsPublicPage() {
           <DataTable columns={columns} data={data} loading={loading} page={page} totalPages={totalPages} onPageChange={setPage} />
         </CardContent>
       </Card>
+      <AppFooter />
     </div>
   );
 }

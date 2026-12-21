@@ -1,0 +1,26 @@
+export interface VersionHistoryEntry {
+  version: string; // Semantic Versioning: MAJOR.MINOR.PATCH
+  date: string;    // YYYY-MM-DD
+}
+
+export const SYSTEM_NAME = 'Dast-e-Umeed Welfare Management System';
+export const COPYRIGHT_HOLDER = 'Dast-e-Umeed Welfare';
+export const COPYRIGHT_YEAR = new Date().getFullYear();
+
+export const DEVELOPER_NAME = 'Shehryar Khan';
+export const DEVELOPER_URL = 'https://www.instagram.com/shehrology';
+
+/**
+ * Versioning guide:
+ * - Major (1.0.0 -> 2.0.0): Breaking changes, major redesigns, or architectural overhauls
+ * - Minor (1.0.0 -> 1.1.0): New features or cross-dashboard enhancements (backward-compatible)
+ * - Patch (1.0.0 -> 1.0.1): Bug fixes, UI polish, or minor adjustments
+ *
+ * Keep the newest entry at index 0 — CURRENT_VERSION and LAST_UPDATED update automatically.
+ */
+export const VERSION_HISTORY: VersionHistoryEntry[] = [
+  { version: '1.0.0', date: '2026-12-21' },
+];
+
+export const CURRENT_VERSION = VERSION_HISTORY[0].version;
+export const LAST_UPDATED = VERSION_HISTORY[0].date;

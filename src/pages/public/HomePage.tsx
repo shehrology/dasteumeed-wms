@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Ca
 import { formatCurrency, formatDate } from '../../lib/utils/helpers';
 import { Download } from 'lucide-react';
 import { cn } from '../../lib/utils/helpers';
+import { AppFooter } from '../../components/layout/AppFooter';
 
 export function HomePage() {
   const [summary, setSummary] = useState<Awaited<ReturnType<typeof getFinancialSummary>> | null>(null);
@@ -249,6 +250,7 @@ export function HomePage() {
           </div>
         </div>
       </div>
+      <AppFooter />
     </div>
   );
 }

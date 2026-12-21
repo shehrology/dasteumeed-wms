@@ -8,6 +8,7 @@ import { STORAGE_BUCKETS } from '../../lib/supabase/client';
 import { Button } from '../ui/Button';
 import { OrgLogo } from '../ui/OrgLogo';
 import { cn, getInitials } from '../../lib/utils/helpers';
+import { AppFooter } from './AppFooter';
 import {
   LayoutDashboard,
   Users,
@@ -479,6 +480,7 @@ const formatNotifSender = (n: any) => {
         <main className="p-4 sm:p-6 lg:p-8">
           {children}
         </main>
+          <AppFooter />
       </div>
     </div>
   );
