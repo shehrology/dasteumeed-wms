@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { downloadDonationStatementPdf, formatDonationMonth } from '../../lib/utils/donationStatementPdf';
 import { downloadExcelFile } from '../../lib/utils/exportExcel';
 import { useLocation } from 'react-router-dom';
 import { recordOriginPath } from '../../lib/navigation/smartBack';
@@ -211,65 +212,7 @@ export function FinanceDonationsPage() {
   const handleDownloadPdf = async () => {
     setExporting('pdf');
     try {
-      const records = await fetchAllEligibleDonations();
-      const total = records.reduce((sum, d) => sum + Number(d.amount), 0);
-      const win = window.open('', '_blank', 'width=960,height=700');
-      if (!win) {
-        setFeedback({ type: 'error', message: 'Please allow pop-ups to download PDF.' });
-        return;
-      }
-      win.document.write(`
-        <!doctype html>
-        <html>
-          <head>
-            <meta charset="utf-8" />
-            <title>Donations Report (${viewStatus})</title>
-            <style>
-              body { font-family: Arial, sans-serif; padding: 24px; color: #111827; }
-              h1 { font-size: 20px; margin: 0 0 6px 0; }
-              .meta { color: #4b5563; font-size: 13px; margin-bottom: 16px; }
-              table { width: 100%; border-collapse: collapse; font-size: 13px; }
-              th, td { border: 1px solid #d1d5db; padding: 8px 10px; text-align: left; }
-              th { background: #f3f4f6; font-weight: 600; }
-              .total { margin-top: 14px; font-weight: 700; font-size: 14px; }
-              @media print { button { display: none; } }
-            </style>
-          </head>
-          <body>
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <div>
-                <h1>Dast-e-Umeed Welfare - Donations Report</h1>
-                <div class="meta">Records: ${records.length} | Total Amount: ${formatCurrency(total)}</div>
-              </div>
-              <button onclick="window.print()" style="padding:8px 14px;cursor:pointer;">Print / Save PDF</button>
-            </div>
-            <table>
-              <thead>
-                <tr>
-                <th>#</th><th>ID</th><th>Date</th><th>Amount</th><th>Method</th><th>Reference Number</th><th>Status</th></tr>
-              </thead>
-              <tbody>
-                ${records.map((d, __i) => `
-                  <tr>
-                    <td>{__i + 1}</td>
-                    <td>${d.donation_number}</td>
-                    <td>${formatDate(d.received_date)}</td>
-                    <td>${formatCurrency(d.amount)}</td>
-                    <td>${formatPaymentMethod(d.payment_method)}</td>
-                    <td>${d.reference_number || 'N/A'}</td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-            <div class="total">Grand Total: ${formatCurrency(total)}</div>
-          </body>
-        </html>
-      `);
-      win.document.close();
-      win.focus();
-    } catch (err) {
-      console.error('PDF export failed:', err);
-      setFeedback({ type: 'error', message: 'Failed to export PDF.' });
+      await downloadDonationStatementPdf(filteredData, { filename: `donations-${viewStatus}.pdf` });
     } finally {
       setExporting(null);
     }

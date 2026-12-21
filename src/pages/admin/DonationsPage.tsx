@@ -1,4 +1,5 @@
 import { useLocation } from 'react-router-dom';
+import { downloadDonationStatementPdf, formatDonationMonth } from '../../lib/utils/donationStatementPdf';
 import { downloadExcelFile } from '../../lib/utils/exportExcel';
 import { recordOriginPath } from '../../lib/navigation/smartBack';
 import { dispatchBatchedNotification, getUserIdsByRoles } from '../../lib/supabase/notifications';
@@ -197,31 +198,7 @@ export function AdminDonationsPage() {
   };
 
   const handleExportPdf = () => {
-    const win = window.open('', '_blank');
-    if (!win) {
-      alert('Please allow pop-ups to download PDF.');
-      return;
-    }
-    const rowsHtml = sortedData.map(d => `
-      <tr>
-        <td>${d.donation_number || ''}</td>
-        <td>${formatDate(d.received_date)}</td>
-        <td>${formatCurrency(d.amount)}</td>
-        <td>${formatPaymentMethod(d.payment_method)}</td>
-        <td>${d.reference_number || 'N/A'}</td>
-      </tr>
-    `).join('');
-    win.document.write(`
-      <html><head><title>Approved Donations</title>
-      <style>body{font-family:Arial,sans-serif;padding:20px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ddd;padding:8px;text-align:left;font-size:12px}th{background:#f4f4f5}</style>
-      </head><body>
-      <h2>Approved Donations</h2>
-      <table><thead><tr>
-                <th>#</th><th>ID</th><th>Date</th><th>Amount</th><th>Method</th><th>Reference Number</th><th>Status</th></tr></thead><tbody>${rowsHtml}</tbody></table>
-      <script>window.onload=function(){window.print();}</script>
-      </body></html>
-    `);
-    win.document.close();
+    void downloadDonationStatementPdf(sortedData, { filename: `donations-${new Date().toISOString().slice(0, 10)}.pdf` });
   };
 
   const columns: Column<Donation>[] = useMemo(() => [

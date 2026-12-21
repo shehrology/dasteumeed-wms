@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { downloadDonationStatementPdf, formatDonationMonth } from '../../lib/utils/donationStatementPdf';
 import { downloadExcelFile } from '../../lib/utils/exportExcel';
 import { getDonations, getWelfareAid, getStatements } from '../../lib/supabase/queries';
 import { supabase } from '../../lib/supabase/client';
@@ -116,7 +117,7 @@ export function PresidentSummaryPage() {
 
   const exportPdf = (kind: 'donations' | 'aid' | 'statements') => {
     if (kind === 'donations') {
-      openPrintReport('Approved Donations Summary', periodLabel, ['#','ID','Date','Amount','Method','Reference'], filteredDonations.map((d, i) => [i+1, d.donation_number, formatDate(d.received_date), formatCurrency(d.amount), formatPaymentMethod(d.payment_method), d.reference_number || '-']), `Total: ${formatCurrency(donationTotal)} (${filteredDonations.length} Transactions)`);
+      void downloadDonationStatementPdf(filteredDonations, { filename: `president-donations-${periodLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.pdf`, periodLabel });
     } else if (kind === 'aid') {
       openPrintReport('Approved Welfare Aid Summary', periodLabel, ['#','ID','Date','Description','Amount','Method'], filteredAid.map((a, i) => [i+1, a.aid_number, formatDate(a.date), a.description, formatCurrency(a.amount), formatPaymentMethod(a.payment_method)]), `Total: ${formatCurrency(aidTotal)} (${filteredAid.length} Transactions)`);
     } else {
@@ -137,9 +138,9 @@ export function PresidentSummaryPage() {
       </div>
       <Card>
         <CardHeader className="flex flex-row items-center justify-between"><CardTitle>Donations ({periodLabel})</CardTitle><div className="flex gap-2"><Button variant="outline" size="sm" onClick={() => exportPdf('donations')}><FileText className="h-4 w-4 mr-1" />PDF</Button><Button variant="outline" size="sm" onClick={() => exportCsv('donations')}><FileSpreadsheet className="h-4 w-4 mr-1" />Excel</Button></div></CardHeader>
-        <CardContent><div className="table-container w-full max-w-full overflow-x-auto"><table className="table"><thead><tr><th>#</th><th>ID</th><th>Date</th><th>Amount</th><th>Method</th><th>Reference Number</th></tr></thead><tbody>{loading ? <tr><td colSpan={6} className="text-center py-6 text-gray-500">Loading...</td></tr> : filteredDonations.length === 0 ? <tr><td colSpan={6} className="text-center py-6 text-gray-500">No approved donations for this period.</td></tr> : filteredDonations.map((d, i) => <tr key={d.id}>
+        <CardContent><div className="table-container w-full max-w-full overflow-x-auto"><table className="table"><thead><tr><th>#</th><th>ID</th><th>Date</th><th>MONTH</th><th>Amount</th><th>Method</th><th>Reference Number</th></tr></thead><tbody>{loading ? <tr><td colSpan={6} className="text-center py-6 text-gray-500">Loading...</td></tr> : filteredDonations.length === 0 ? <tr><td colSpan={7} className="text-center py-6 text-gray-500">No approved donations for this period.</td></tr> : filteredDonations.map((d, i) => <tr key={d.id}>
                     <td>{i + 1}</td>
-                    <td>{i + 1}</td><td>{i+1}</td><td>{d.donation_number}</td><td>{formatDate(d.received_date)}</td><td>{formatCurrency(d.amount)}</td><td>{formatPaymentMethod(d.payment_method)}</td><td>{d.reference_number || "-"}</td></tr>)}</tbody></table></div></CardContent>
+                    <td>{i + 1}</td><td>{d.donation_number}</td><td>{formatDate(d.received_date)}</td><td>{formatDonationMonth(d.received_date, d.month, d.year)}</td><td>{formatCurrency(d.amount)}</td><td>{formatPaymentMethod(d.payment_method)}</td><td>{d.reference_number || "-"}</td></tr>)}</tbody></table></div></CardContent>
       </Card>
       <Card>
         <CardHeader className="flex flex-row items-center justify-between"><CardTitle>Welfare Aid ({periodLabel})</CardTitle></CardHeader>

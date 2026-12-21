@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { downloadDonationStatementPdf, formatDonationMonth } from '../../lib/utils/donationStatementPdf';
 import { downloadExcelFile } from '../../lib/utils/exportExcel';
 import { Link } from 'react-router-dom';
 import { getFinancialSummary, getDonations, getWelfareAid, getStatements } from '../../lib/supabase/queries';
@@ -168,19 +169,22 @@ export function FinanceSummaryPage() {
   const displayAidTotal = isFilteredPeriod ? aidTotal : (summary?.total_aid ?? aidTotal);
 
   const handleExport = (type: 'pdf' | 'excel') => {
-    const headers = ['ID', 'Date', 'Amount', 'Method', 'Reference Number'];
-    const rows = filteredDonations.map(d => [
+    if (type === 'pdf') {
+      const periodLabel = filters.year === 'all' ? 'All Time' : filters.month === 'all' ? String(filters.year) : `${MONTH_NAMES[Number(filters.month) - 1] || filters.month} ${filters.year}`;
+      void downloadDonationStatementPdf(filteredDonations, { filename: 'donations-summary.pdf', periodLabel });
+      return;
+    }
+    const headers = ['#', 'ID', 'Date', 'MONTH', 'Amount', 'Method', 'Reference Number'];
+    const rows = filteredDonations.map((d, i) => [
+      i + 1,
       d.donation_number,
-      formatDate(d.received_date),
-      formatCurrency(d.amount),
-      formatPaymentMethod(d.payment_method),
+      d.received_date,
+      formatDonationMonth(d.received_date, d.month, d.year),
+      d.amount,
+      d.payment_method,
       d.reference_number || 'N/A',
     ]);
-    if (type === 'excel') {
-      downloadCsvFile('donations-summary.xlsx', headers, rows);
-    } else {
-      openPrintReport('Donations Summary', headers, rows, `Total Donations: ${formatCurrency(donationTotal)}`);
-    }
+    downloadCsvFile('donations-summary.xlsx', headers, rows);
   };
 
   return (
@@ -265,6 +269,7 @@ export function FinanceSummaryPage() {
                       <td>{i + 1}</td>
                       <td>{d.donation_number}</td>
                       <td>{formatDate(d.received_date)}</td>
+                      <td>{formatDonationMonth(d.received_date, d.month, d.year)}</td>
                       <td>{formatCurrency(d.amount)}</td>
                       <td>{formatPaymentMethod(d.payment_method)}</td>
                       <td>{d.reference_number || 'N/A'}</td>

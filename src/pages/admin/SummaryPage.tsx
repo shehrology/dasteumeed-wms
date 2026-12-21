@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { downloadDonationStatementPdf, formatDonationMonth } from '../../lib/utils/donationStatementPdf';
 import { downloadExcelFile } from '../../lib/utils/exportExcel';
 import { Link } from 'react-router-dom';
 import { getDonations, getWelfareAid, getStatements, getFinancialSummary } from '../../lib/supabase/queries';
@@ -179,23 +180,17 @@ export function AdminSummaryPage() {
       : `${MONTH_NAMES[Number(selectedMonth) - 1] || selectedMonth} ${selectedYear}`;
 
   const exportDonations = (type: 'pdf' | 'excel') => {
-    const slug = periodLabel.toLowerCase().replace(/\s+/g, '-');
-    const headers = ['#', 'ID', 'Date', 'Amount', 'Method', 'Reference Number'];
-    if (type === 'excel') {
-      downloadCsv(
-        `admin-donations-${slug}.xlsx`,
-        headers,
-        filteredDonations.map((d, i) => [i + 1, d.donation_number, d.received_date, d.amount, d.payment_method, d.reference_number || 'N/A'])
-      );
-    } else {
-      openPrintReport(
-        'Donations Summary',
-        periodLabel,
-        headers,
-        filteredDonations.map((d, i) => [i + 1, d.donation_number, formatDate(d.received_date), formatCurrency(d.amount), formatPaymentMethod(d.payment_method), d.reference_number || 'N/A']),
-        `Total Donations: ${formatCurrency(donationTotal)} (${filteredDonations.length} Transactions)`
-      );
+    const slug = periodLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    if (type === 'pdf') {
+      void downloadDonationStatementPdf(filteredDonations, { filename: `admin-donations-${slug}.pdf`, periodLabel });
+      return;
     }
+    const headers = ['#', 'ID', 'Date', 'MONTH', 'Amount', 'Method', 'Reference Number'];
+    downloadCsv(
+      `admin-donations-${slug}.xlsx`,
+      headers,
+      filteredDonations.map((d, i) => [i + 1, d.donation_number, d.received_date, formatDonationMonth(d.received_date, d.month, d.year), d.amount, d.payment_method, d.reference_number || 'N/A'])
+    );
   };
 
   return (
@@ -285,6 +280,7 @@ export function AdminSummaryPage() {
                       <td>{i + 1}</td>
                       <td>{d.donation_number}</td>
                       <td>{formatDate(d.received_date)}</td>
+                      <td>{formatDonationMonth(d.received_date, d.month, d.year)}</td>
                       <td>{formatCurrency(d.amount)}</td>
                       <td>{formatPaymentMethod(d.payment_method)}</td>
                       <td>{d.reference_number || 'N/A'}</td>

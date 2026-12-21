@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { downloadDonationStatementPdf, formatDonationMonth } from '../../lib/utils/donationStatementPdf';
 import { downloadExcelFile } from '../../lib/utils/exportExcel';
 import { getDonations } from '../../lib/supabase/queries';
 import { Donation } from '../../types';
@@ -54,7 +55,7 @@ export function PresidentDonationsPage() {
   };
 
   const handleExportPdf = () => {
-    window.print();
+    void downloadDonationStatementPdf(donations, { filename: 'president-donations.pdf' });
   };
 
   const columns: Column<Donation>[] = [
