@@ -273,6 +273,13 @@ export function ProfilePage() {
           {pwSuccess && <div className="mb-3 p-3 rounded-lg bg-green-50 text-green-700 text-sm border border-green-200">{pwSuccess}</div>}
           <form onSubmit={handlePasswordUpdate} className="space-y-4">
             <Input
+              label="Current Password"
+              type="password"
+              placeholder="Enter current password"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+            />
+            <Input
               label="New Password"
               type="password"
               placeholder="Minimum 8 characters"
