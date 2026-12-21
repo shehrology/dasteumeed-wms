@@ -221,17 +221,17 @@ export function FinanceAidFormPage() {
   );
 
   const filteredMembers = useMemo(() => {
+    const available = activeMembers.filter((dp: any) => !selectedDeliveryIds.includes(dp.id));
     const q = deliverySearch.trim().toLowerCase();
-    if (!q) return activeMembers;
-    return activeMembers.filter(
-      dp =>
-        dp.member_code.toLowerCase().includes(q) ||
-        dp.name.toLowerCase().includes(q) ||
-        dp.father_name.toLowerCase().includes(q) ||
-        dp.mobile_number.toLowerCase().includes(q) ||
-        (dp.role_designation || '').toLowerCase().includes(q)
+    if (!q) return available;
+    return available.filter(
+      (dp: any) =>
+        String(dp.name || '').toLowerCase().includes(q) ||
+        String(dp.father_name || '').toLowerCase().includes(q) ||
+        String(dp.mobile_number || '').toLowerCase().includes(q) ||
+        String(dp.member_code || '').toLowerCase().includes(q)
     );
-  }, [activeMembers, deliverySearch]);
+  }, [activeMembers, deliverySearch, selectedDeliveryIds]);
 
   const selectedMembers = useMemo(
     () => members.filter(dp => selectedDeliveryIds.includes(dp.id)),
