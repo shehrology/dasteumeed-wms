@@ -209,7 +209,7 @@ export function PresidentStatementsPage() {
       </div>
 
       <div className="flex flex-wrap items-end gap-4 mb-4">
-        <div className="w-auto min-w-[160px]">
+        <div className="flex flex-wrap items-end justify-between gap-3">
           <Select
             label="Type"
             options={[

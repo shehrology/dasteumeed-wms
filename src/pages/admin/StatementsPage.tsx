@@ -331,16 +331,7 @@ export function AdminStatementsPage() {
       </div>
 
       <div className="flex flex-col sm:flex-row gap-4 mb-4">
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-          <input
-            type="text"
-            placeholder="Search by ID, Type, Month..."
-            value={search}
-            onChange={e => { setSearch(e.target.value); setPage(1); }}
-            className="input pl-10"
-          />
-        </div>
+      <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
         <Select
           label="Type"
           options={[
@@ -351,7 +342,16 @@ export function AdminStatementsPage() {
           value={typeFilter}
           onChange={e => { setTypeFilter(e.target.value); setPage(1); }}
             className="w-36 h-9 py-1 text-sm"
-        />
+          />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+          <input
+            type="text"
+            placeholder="Search by ID, Type, Month..."
+            value={search}
+            onChange={e => { setSearch(e.target.value); setPage(1); }}
+            className="input pl-10"
+          />
+        </div>
       </div>
 
       <Card>
