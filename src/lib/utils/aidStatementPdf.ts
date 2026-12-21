@@ -46,6 +46,7 @@ export function openAidStatementPdf(data: AidStatementPdfData): void {
     ? imagesList
         .map(
           (img) => `<div class="proof-item">
+            <div class="proof-title">${esc(img.title)}</div>
             <img src="${esc(img.url!)}" alt="${esc(img.title)}" class="proof-img" />
           </div>`
         )
@@ -62,7 +63,7 @@ export function openAidStatementPdf(data: AidStatementPdfData): void {
   <meta charset="utf-8" />
   <title>${esc(data.aidNumber)} - Welfare Aid Statement</title>
   <style>
-    @page { size: A4; margin: 12mm; }
+    @page { size: A4; margin: 10mm; }
     * { box-sizing: border-box; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
@@ -70,8 +71,8 @@ export function openAidStatementPdf(data: AidStatementPdfData): void {
       margin: 0;
       padding: 0;
       background: #ffffff;
-      font-size: 12px;
-      line-height: 1.45;
+      font-size: 11.5px;
+      line-height: 1.4;
     }
     .no-print {
       display: flex;
@@ -91,44 +92,49 @@ export function openAidStatementPdf(data: AidStatementPdfData): void {
       font-weight: 600;
       cursor: pointer;
     }
-    .page { max-width: 820px; margin: 0 auto; padding: 18px; }
+    .page { max-width: 820px; margin: 0 auto; padding: 14px 16px; }
     .org-header {
       position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
-      min-height: 92px;
-      padding-bottom: 14px;
+      min-height: 112px;
+      padding-bottom: 12px;
       border-bottom: 2px solid #059669;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
     .org-logo {
       position: absolute;
       left: 0;
-      top: 0;
-      width: 88px;
-      height: 88px;
+      top: 50%;
+      transform: translateY(-54%);
+      width: 108px;
+      height: 108px;
       object-fit: contain;
+      mix-blend-mode: multiply;
+      filter: brightness(1.06) contrast(1.05);
+      background: transparent;
     }
     .org-meta {
       text-align: center;
-      padding: 0 96px;
+      padding: 0 112px;
     }
     .org-name {
-      font-size: 24px;
-      font-weight: 700;
+      font-size: 28px;
+      font-weight: 800;
       color: #065f46;
       margin: 0 0 4px 0;
       letter-spacing: 0.01em;
     }
     .org-area {
-      font-size: 12px;
-      color: #374151;
+      font-size: 14px;
+      font-weight: 500;
+      color: #1f2937;
       margin: 0 0 3px 0;
     }
     .org-contact {
-      font-size: 11.5px;
-      color: #4b5563;
+      font-size: 13px;
+      color: #374151;
       margin: 0;
       white-space: nowrap;
     }
@@ -136,14 +142,14 @@ export function openAidStatementPdf(data: AidStatementPdfData): void {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
-    .title-bar h1 { font-size: 15px; font-weight: 700; margin: 0; color: #111827; }
+    .title-bar h1 { font-size: 14.5px; font-weight: 700; margin: 0; color: #111827; }
     .badge {
       display: inline-block;
       padding: 3px 10px;
       border-radius: 9999px;
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 600;
       background: #d1fae5;
       color: #065f46;
@@ -154,41 +160,45 @@ export function openAidStatementPdf(data: AidStatementPdfData): void {
       border-radius: 8px;
       background: #f9fafb;
       overflow: hidden;
-      margin-bottom: 18px;
+      margin-bottom: 14px;
     }
     .grid-3 {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 12px 16px;
-      padding: 14px 16px;
+      gap: 10px 14px;
+      padding: 12px 14px;
       border-bottom: 1px solid #e5e7eb;
     }
     .grid-2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
     }
-    .col-pane { padding: 14px 16px; }
+    .col-pane { padding: 12px 14px; }
     .col-pane + .col-pane { border-left: 1px solid #e5e7eb; }
-    .field-label { font-size: 10px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 2px; }
-    .field-value { font-size: 12.5px; font-weight: 600; color: #111827; word-break: break-word; }
-    .field-amount { color: #dc2626; font-size: 14px; font-weight: 700; }
-    .pane-title { font-size: 11.5px; font-weight: 700; color: #1f2937; margin: 0 0 6px 0; }
+    .field-label { font-size: 9.5px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 2px; }
+    .field-value { font-size: 12px; font-weight: 600; color: #111827; word-break: break-word; }
+    .field-amount { color: #dc2626; font-size: 13.5px; font-weight: 700; }
+    .pane-title { font-size: 11px; font-weight: 700; color: #1f2937; margin: 0 0 5px 0; }
     .proofs {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      margin-bottom: 18px;
-    }
-    .proof-item {
-      text-align: center;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 14px;
       page-break-inside: avoid;
       break-inside: avoid;
     }
+    .proof-item {
+      text-align: center;
+    }
+    .proof-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #1f2937;
+      margin-bottom: 6px;
+    }
     .proof-img {
-      width: auto;
-      max-width: 100%;
-      max-height: 460px;
-      height: auto;
+      width: 100%;
+      max-height: 280px;
       object-fit: contain;
       display: block;
       margin: 0 auto;
@@ -197,19 +207,19 @@ export function openAidStatementPdf(data: AidStatementPdfData): void {
       border: 1px solid #e5e7eb;
       border-radius: 8px;
       background: #f9fafb;
-      padding: 10px 14px;
-      margin-bottom: 18px;
+      padding: 9px 14px;
+      margin-bottom: 14px;
       page-break-inside: avoid;
     }
-    .history-title { font-size: 11px; font-weight: 700; color: #1f2937; margin: 0 0 4px 0; }
-    .history-line { font-size: 11px; color: #374151; margin: 0; }
+    .history-title { font-size: 10.5px; font-weight: 700; color: #1f2937; margin: 0 0 3px 0; }
+    .history-line { font-size: 10.5px; color: #374151; margin: 0; }
     .footer-note {
       text-align: center;
       font-size: 10.5px;
       color: #6b7280;
       border-top: 1px solid #e5e7eb;
-      padding-top: 10px;
-      margin-top: 10px;
+      padding-top: 8px;
+      margin-top: 8px;
     }
     @media print {
       .no-print { display: none !important; }
