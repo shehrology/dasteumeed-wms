@@ -899,32 +899,12 @@ export function PresidentDashboard() {
       </div>
 
 
-      {/* Entry Status Overview - at bottom */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Entry Status Overview</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-4 md:grid-cols-4">
-            <div className="p-4 bg-green-50 rounded-lg text-center">
-              <div className="text-3xl font-bold text-green-700">{formatNumber(donationCount + aidCount)}</div>
-              <div className="text-sm text-green-600">Approved</div>
-            </div>
-            <div className="p-4 bg-yellow-50 rounded-lg text-center">
-              <div className="text-3xl font-bold text-yellow-700">{totalPending}</div>
-              <div className="text-sm text-yellow-600">Pending Review</div>
-            </div>
-            <div className="p-4 bg-red-50 rounded-lg text-center">
-              <div className="text-3xl font-bold text-red-700">{rejectedDonations + rejectedAid}</div>
-              <div className="text-sm text-red-600">Rejected</div>
-            </div>
-            <div className="p-4 bg-blue-50 rounded-lg text-center">
-              <div className="text-3xl font-bold text-blue-700">{correctionDonations + correctionAid}</div>
-              <div className="text-sm text-blue-600">Correction Requested</div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+
+      {/* Financial Statistics & Graphs */}
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <FinancialStatisticsSection />
+      </div>
+
     </div>
   );
 }

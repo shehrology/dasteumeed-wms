@@ -196,41 +196,11 @@ export function AdminDashboard() {
         />
       </div>
 
+      {/* Financial Statistics & Graphs */}
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <FinancialStatisticsSection />
+      </div>
 
-      {/* Quick Stats Summary */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Quick Stats Summary</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-4 md:grid-cols-2 grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 text-center">
-            <div className="p-4 bg-gray-50 rounded-lg">
-              <div className="text-2xl font-bold text-gray-900">{formatNumber(donationCount)}</div>
-              <div className="text-sm text-gray-500">Total Approved Donations</div>
-            </div>
-            <div className="p-4 bg-gray-50 rounded-lg">
-              <div className="text-2xl font-bold text-gray-900">{formatNumber(aidCount)}</div>
-              <div className="text-sm text-gray-500">Total Approved Aid Records</div>
-            </div>
-            <div className="p-4 bg-gray-50 rounded-lg">
-              <div className="text-2xl font-bold text-gray-900">{formatNumber(auditStats?.total || 0)}</div>
-              <div className="text-sm text-gray-500">Total Audit Log Entries</div>
-            </div>
-            <div className="p-4 bg-gray-50 rounded-lg">
-              <div className="text-2xl font-bold text-gray-900">{formatNumber(auditStats?.thisMonth || 0)}</div>
-              <div className="text-sm text-gray-500">Activity This Month</div>
-            </div>
-            <div className="p-4 bg-gray-50 rounded-lg">
-              <div className="text-2xl font-bold text-gray-900">{formatNumber(auditStats?.byRole?.finance || 0)}</div>
-              <div className="text-sm text-gray-500">Finance Activity</div>
-            </div>
-            <div className="p-4 bg-gray-50 rounded-lg">
-              <div className="text-2xl font-bold text-gray-900">{formatNumber(auditStats?.byRole?.president || 0)}</div>
-              <div className="text-sm text-gray-500">President Activity</div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
 }
