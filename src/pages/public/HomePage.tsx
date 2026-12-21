@@ -18,7 +18,7 @@ import { Button } from '../../components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { formatCurrency, formatDate } from '../../lib/utils/helpers';
 import { AppFooter } from '../../components/layout/AppFooter';
-import { getStatements } from '../../lib/supabase/queries';
+import { supabase } from '../../lib/supabase/client';
 import {
   fetchFinancialReportSource,
   buildFinancialReportDataset,
@@ -58,15 +58,14 @@ export function HomePage() {
     try {
       const [finSource, stmtRes] = await Promise.all([
         fetchFinancialReportSource(),
-        getStatements({
-          page: 1,
-          page_size: 200,
-          status: 'approved',
-          start_date: null,
-          end_date: null,
-          month: null,
-          year: null,
-        }).catch(() => ({ data: [] })),
+        supabase
+          .from('statements')
+          .select('id, statement_number, title, period_start, period_end, pdf_url, file_url, status, created_at')
+          .eq('status', 'approved')
+          .is('deleted_at', null)
+          .order('period_end', { ascending: false })
+          .order('created_at', { ascending: false })
+          .then((r) => (r.error ? { data: [] } : { data: r.data || [] })),
       ]);
       setSourceData(finSource);
       const stmtRows = Array.isArray((stmtRes as any)?.data) ? (stmtRes as any).data : [];

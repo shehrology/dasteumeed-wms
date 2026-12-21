@@ -205,7 +205,7 @@ export async function fetchFinancialReportSource() {
     supabase.from('profiles').select('id, full_name, email'),
   ]);
 
-  if (obRes.error) throw obRes.error;
+  if (obRes.error) console.warn('opening_balance read skipped:', obRes.error.message);
 
   const openingBalanceMeta: OpeningBalanceRow = obRes.data
     ? { balance: toSafeAmount(obRes.data.balance), as_of_date: toIsoDateOnly(obRes.data.as_of_date) || null }
