@@ -44,8 +44,8 @@ export async function exportFinancialAuditExcel(dataset: FinancialReportDataset)
   });
 
   wsSummary.columns = [
-    { key: 'desc', width: 48 },
-    { key: 'amt', width: 46 },
+    { key: 'desc', width: 54 },
+    { key: 'amt', width: 54 },
   ];
 
   // Row 1: Merged A1:B1 Organization Name (Centered, Bold, Larger, Green)
