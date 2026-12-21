@@ -208,21 +208,19 @@ export function PresidentStatementsPage() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-end gap-4 mb-4">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <Select
-            label="Type"
-            options={[
-              { value: '', label: 'All Type' },
-              { value: 'official', label: 'Official (Private)' },
-              { value: 'public', label: 'Public' },
-            ]}
-            value={typeFilter}
-            onChange={e => { setTypeFilter(e.target.value); setPage(1); }}
-            className="w-36 h-9 py-1 text-sm"
-          />
-        </div>
-        <div className="relative flex-1 max-w-md">
+      <div className="flex flex-wrap items-end justify-between gap-4 mb-4">
+        <Select
+          label="Type"
+          options={[
+            { value: '', label: 'All Type' },
+            { value: 'official', label: 'Official (Private)' },
+            { value: 'public', label: 'Public' },
+          ]}
+          value={typeFilter}
+          onChange={e => { setTypeFilter(e.target.value); setPage(1); }}
+          className="w-36 h-9 py-1 text-sm"
+        />
+        <div className="relative w-full sm:w-80">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
           <input
             type="text"
