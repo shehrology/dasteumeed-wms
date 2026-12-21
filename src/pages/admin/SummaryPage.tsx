@@ -276,7 +276,6 @@ export function AdminSummaryPage() {
                       <td>{i + 1}</td>
                       <td>{d.donation_number}</td>
                       <td>{formatDate(d.received_date)}</td>
-                      <td>{formatDonationMonth(d.received_date, d.month, d.year)}</td>
                       <td>{formatCurrency(d.amount)}</td>
                       <td>{formatPaymentMethod(d.payment_method)}</td>
                       <td>{d.reference_number || 'N/A'}</td>
