@@ -1,0 +1,278 @@
+export interface AidStatementPdfData {
+  aidNumber: string;
+  status: string;
+  date: string;
+  category: string;
+  description: string;
+  amount: string;
+  paymentMethod: string;
+  referenceNumber: string;
+  beneficiaryHtml: string;
+  deliveryHtml: string;
+  receiptUrl?: string | null;
+  photoUrl?: string | null;
+  additionalProofUrl?: string | null;
+  submittedLine: string;
+  reviewedLine?: string;
+}
+
+const ORG_INFO = {
+  name: 'Dast-e-Umeed Welfare',
+  email: 'dasteumeedofficial@gmail.com',
+  phone: '03401820187',
+  area: 'Village Hund, Swabi, Khyber Pakhtunkhwa, Pakistan',
+  logoPath: '/logo.png',
+};
+
+function esc(value: string): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+export function openAidStatementPdf(data: AidStatementPdfData): void {
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  const logoUrl = `${origin}${ORG_INFO.logoPath}`;
+
+  const proofBlock = (title: string, url?: string | null) => {
+    if (!url) {
+      return `<div class="proof-card"><div class="proof-title">${esc(title)}</div><div class="proof-empty">No ${esc(title)}</div></div>`;
+    }
+    return `<div class="proof-card"><div class="proof-title">${esc(title)}</div><img src="${esc(url)}" alt="${esc(title)}" class="proof-img" /></div>`;
+  };
+
+  const historyLine = data.reviewedLine
+    ? `${esc(data.submittedLine)} &nbsp;|&nbsp; ${esc(data.reviewedLine)}`
+    : esc(data.submittedLine);
+
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>${esc(data.aidNumber)} - Welfare Aid Statement</title>
+  <style>
+    @page { size: A4; margin: 14mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      color: #111827;
+      margin: 0;
+      padding: 0;
+      background: #ffffff;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .no-print {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 10px 16px;
+      background: #f3f4f6;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .no-print button {
+      background: #059669;
+      color: #fff;
+      border: 0;
+      border-radius: 6px;
+      padding: 8px 16px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .page { max-width: 820px; margin: 0 auto; padding: 20px; }
+    .org-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding-bottom: 14px;
+      border-bottom: 2px solid #059669;
+      margin-bottom: 16px;
+    }
+    .org-logo {
+      width: 64px;
+      height: 64px;
+      object-fit: contain;
+      border-radius: 8px;
+      flex-shrink: 0;
+    }
+    .org-meta { flex: 1; }
+    .org-name { font-size: 20px; font-weight: 700; color: #065f46; margin: 0 0 2px 0; }
+    .org-sub { font-size: 11px; color: #4b5563; margin: 2px 0; }
+    .title-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .title-bar h1 { font-size: 15px; font-weight: 700; margin: 0; color: #111827; }
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: #d1fae5;
+      color: #065f46;
+      text-transform: capitalize;
+    }
+    .unified-card {
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      background: #f9fafb;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px 16px;
+      padding: 14px 16px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .col-pane {
+      padding: 14px 16px;
+    }
+    .col-pane + .col-pane {
+      border-left: 1px solid #e5e7eb;
+    }
+    .field-label { font-size: 10px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 2px; }
+    .field-value { font-size: 12.5px; font-weight: 600; color: #111827; word-break: break-word; }
+    .field-amount { color: #dc2626; font-size: 14px; font-weight: 700; }
+    .pane-title { font-size: 11.5px; font-weight: 700; color: #1f2937; margin: 0 0 6px 0; }
+    .proofs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+      page-break-inside: avoid;
+    }
+    .proof-card {
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+      background: #fff;
+    }
+    .proof-title { font-size: 10.5px; font-weight: 600; color: #374151; margin-bottom: 6px; }
+    .proof-img { max-width: 100%; max-height: 150px; object-fit: contain; border-radius: 4px; }
+    .proof-empty { font-size: 10px; color: #9ca3af; padding: 24px 0; }
+    .history-box {
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      background: #f9fafb;
+      padding: 10px 14px;
+      margin-bottom: 20px;
+      page-break-inside: avoid;
+    }
+    .history-title { font-size: 11px; font-weight: 700; color: #1f2937; margin: 0 0 4px 0; }
+    .history-line { font-size: 11px; color: #374151; margin: 0; }
+    .footer-note {
+      text-align: center;
+      font-size: 10.5px;
+      color: #6b7280;
+      border-top: 1px solid #e5e7eb;
+      padding-top: 10px;
+      margin-top: 10px;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      .page { padding: 0; max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="no-print">
+    <button type="button" onclick="window.print()">Download / Print PDF</button>
+  </div>
+  <div class="page">
+    <div class="org-header">
+      <img src="${esc(logoUrl)}" alt="Dast-e-Umeed Welfare Logo" class="org-logo" />
+      <div class="org-meta">
+        <h2 class="org-name">${esc(ORG_INFO.name)}</h2>
+        <p class="org-sub"><strong>Email:</strong> ${esc(ORG_INFO.email)} &nbsp;&bull;&nbsp; <strong>Phone / WhatsApp:</strong> ${esc(ORG_INFO.phone)}</p>
+        <p class="org-sub"><strong>Operational Area:</strong> ${esc(ORG_INFO.area)}</p>
+      </div>
+    </div>
+
+    <div class="title-bar">
+      <h1>Welfare Aid Statement: ${esc(data.aidNumber)}</h1>
+      <span class="badge">${esc(data.status)}</span>
+    </div>
+
+    <div class="unified-card">
+      <div class="grid-3">
+        <div>
+          <div class="field-label">Welfare Aid ID</div>
+          <div class="field-value">${esc(data.aidNumber)}</div>
+        </div>
+        <div>
+          <div class="field-label">Date</div>
+          <div class="field-value">${esc(data.date)}</div>
+        </div>
+        <div>
+          <div class="field-label">Category</div>
+          <div class="field-value">${esc(data.category)}</div>
+        </div>
+        <div>
+          <div class="field-label">Description</div>
+          <div class="field-value">${esc(data.description)}</div>
+        </div>
+        <div>
+          <div class="field-label">Amount</div>
+          <div class="field-value field-amount">${esc(data.amount)}</div>
+        </div>
+        <div>
+          <div class="field-label">Payment Method</div>
+          <div class="field-value">${esc(data.paymentMethod)}</div>
+        </div>
+        <div>
+          <div class="field-label">Reference Number</div>
+          <div class="field-value">${esc(data.referenceNumber || '-')}</div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="col-pane">
+          <div class="pane-title">Beneficiary Details</div>
+          <div>${data.beneficiaryHtml}</div>
+        </div>
+        <div class="col-pane">
+          <div class="pane-title">Delivery Person Details</div>
+          <div>${data.deliveryHtml}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="proofs">
+      ${proofBlock('Original Receipt', data.receiptUrl)}
+      ${proofBlock('Distribution Photo', data.photoUrl)}
+      ${proofBlock('Additional Proof', data.additionalProofUrl)}
+    </div>
+
+    <div class="history-box">
+      <div class="history-title">Submission Information &amp; Approval History</div>
+      <p class="history-line">${historyLine}</p>
+    </div>
+
+    <div class="footer-note">
+      This is a system-generated statement; signature not required.
+    </div>
+  </div>
+</body>
+</html>`;
+
+  const printWindow = window.open('', '_blank', 'width=960,height=740');
+  if (!printWindow) {
+    alert('Please allow pop-ups to download the PDF report.');
+    return;
+  }
+  printWindow.document.open();
+  printWindow.document.write(html);
+  printWindow.document.close();
+}

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { openAidStatementPdf } from '../../lib/utils/aidStatementPdf';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { goSmartBack, resolveBackTarget } from '../../lib/navigation/smartBack';
 import {
@@ -207,129 +208,62 @@ setMatchedBeneficiary(byId || foundBen);
   }, [id]);
 
   const handleDownloadPdf = () => {
-    const prevTitle = document.title;
-    document.title = String((aid as { aid_number?: string; id?: string } | null)?.aid_number || aid?.id || 'aid-record').replace(/[\\/:*?"<>|]+/g, '_');
     if (!aid) return;
     const categoryText = aid.category?.name_en || aid.category?.name || 'Ration';
     const submittedBy = aid.created_by_profile?.full_name || aid.created_by_profile?.email || aid.created_by || 'N/A';
     const reviewedBy = aid.approved_by_profile?.full_name || aid.approved_by_profile?.email || aid.approved_by || 'Pending Review';
 
-    const deliverySummaryText =
-      linkedMembers.length > 0
-        ? linkedMembers
-            .map(dp => `${dp.name} (${dp.member_code}) � Father: ${dp.father_name}, Mobile: ${dp.mobile_number}${dp.role_designation ? `, Role: ${dp.role_designation}` : ''}`)
-            .join('<br/>')
-        : 'None linked in records';
+    const benAny = (matchedBeneficiary || (aid as any)?.beneficiary || null) as any;
+    const bCode = benAny?.beneficiary_code || (aid as any)?.beneficiary_code || parsedNote.beneficiary?.code || '';
+    const bName = benAny?.name || (aid as any)?.beneficiary_name || parsedNote.beneficiary?.name || '';
+    const bFather = getBeneficiaryFatherName(benAny, aid, parsedNote);
+    const bArea = benAny?.village_area || (aid as any)?.beneficiary_village || parsedNote.beneficiary?.area || '';
+    const bContact = getBeneficiaryPhone(benAny, aid, parsedNote);
 
-    const beneficiarySummaryText = matchedBeneficiary
-      ? `ID: <strong>${matchedBeneficiary.beneficiary_code}</strong> | Name: <strong>${matchedBeneficiary.name}</strong> | Address: ${matchedBeneficiary.village_area}${matchedBeneficiary.contact_number ? ` | Contact: ${matchedBeneficiary.contact_number}` : ''}`
-      : 'See Notes / Record Details';
+    const beneficiaryLines: string[] = [];
+    if (bCode) beneficiaryLines.push(`<div><span style="color:#6b7280">Beneficiary ID:</span> <strong>${bCode}</strong></div>`);
+    if (bName) beneficiaryLines.push(`<div><span style="color:#6b7280">Name:</span> <strong>${bName}</strong></div>`);
+    if (bFather) beneficiaryLines.push(`<div><span style="color:#6b7280">Father Name:</span> ${bFather}</div>`);
+    if (bArea) beneficiaryLines.push(`<div><span style="color:#6b7280">Address:</span> ${bArea}</div>`);
+    if (bContact) beneficiaryLines.push(`<div><span style="color:#6b7280">Contact:</span> ${bContact}</div>`);
+    const beneficiaryHtml = beneficiaryLines.length > 0
+      ? beneficiaryLines.join('')
+      : '<div style="color:#6b7280">No beneficiary record linked.</div>';
 
-    const historyRowsHtml =
-      approvalHistory.length > 0
-        ? approvalHistory
-            .map(
-              h =>
-                `<tr><td>${formatDate(h.created_at)}</td><td>${h.action}</td><td>${h.actor_name} (${h.actor_role})</td><td>${h.reason || '-'}</td></tr>`
-            )
-            .join('')
-        : `<tr><td>${formatDate(aid.created_at)}</td><td>Submitted (${isSoftDeleted ? 'deleted' : aid.status})</td><td>${submittedBy}</td><td>${aid.rejection_reason || '-'}</td></tr>`;
+    const deliveryHtml = linkedMembers.length > 0
+      ? linkedMembers.map((dp: any) => {
+          const phone = getMemberContact(dp);
+          const father = getMemberFatherName(dp);
+          const code = dp.member_code ? ` (${dp.member_code})` : '';
+          const meta = [father ? `S/O ${father}` : '', phone, dp.role_designation || ''].filter(Boolean).join(' \u2022 ');
+          return `<div style="margin-bottom:6px"><div><strong>${dp.name}</strong><span style="color:#6b7280">${code}</span></div>${meta ? `<div style="font-size:11px;color:#4b5563">${meta}</div>` : ''}</div>`;
+        }).join('')
+      : parsedNote.members.length > 0
+        ? parsedNote.members.map((p: string) => `<div><strong>${p}</strong></div>`).join('')
+        : '<div style="color:#6b7280">No delivery personnel assigned.</div>';
 
-    const proofBlock = (label: string, url: string | null) =>
-      url
-        ? `<div style="break-inside:avoid;border:1px solid #d1d5db;border-radius:8px;padding:10px;text-align:center;">
-             <div style="font-weight:600;margin-bottom:6px;">${label}</div>
-             <img src="${url}" alt="${label}" style="max-height:220px;max-width:100%;object-fit:contain;" />
-           </div>`
-        : `<div style="break-inside:avoid;border:1px solid #e5e7eb;border-radius:8px;padding:16px;text-align:center;color:#9ca3af;">
-             <div style="font-weight:600;margin-bottom:4px;">${label}</div>
-             <div>Not Provided</div>
-           </div>`;
+    const submittedLine = `Submitted by: ${submittedBy} on ${formatDate(aid.created_at)}`;
+    const reviewedLine = aid.approved_at
+      ? `Reviewed / Approved by: ${reviewedBy} on ${formatDate(aid.approved_at)}`
+      : `Reviewed / Approved by: ${reviewedBy}`;
 
-    const printWindow = window.open('', '_blank', 'width=960,height=740');
-    if (!printWindow) {
-      alert('Please allow pop-ups to download the PDF report.');
-      return;
-    }
-
-    printWindow.document.write(`
-      <!doctype html>
-      <html>
-        <head>
-          <meta charset="utf-8" />
-          <title>Welfare Aid Complete Report - ${aid.aid_number}</title>
-          <style>
-            body { font-family: Arial, sans-serif; color: #111827; padding: 24px; line-height: 1.5; }
-            h1 { margin: 0 0 4px 0; font-size: 22px; }
-            h2 { margin: 18px 0 8px 0; font-size: 15px; color: #1f2937; }
-            .sub { color: #4b5563; margin-bottom: 16px; font-size: 13px; }
-            .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; background: #f9fafb; padding: 14px; border-radius: 8px; border: 1px solid #e5e7eb; margin-bottom: 16px; }
-            .label { font-size: 12px; color: #6b7280; }
-            .val { font-weight: 600; font-size: 14px; }
-            .proofs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
-            .box { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
-            table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
-            th, td { border: 1px solid #d1d5db; padding: 6px 8px; text-align: left; }
-            th { background: #f3f4f6; }
-            @media print { button { display: none; } }
-          </style>
-        </head>
-        <body>
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <div>
-              <h1>Dast-e-Umeed Welfare � Complete Welfare Aid Record</h1>
-              <div class="sub">Aid ID: <strong>${aid.aid_number}</strong> | Status: <strong>${isSoftDeleted ? 'deleted' : aid.status}</strong> | Reference: <strong>${aid.reference_number || 'N/A'}</strong></div>
-            </div>
-            <button onclick="window.print()" style="padding:8px 14px;cursor:pointer;">Download / Print PDF</button>
-          </div>
-          <div class="grid">
-            <div><div class="label">Welfare Aid ID</div><div class="val">${aid.aid_number}</div></div>
-            <div><div class="label">Date</div><div class="val">${formatDate(aid.date)}</div></div>
-            <div><div class="label">Amount</div><div class="val">${formatCurrency(aid.amount)}</div></div>
-            <div><div class="label">Category</div><div class="val">${categoryText}</div></div>
-            <div><div className="label">Payment Method</div><div class="val">${formatPaymentMethod(aid.payment_method)}</div></div>
-            <div><div class="label">Current Status</div><div class="val">${isSoftDeleted ? 'deleted' : aid.status}</div></div>
-            <div style="grid-column:span 2;"><div class="label">Description</div><div class="val">${aid.description}</div></div>
-          </div>
-
-          <h2>Beneficiary & Delivery Person Details</h2>
-          <div class="box">
-            <div class="label">Beneficiary Details</div>
-            <div class="val">${beneficiarySummaryText}</div>
-          </div>
-          <div class="box">
-            <div class="label">Delivery Person Details</div>
-            <div class="val">${deliverySummaryText}</div>
-          </div>
-
-          <h2>Uploaded Proofs & Photographs</h2>
-          <div class="proofs">
-            ${proofBlock('Original Receipt', receiptUrl)}
-            ${proofBlock('Distribution Photo', photoUrl)}
-            ${proofBlock('Additional Proof', additionalProofUrl)}
-          </div>
-
-          ${aid.note ? `<div class="box"><div class="label">Notes</div><div class="val">${aid.note}</div></div>` : ''}
-          ${aid.proof_notes ? `<div class="box"><div class="label">Proof Notes</div><div class="val">${aid.proof_notes}</div></div>` : ''}
-          ${aid.rejection_reason ? `<div class="box"><div class="label">Approval / Review Notes</div><div class="val">${aid.rejection_reason}</div></div>` : ''}
-
-          <h2>Submission & Approval History</h2>
-          <div class="box">
-            <div class="label">Submission Information</div>
-            <div class="val">Submitted By: ${submittedBy} on ${formatDate(aid.created_at)} | Reviewer / Approver: ${reviewedBy}${aid.approved_at ? ` (${formatDate(aid.approved_at)})` : ''}</div>
-            <table>
-              <thead>
-                <tr>
-                <th>#</th><th>Date</th><th>Action</th><th>User</th><th>Notes / Reason</th></tr>
-              </thead>
-              <tbody>${historyRowsHtml}</tbody>
-            </table>
-          </div>
-        </body>
-      </html>
-    `);
-    printWindow.document.close();
-    printWindow.focus();
+    openAidStatementPdf({
+      aidNumber: String(aid.aid_number || aid.id),
+      status: isSoftDeleted ? 'deleted' : String(aid.status || 'pending'),
+      date: formatDate(aid.date),
+      category: categoryText,
+      description: String(aid.description || '-'),
+      amount: formatCurrency(aid.amount),
+      paymentMethod: formatPaymentMethod(aid.payment_method),
+      referenceNumber: String(aid.reference_number || '-'),
+      beneficiaryHtml,
+      deliveryHtml,
+      receiptUrl,
+      photoUrl,
+      additionalProofUrl,
+      submittedLine,
+      reviewedLine,
+    });
   };
 
   if (loading) {
