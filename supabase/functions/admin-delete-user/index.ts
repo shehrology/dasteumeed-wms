@@ -61,20 +61,66 @@ serve(async (req) => {
       });
     }
 
-    // Detach or clean common user references before deleting auth user
-    const detachTargets: Array<{ table: string; col: string }> = [
-      { table: "audit_logs", col: "actor_id" },
-      { table: "audit_logs", col: "user_id" },
-      { table: "notifications", col: "user_id" },
-      { table: "verification_queries", col: "assigned_to" },
-      { table: "verification_queries", col: "created_by" },
-    ];
-
-    for (const { table, col } of detachTargets) {
-      await adminClient.from(table).update({ [col]: null }).eq(col, userId).throwOnError().catch(() => null);
+    // Delete user-owned rows that should not remain orphaned
+    for (const [table, col] of [
+      ["notifications", "user_id"],
+      ["verification_query_responses", "author_id"],
+    ] as const) {
+      const { error } = await adminClient.from(table).delete().eq(col, userId);
+      if (error && !/does not exist|relation/i.test(error.message)) {
+        return new Response(JSON.stringify({ error: ${table}. delete failed:  }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
     }
 
-    await adminClient.from("profiles").delete().eq("id", userId);
+    // Detach all referencing foreign keys pointing to public.profiles(id)
+    const detachTargets: Array<[string, string]> = [
+      ["expense_categories", "created_by"],
+      ["donations", "created_by"],
+      ["donations", "approved_by"],
+      ["donations", "deleted_by"],
+      ["welfare_aid", "created_by"],
+      ["welfare_aid", "approved_by"],
+      ["welfare_aid", "deleted_by"],
+      ["statements", "uploaded_by"],
+      ["statements", "approved_by"],
+      ["statements", "deleted_by"],
+      ["audit_logs", "user_id"],
+      ["deletion_logs", "deleted_by"],
+      ["beneficiaries", "created_by"],
+      ["members", "created_by"],
+      ["approval_history", "submitted_by"],
+      ["approval_history", "reviewed_by"],
+      ["monthly_closings", "prepared_by"],
+      ["monthly_closings", "reviewed_by"],
+      ["monthly_closings", "closed_by"],
+      ["reconciliations", "performed_by"],
+      ["opening_balance", "set_by"],
+      ["deletion_requests", "requested_by"],
+      ["deletion_requests", "reviewed_by"],
+      ["verification_queries", "created_by"],
+      ["verification_queries", "cleared_by"],
+    ];
+
+    for (const [table, col] of detachTargets) {
+      const { error } = await adminClient.from(table).update({ [col]: null }).eq(col, userId);
+      if (error && !/does not exist|relation|column/i.test(error.message)) {
+        return new Response(JSON.stringify({ error: ${table}. detach failed:  }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    }
+
+    const { error: profErr } = await adminClient.from("profiles").delete().eq("id", userId);
+    if (profErr) {
+      return new Response(JSON.stringify({ error: profiles delete failed:  }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     const { error: delErr } = await adminClient.auth.admin.deleteUser(userId);
     if (delErr) {
