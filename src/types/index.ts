@@ -1,5 +1,5 @@
-﻿// Database types (matching Supabase schema)
-export type UserRole = 'admin' | 'finance' | 'president';
+// Database types (matching Supabase schema)
+export type UserRole = 'admin' | 'finance' | 'president' | 'verification';
 export type AccountStatus = 'active' | 'disabled';
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected' | 'correction_requested';
 export type StatementType = 'official' | 'public';
@@ -240,6 +240,7 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   admin: 'Administrator',
   finance: 'Finance Officer',
   president: 'President',
+  verification: 'Verification Officer',
 };
 
 export const STATUS_LABELS: Record<ApprovalStatus, string> = {

@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { cn } from '../../lib/utils/helpers';
 import { getStatusBadgeClass, getStatusLabel } from '../../lib/utils/helpers';
 
@@ -21,7 +21,7 @@ export const Badge = ({ status, children, className }: BadgeProps) => {
 
 // Role badge
 interface RoleBadgeProps {
-  role: 'admin' | 'finance' | 'president';
+  role: 'admin' | 'finance' | 'president' | 'verification';
   className?: string;
 }
 

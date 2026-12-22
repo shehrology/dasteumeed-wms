@@ -34,7 +34,7 @@ import {
 
 interface LayoutProps {
   children: ReactNode;
-  allowedRoles: ('admin' | 'finance' | 'president')[];
+  allowedRoles: ('admin' | 'finance' | 'president' | 'verification')[];
   title: string;
 }
 
@@ -210,7 +210,7 @@ const formatNotifSender = (n: any) => {
   };
 
   const navItems = React.useMemo(() => {
-    const items: { label: string; href: string; icon: React.ReactNode; roles: ('admin'|'finance'|'president')[] }[] = [];
+    const items: { label: string; href: string; icon: React.ReactNode; roles: ('admin'|'finance'|'president'|'verification')[] }[] = [];
 
     if (isAdmin) {
       items.push(
@@ -239,6 +239,14 @@ const formatNotifSender = (n: any) => {
         { label: 'Summary', href: '/finance/summary', icon: <BarChart2 className="h-5 w-5" />, roles: ['finance'] },
         { label: 'Financial Reporting', href: '/finance/financial-reporting', icon: <BarChart3 className="h-5 w-5" />, roles: ['finance'] },
   { label: 'Registered Members', href: '/finance/members', icon: <Users className="h-5 w-5" />, roles: ['finance'] },
+      { label: 'Dashboard', href: '/verification/dashboard', icon: <LayoutDashboard className="h-5 w-5" />, roles: ['verification'] },
+      { label: 'Organization Info', href: '/verification/organization-info', icon: <Building2 className="h-5 w-5" />, roles: ['verification'] },
+      { label: 'Donations', href: '/verification/donations', icon: <Wallet className="h-5 w-5" />, roles: ['verification'] },
+      { label: 'Welfare Aid', href: '/verification/welfare-aid', icon: <Heart className="h-5 w-5" />, roles: ['verification'] },
+      { label: 'Statements', href: '/verification/statements', icon: <FileText className="h-5 w-5" />, roles: ['verification'] },
+      { label: 'Summary', href: '/verification/summary', icon: <BarChart2 className="h-5 w-5" />, roles: ['verification'] },
+      { label: 'Financial Reporting', href: '/verification/financial-reporting', icon: <BarChart3 className="h-5 w-5" />, roles: ['verification'] },
+      { label: 'Query History', href: '/verification/query-history', icon: <ClipboardList className="h-5 w-5" />, roles: ['verification'] },
       );
     }
 
