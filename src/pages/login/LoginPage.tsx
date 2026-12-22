@@ -156,6 +156,9 @@ export function LoginPage() {
                   <p className="text-xs text-gray-500">
                     Enter the 6-digit code sent to <strong>{email}</strong>
                   </p>
+                  <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-2.5 py-1.5 mt-2">
+                    Didn&apos;t see the email? Please check your <strong>Spam / Junk</strong> folder and mark it as <strong>Not spam</strong> so future codes arrive directly in your inbox.
+                  </p>
                 </div>
 
                 {error && (
