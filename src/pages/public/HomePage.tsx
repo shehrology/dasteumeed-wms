@@ -182,22 +182,67 @@ export function HomePage() {
     setError(null);
     try {
       const [donRes, aidRes, obRes, stmtRes, orgRes] = await Promise.all([
-        supabasePublic.from('donations').select('*').eq('status', 'approved').is('deleted_at', null).order('received_date', { ascending: false }),
-        supabasePublic.from('welfare_aid').select('*').eq('status', 'approved').is('deleted_at', null).order('date', { ascending: false }),
+        supabasePublic.from('public_donations').select('*').order('Date Received', { ascending: false }),
+        supabasePublic.from('public_welfare_aid').select('*').order('Date', { ascending: false }),
         supabasePublic.from('opening_balance').select('balance, as_of_date').order('as_of_date', { ascending: false }).limit(1).maybeSingle(),
-        supabasePublic.from('statements').select('*').eq('status', 'approved').is('deleted_at', null).order('period_end', { ascending: false }).order('created_at', { ascending: false }),
+        supabasePublic.from('public_statements').select('*').order('Period End', { ascending: false }),
         supabasePublic.from('config_settings').select('value').eq('category', 'organization_info').eq('key', 'sections_json').maybeSingle(),
       ]);
-      setDonations(donRes.data || []);
-      setAid(aidRes.data || []);
-      setOpeningBalance(obRes.data ? { balance: Number(obRes.data.balance || 0), as_of_date: obRes.data.as_of_date || null } : { balance: 0, as_of_date: null });
-      setStatements((stmtRes.data || []).filter(isPublicStatement));
+
+      const normDonations = (donRes.data || []).map((r: any, i: number) => ({
+        ...r,
+        id: r.id ?? r['Donation ID'] ?? `don-${i}`,
+        donation_number: r.donation_number ?? r['Donation ID'] ?? '',
+        received_date: r.received_date ?? r['Date Received'] ?? '',
+        month: r.month ?? r['Month'] ?? '',
+        amount: Number(r.amount ?? r['Amount'] ?? 0),
+        reference_number: r.reference_number ?? r['Reference Number'] ?? '',
+        status: 'approved',
+        deleted_at: null,
+      }));
+
+      const normAid = (aidRes.data || []).map((r: any, i: number) => ({
+        ...r,
+        id: r.id ?? r['Aid ID'] ?? `aid-${i}`,
+        aid_number: r.aid_number ?? r['Aid ID'] ?? '',
+        date: r.date ?? r['Date'] ?? '',
+        month: r.month ?? r['Month'] ?? '',
+        description: r.description ?? r['Description'] ?? '',
+        amount: Number(r.amount ?? r['Amount'] ?? 0),
+        receipt_url: r.receipt_url ?? r['Original Receipt'] ?? '',
+        distribution_photo_url: r.distribution_photo_url ?? r['Distribution Photo'] ?? '',
+        status: 'approved',
+        deleted_at: null,
+      }));
+
+      const normStatements = (stmtRes.data || []).map((r: any, i: number) => ({
+        ...r,
+        id: r.id ?? r['Statement ID'] ?? `stmt-${i}`,
+        statement_number: r.statement_number ?? r['Statement ID'] ?? '',
+        title: r.title ?? r['Title'] ?? '',
+        period_start: r.period_start ?? r['Period Start'] ?? '',
+        period_end: r.period_end ?? r['Period End'] ?? '',
+        file_url: r.file_url ?? r['Download URL'] ?? '',
+        status: 'approved',
+        deleted_at: null,
+      }));
+
+      setDonations(normDonations);
+      setAid(normAid);
+      setOpeningBalance({
+        balance: Number(obRes.data?.balance ?? 0),
+        as_of_date: obRes.data?.as_of_date ?? null,
+      });
+      setStatements(normStatements.filter(isPublicStatement));
       if (!orgRes.error && orgRes.data?.value) {
         try {
           const parsed = typeof orgRes.data.value === 'string' ? JSON.parse(orgRes.data.value) : orgRes.data.value;
-          if (Array.isArray(parsed) && parsed.length > 0) setOrgSections(parsed as OrgSection[]);
-        } catch { /* keep defaults */ }
+          if (parsed && typeof parsed === 'object') setOrgSections(parsed);
+        } catch {
+          // ignore malformed config JSON
+        }
       }
+      return;
     } catch (err) {
       console.error('Public sync failed:', err);
       setError('Unable to load latest approved records right now. Please refresh.');
