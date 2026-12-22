@@ -16,13 +16,12 @@ import {
 import { cn } from '../../lib/utils/helpers';
 import { AdminUsersPage } from './AdminUsersPage';
 
-type SettingsTab = 'payment' | 'app' | 'security' | 'users';
+type SettingsTab = 'payment' | 'app' | 'users';
 
 const TABS: { id: SettingsTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'payment', label: 'Payment Methods', icon: CreditCard },
   { id: 'app', label: 'Application Settings', icon: Sliders },
-  { id: 'security', label: 'Security & Access', icon: Shield },
-  { id: 'users', label: 'User Management', icon: Users },
+  { id: 'users', label: 'Users & Security', icon: Users },
 ];
 
 export function AdminSettingsPage() {
@@ -279,92 +278,6 @@ export function AdminSettingsPage() {
         </Card>
       )}
 
-      {/* Tab 3: Security & Access */}
-      {activeSection === 'security' && (
-        <Card className="border-gray-200 shadow-sm">
-          <CardHeader className="border-b border-gray-100 pb-4">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
-                <Shield className="h-5 w-5" />
-              </div>
-              <div>
-                <CardTitle className="text-base font-semibold text-gray-900">Security &amp; Access</CardTitle>
-                <p className="text-xs text-gray-500">
-                  Control authentication policies, session timeouts, and password rules.
-                </p>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent className="pt-5 space-y-6">
-            <div className="grid gap-3 sm:grid-cols-2">
-              {[
-                {
-                  title: 'Two-Factor Authentication (2FA)',
-                  desc: 'Require 2FA verification for all administrator accounts.',
-                  defaultChecked: true,
-                },
-                {
-                  title: 'Track Failed Login Attempts',
-                  desc: 'Temporarily lock account after 5 consecutive failed attempts.',
-                  defaultChecked: false,
-                },
-                {
-                  title: 'Session Timeout',
-                  desc: 'Automatically sign out users after 1 hour of inactivity.',
-                  defaultChecked: true,
-                },
-                {
-                  title: 'Audit Log Protection',
-                  desc: 'Prevent modification or deletion of system audit history.',
-                  defaultChecked: true,
-                },
-              ].map((item) => (
-                <label
-                  key={item.title}
-                  className="flex cursor-pointer items-start gap-3 rounded-xl border border-gray-200 bg-white p-4 transition-colors hover:border-emerald-200 hover:bg-emerald-50/20"
-                >
-                  <input
-                    type="checkbox"
-                    defaultChecked={item.defaultChecked}
-                    className="mt-0.5 h-4 w-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500"
-                  />
-                  <div>
-                    <p className="text-sm font-medium text-gray-900">{item.title}</p>
-                    <p className="mt-0.5 text-xs text-gray-500">{item.desc}</p>
-                  </div>
-                </label>
-              ))}
-            </div>
-
-            <div className="rounded-xl border border-gray-200 bg-gray-50/60 p-4">
-              <div className="mb-3 flex items-center gap-2">
-                <Lock className="h-4 w-4 text-gray-600" />
-                <h4 className="text-sm font-semibold text-gray-900">Password Requirements</h4>
-              </div>
-              <div className="grid gap-2.5 sm:grid-cols-2">
-                {[
-                  'Minimum 8 characters',
-                  'Require uppercase letter',
-                  'Require at least one number',
-                  'Require special character',
-                ].map((rule) => (
-                  <label
-                    key={rule}
-                    className="flex cursor-pointer items-center gap-2.5 rounded-lg bg-white px-3 py-2 text-sm text-gray-700 border border-gray-200"
-                  >
-                    <input
-                      type="checkbox"
-                      defaultChecked
-                      className="h-4 w-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500"
-                    />
-                    <span>{rule}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
 
       {/* Tab 4: Merged User Management */}
       {activeSection === 'users' && (

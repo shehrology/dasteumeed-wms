@@ -9,6 +9,7 @@ import { RoleBadge } from '../../components/ui/Badge';
 import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
 import { isValidMobile } from '../../lib/utils/helpers';
 import { UserPlus, ShieldCheck, Ban, CheckCircle2 } from 'lucide-react';
+import { PasswordRequirements, isPasswordStrong } from '../../components/ui/PasswordRequirements';
 
 export function AdminUsersPage() {
   const [profiles, setProfiles] = useState<Profile[]>([]);
@@ -17,7 +18,8 @@ export function AdminUsersPage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  const [authUserId, setAuthUserId] = useState('');
+  const [password, setPassword] = useState('');
+  const [saving, setSaving] = useState(false);
   const [email, setEmail] = useState('');
   const [fullName, setFullName] = useState('');
   const [position, setPosition] = useState('');
@@ -47,49 +49,59 @@ export function AdminUsersPage() {
     setError('');
     setSuccess('');
 
-    if (!authUserId.trim()) {
-      setError('Supabase Auth User UID is required.');
-      return;
-    }
-    const cleanUid = authUserId.trim();
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cleanUid)) {
-      setError('Supabase Auth User UID must be a valid UUID (from Auth Users).');
-      return;
-    }
     if (!email.trim() || !fullName.trim()) {
-      setError('Email and full name are required.');
+      setError('Full name and email address are required.');
       return;
     }
     if (!isValidMobile(mobile.trim())) {
       setError('Mobile must match format 0300-0000000.');
       return;
     }
+    if (!isPasswordStrong(password)) {
+      setError('Password must meet all security requirements (8+ chars, uppercase, number, special character).');
+      return;
+    }
 
-    setSubmitting(true);
+    setSaving(true);
     try {
-      await createProfile({
-        id: authUserId.trim(),
-        email: email.trim().toLowerCase(),
-        full_name: fullName.trim(),
-        position: position.trim() || null,
-        avatar_url: null,
-        mobile: mobile.trim(),
-        role,
-        status,
+      const { data, error: fnError } = await supabase.functions.invoke('admin-create-user', {
+        body: {
+          full_name: fullName.trim(),
+          email: email.trim().toLowerCase(),
+          mobile: mobile.trim(),
+          position: position.trim(),
+          role,
+          password,
+        },
       });
-      setAuthUserId('');
-      setEmail('');
+
+      if (fnError) {
+        let msg = fnError.message || 'Failed to create user account.';
+        try {
+          const ctx = (fnError as any).context;
+          if (ctx && typeof ctx.json === 'function') {
+            const parsed = await ctx.json();
+            if (parsed?.error) msg = parsed.error;
+          }
+        } catch {}
+        throw new Error(msg);
+      }
+      if ((data as any)?.error) {
+        throw new Error((data as any).error);
+      }
+
       setFullName('');
+      setEmail('');
       setPosition('');
       setMobile('');
+      setPassword('');
       setRole('finance');
-      setStatus('active');
-      setSuccess('User profile created and linked to Auth UID.');
+      setSuccess('User account created successfully. They can now log in with their email and password.');
       await loadUsers();
     } catch (err) {
-      setError((err as any)?.message || (err as any)?.details || 'Failed to create user profile.');
+      setError(err instanceof Error ? err.message : 'Failed to create user account.');
     } finally {
-      setSubmitting(false);
+      setSaving(false);
     }
   };
 
@@ -153,12 +165,12 @@ export function AdminUsersPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <UserPlus className="h-4 w-4" />
-            Map Auth User to Profile
+            Create New User
           </CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleCreateProfile} className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <Input label="Supabase Auth User UID" placeholder="UUID from Auth Users" value={authUserId} onChange={(e) => setAuthUserId(e.target.value)} />
+            <div><Input label="Password" type="password" placeholder="Min 8 chars, A-Z, 0-9, !@#" value={password} onChange={(e) => setPassword(e.target.value)} /><div className="mt-2"><PasswordRequirements password={password} /></div></div>
             <Input label="Email" type="email" placeholder="officer@dasteumeed.org" value={email} onChange={(e) => setEmail(e.target.value)} />
             <Input label="Full Name" placeholder="Full Name" value={fullName} onChange={(e) => setFullName(e.target.value)} />
             <Input label="Designation (Optional)" placeholder="Finance Secretary" value={position} onChange={(e) => setPosition(e.target.value)} />
