@@ -165,12 +165,18 @@ export function PresidentStatementsPage() {
               e.preventDefault();
               e.stopPropagation();
               void (async () => {
-                const rawPath = (st as any)?.file_url || (st as any)?.pdf_url || '';
+                const rawPath = String((st as any)?.file_url || (st as any)?.pdf_url || (st as any)?.url || '');
                 if (!rawPath) return;
-                const bucket = st.statement_type === 'public' ? STORAGE_BUCKETS.PUBLIC_STATEMENTS : STORAGE_BUCKETS.OFFICIAL_STATEMENTS;
-                const url = rawPath.startsWith('http') ? rawPath : await createSignedUrl(bucket, rawPath);
+                const bucket = (st as any)?.statement_type === 'official'
+                  ? STORAGE_BUCKETS.OFFICIAL_STATEMENTS
+                  : STORAGE_BUCKETS.PUBLIC_STATEMENTS;
+                const url = (rawPath.startsWith('http://') || rawPath.startsWith('https://'))
+                  ? rawPath
+                  : await createSignedUrl(bucket, rawPath, 3600);
                 if (url) await forcePdfDownload(url, `${st.statement_number || st.id}.pdf`);
-              })();
+              })().catch(() => {
+                alert('Unable to download PDF file.');
+              });
             }}
           >
             Download PDF
