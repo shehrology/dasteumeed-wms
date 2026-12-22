@@ -1,0 +1,9 @@
+/assets/*.js.map
+  X-Robots-Tag: noindex
+  Cache-Control: no-store
+/.env*
+  X-Robots-Tag: noindex
+/.git/*
+  X-Robots-Tag: noindex
+/backup.sql
+  X-Robots-Tag: noindex
