@@ -61,14 +61,24 @@ function getRoleDashboardPath(role?: string | null): string | null {
   }
 }
 
+function is2FAPending(user: { id: string } | null | undefined, profile: any): boolean {
+  if (!user || !profile) return false;
+  if (!profile.two_factor_enabled) return false;
+  try {
+    return sessionStorage.getItem('deu_2fa_verified') !== user.id;
+  } catch {
+    return true;
+  }
+}
+
 function RequireAuth({ children }: { children: React.ReactNode }) {
-  const { user, loading } = useAuth();
+  const { user, profile, loading } = useAuth();
 
   if (loading) {
     return <LoadingSpinner message="Checking authentication..." />;
   }
 
-  if (!user) {
+  if (!user || is2FAPending(user, profile)) {
     return <Navigate to="/login" replace />;
   }
 
@@ -82,7 +92,7 @@ function RequireRole({ allowedRoles, children }: { allowedRoles: AppRole[]; chil
     return <LoadingSpinner message="Loading permissions..." />;
   }
 
-  if (!user) {
+  if (!user || is2FAPending(user, profile)) {
     return <Navigate to="/login" replace />;
   }
 
@@ -106,7 +116,7 @@ function DashboardRedirect() {
     return <LoadingSpinner message="Loading dashboard..." />;
   }
 
-  if (!user) {
+  if (!user || is2FAPending(user, profile)) {
     return <Navigate to="/login" replace />;
   }
 
@@ -236,7 +246,7 @@ function AppRoutes() {
       <Route path="/financial-reporting" element={<HomePage />} />
       <Route
         path="/login"
-        element={user && rolePath ? <Navigate to={rolePath} replace /> : <LoginPage />}
+        element={user && rolePath && !is2FAPending(user, profile) ? <Navigate to={rolePath} replace /> : <LoginPage />}
       />
       <Route path="/dashboard" element={<DashboardRedirect />} />
       <Route path="/admin/*" element={<AdminRoutes />} />

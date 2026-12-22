@@ -96,6 +96,8 @@ export function LoginPage() {
       if ((data as { error?: string } | null)?.error) {
         throw new Error((data as { error: string }).error);
       }
+      const { data: { user: vu } } = await supabase.auth.getUser();
+      if (vu) sessionStorage.setItem('deu_2fa_verified', vu.id);
       navigate('/dashboard', { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Invalid verification code.');
@@ -119,6 +121,7 @@ export function LoginPage() {
   };
 
   const handleCancelOtp = async () => {
+    sessionStorage.removeItem('deu_2fa_verified');
     await signOut();
     setOtpStep(false);
     setOtpCode('');
