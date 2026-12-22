@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import nodemailer from 'npm:nodemailer@6.9.16';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -17,8 +18,8 @@ Deno.serve(async (req) => {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    const resendKey = Deno.env.get('RESEND_API_KEY');
-    const fromEmail = Deno.env.get('OTP_FROM_EMAIL') || 'Dast-e-Umeed Security <onboarding@resend.dev>';
+    const gmailUser = Deno.env.get('GMAIL_USER');
+    const gmailPass = Deno.env.get('GMAIL_APP_PASSWORD');
 
     const authHeader = req.headers.get('Authorization') || '';
     const userClient = createClient(supabaseUrl, anonKey, {
@@ -73,34 +74,38 @@ Deno.serve(async (req) => {
     });
     if (insertErr) throw insertErr;
 
-    if (!resendKey) {
-      return new Response(JSON.stringify({ error: 'Email provider (RESEND_API_KEY) is not configured on the server.' }), {
+    if (!gmailUser || !gmailPass) {
+      return new Response(JSON.stringify({ error: 'GMAIL_USER or GMAIL_APP_PASSWORD is not configured in Supabase Secrets.' }), {
         status: 500,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
 
-    const mailRes = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${resendKey}`,
-        'Content-Type': 'application/json',
+    const transporter = nodemailer.createTransport({
+      host: 'smtp.gmail.com',
+      port: 465,
+      secure: true,
+      auth: {
+        user: gmailUser.trim(),
+        pass: gmailPass.replace(/\s+/g, ''),
       },
-      body: JSON.stringify({
-        from: fromEmail,
-        to: [user.email],
-        subject: 'Your Dast-e-Umeed Login Verification Code',
-        html: `<p>Your 6-digit verification code is:</p><h2 style="letter-spacing:4px;">${otp}</h2><p>This code expires in <strong>10 minutes</strong>. Do not share it with anyone.</p>`,
-      }),
     });
 
-    if (!mailRes.ok) {
-      const txt = await mailRes.text();
-      return new Response(JSON.stringify({ error: `Failed to send email: ${txt}` }), {
-        status: 502,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
+    await transporter.sendMail({
+      from: `Dast-e-Umeed Security <${gmailUser.trim()}>`,
+      to: user.email,
+      subject: 'Your Dast-e-Umeed Login Verification Code',
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 20px; border: 1px solid #e5e7eb; border-radius: 10px;">
+          <h2 style="color: #065f46; margin-top: 0;">Dast-e-Umeed WMS</h2>
+          <p>Your 6-digit login verification code is:</p>
+          <div style="font-size: 28px; font-weight: bold; letter-spacing: 6px; padding: 12px 16px; background: #ecfdf5; color: #065f46; border-radius: 8px; text-align: center; margin: 16px 0;">
+            ${otp}
+          </div>
+          <p style="font-size: 13px; color: #4b5563;">This code expires in <strong>10 minutes</strong>. Do not share it with anyone.</p>
+        </div>
+      `,
+    });
 
     return new Response(JSON.stringify({ ok: true, expires_in_seconds: 600 }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
