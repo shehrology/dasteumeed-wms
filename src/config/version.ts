@@ -19,6 +19,8 @@ export const DEVELOPER_URL = 'https://www.instagram.com/shehrology';
  * Keep the newest entry at index 0 — CURRENT_VERSION and LAST_UPDATED update automatically.
  */
 export const VERSION_HISTORY: VersionHistoryEntry[] = [
+  { version: '2.1.36', date: '2026-12-22' },
+  { version: '2.1.35', date: '2026-12-22' },
   { version: '2.1.34', date: '2026-12-22' },
   { version: '2.1.33', date: '2026-12-22' },
   { version: '2.1.32', date: '2026-12-22' },

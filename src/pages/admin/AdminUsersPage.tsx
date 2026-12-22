@@ -172,6 +172,7 @@ export function AdminUsersPage() {
                 <option value="finance">Finance</option>
                 <option value="president">President</option>
                 <option value="admin">Admin</option>
+                  <option value="verification">Verification</option>
               </select>
             </div>
             <div>
@@ -229,6 +230,7 @@ export function AdminUsersPage() {
                     >
                       <option value="finance">finance</option>
                       <option value="president">President</option>
+                  <option value="verification">Verification</option>
                       <option value="admin">admin</option>
                     </select>
                     <div className="mt-1"><RoleBadge role={p.role} /></div>
