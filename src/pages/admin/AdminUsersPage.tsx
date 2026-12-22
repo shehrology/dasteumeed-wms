@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getAllProfiles, createProfile, updateProfile } from '../../lib/supabase/queries';
+import { supabase } from '../../lib/supabase/client';
 import type { Profile, UserRole, AccountStatus } from '../../types';
 import { useAuth } from '../../contexts/AuthContext';
 import { canAssignRole, sendPasswordResetLinkOnly } from '../../lib/auth/sessionGuard';
@@ -9,7 +10,7 @@ import { Input } from '../../components/ui/Input';
 import { RoleBadge } from '../../components/ui/Badge';
 import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
 import { isValidMobile } from '../../lib/utils/helpers';
-import { UserPlus, ShieldCheck, Ban, CheckCircle2 } from 'lucide-react';
+import { UserPlus, ShieldCheck, Ban, Trash2, CheckCircle2 } from 'lucide-react';
 
 export function AdminUsersPage() {
   const [profiles, setProfiles] = useState<Profile[]>([]);
@@ -25,6 +26,7 @@ export function AdminUsersPage() {
   const [mobile, setMobile] = useState('');
   const [role, setRole] = useState<UserRole>('finance');
   const [status, setStatus] = useState<AccountStatus>('active');
+  const [busyUserId, setBusyUserId] = useState<string | null>(null);
 
   const loadUsers = async () => {
     setLoading(true);
@@ -120,6 +122,44 @@ export function AdminUsersPage() {
       setSuccess(`Sent password reset link to ${target.email}.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to send reset link.');
+    }
+  };
+  const handleDeleteUser = async (target: Profile) => {
+    const confirmed = window.confirm(
+      "Delete user " + target.email + " permanently? This removes their Auth login and profile."
+    );
+    if (!confirmed) return;
+
+    setError("");
+    setSuccess("");
+    setBusyUserId(target.id);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+      const baseUrl = (import.meta.env.VITE_SUPABASE_URL || "").replace(/\/+$/, "");
+      const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || "";
+      if (!baseUrl || !token) throw new Error("Missing active session or Supabase URL.");
+
+      const res = await fetch(baseUrl + "/functions/v1/admin-delete-user", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + token,
+          apikey: anonKey,
+        },
+        body: JSON.stringify({ userId: target.id, email: target.email }),
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok || payload?.error) {
+        throw new Error(payload?.error || "Failed to delete user.");
+      }
+
+      setProfiles((prev) => prev.filter((item) => item.id !== target.id));
+      setSuccess("Deleted user " + target.email + ".");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to delete user.");
+    } finally {
+      setBusyUserId(null);
     }
   };
   const handleRoleChange = async (user: Profile, nextRole: UserRole) => {
@@ -249,6 +289,7 @@ export function AdminUsersPage() {
                       )}
                     </Button>
                       <button type="button" onClick={() => void handleResetPasswordLink(p)} className="ml-2 rounded border border-gray-300 px-2 py-1 text-xs text-gray-700 hover:bg-gray-50">Reset Link</button>
+                    <button type="button" disabled={busyUserId === p.id || p.id === actorProfile?.id} onClick={() => void handleDeleteUser(p)} className="ml-2 inline-flex items-center gap-1 rounded border border-red-300 px-2 py-1 text-xs text-red-700 hover:bg-red-50 disabled:opacity-50"><Trash2 className="h-3.5 w-3.5" /> Delete</button>
                   </td>
                 </tr>
               ))}
