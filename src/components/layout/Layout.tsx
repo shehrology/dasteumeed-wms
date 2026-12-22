@@ -251,7 +251,7 @@ const formatNotifSender = (n: any) => {
         { label: 'Statements', href: '/verification/statements', icon: <FileText className="h-5 w-5" />, roles: ['verification'] },
         { label: 'Summary', href: '/verification/summary', icon: <BarChart2 className="h-5 w-5" />, roles: ['verification'] },
         { label: 'Financial Reporting', href: '/verification/financial-reporting', icon: <BarChart3 className="h-5 w-5" />, roles: ['verification'] },
-        { label: 'Query History', href: '/verification/query-history', icon: <ClipboardList className="h-5 w-5" />, roles: ['verification'] },
+        { label: 'Query', href: '/verification/query-history', icon: <ClipboardList className="h-5 w-5" />, roles: ['verification'] },
       );
     }
 

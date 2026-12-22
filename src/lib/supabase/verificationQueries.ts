@@ -93,12 +93,21 @@ export async function addQueryResponse(queryId: string, message: string): Promis
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) throw new Error('Not authenticated.');
 
+  const { data: prof } = await supabase
+    .from('profiles')
+    .select('role')
+    .eq('id', auth.user.id)
+    .maybeSingle();
+  const role = (['admin', 'president', 'finance'].includes(String(prof?.role))
+    ? prof?.role
+    : 'admin') as 'admin' | 'president' | 'finance';
+
   const { data, error } = await supabase
     .from('verification_query_responses')
     .insert({
       query_id: queryId,
       author_id: auth.user.id,
-      author_role: 'admin',
+      author_role: role,
       message: cleanMsg,
     })
     .select('*')
