@@ -1,3 +1,4 @@
+import { isValidIsoDate, parsePositiveAmount, requireCleanText } from '../security/validation';
 import { dispatchBatchedNotification, getUserIdsByRoles } from './notifications';
 ﻿export { uploadFile } from "./client";
 import { supabase } from './client';
@@ -231,7 +232,10 @@ export async function getDonation(id: string): Promise<Donation | null> {
 }
 
 export async function createDonation(donation: Omit<Donation, 'id' | 'donation_number' | 'created_at' | 'updated_at' | 'approved_at' | 'created_by_profile' | 'approved_by_profile'>): Promise<Donation> {
-  const { data, error } = await supabase
+  
+  donation.amount = parsePositiveAmount(donation.amount);
+  if (donation.received_date && !isValidIsoDate(String(donation.received_date))) throw new Error('Invalid donation date.');
+const { data, error } = await supabase
     .from('donations')
     .insert(donation)
     .select()
@@ -243,7 +247,10 @@ export async function createDonation(donation: Omit<Donation, 'id' | 'donation_n
 }
 
 export async function updateDonation(id: string, updates: Partial<Donation>): Promise<Donation> {
-  const { data, error } = await supabase
+  
+  if (updates.amount !== undefined) updates.amount = parsePositiveAmount(updates.amount);
+  if (updates.received_date && !isValidIsoDate(String(updates.received_date))) throw new Error('Invalid donation date.');
+const { data, error } = await supabase
     .from('donations')
     .update(updates)
     .eq('id', id)
@@ -361,7 +368,10 @@ export async function getWelfareAidById(id: string): Promise<WelfareAid | null> 
 }
 
 export async function createWelfareAid(aid: Omit<WelfareAid, 'id' | 'aid_number' | 'created_at' | 'updated_at' | 'approved_at' | 'category' | 'created_by_profile' | 'approved_by_profile'>): Promise<WelfareAid> {
-  const { data, error } = await supabase
+  
+  aid.amount = parsePositiveAmount(aid.amount);
+  if (aid.date && !isValidIsoDate(String(aid.date))) throw new Error('Invalid aid date.');
+const { data, error } = await supabase
     .from('welfare_aid')
     .insert(aid)
     .select()
@@ -373,7 +383,10 @@ export async function createWelfareAid(aid: Omit<WelfareAid, 'id' | 'aid_number'
 }
 
 export async function updateWelfareAid(id: string, updates: Partial<WelfareAid>): Promise<WelfareAid> {
-  id = await resolveByIdOrRef(supabase, "welfare_aid", id, ["aid_number"]);
+  
+  if (updates.amount !== undefined) updates.amount = parsePositiveAmount(updates.amount);
+  if (updates.date && !isValidIsoDate(String(updates.date))) throw new Error('Invalid aid date.');
+id = await resolveByIdOrRef(supabase, "welfare_aid", id, ["aid_number"]);
   const { data, error } = await supabase
     .from('welfare_aid')
     .update(updates)
@@ -485,7 +498,9 @@ export async function getStatement(id: string): Promise<Statement | null> {
 }
 
 export async function createStatement(statement: Omit<Statement, 'id' | 'statement_number' | 'created_at' | 'updated_at' | 'approved_at' | 'uploaded_by_profile' | 'approved_by_profile'>): Promise<Statement> {
-  const { data, error } = await supabase
+  
+  if (statement.period_start && statement.period_end && String(statement.period_end) < String(statement.period_start)) throw new Error('Statement period_end cannot be before period_start.');
+const { data, error } = await supabase
     .from('statements')
     .insert(statement)
     .select()
@@ -497,7 +512,9 @@ export async function createStatement(statement: Omit<Statement, 'id' | 'stateme
 }
 
 export async function updateStatement(id: string, updates: Partial<Statement>): Promise<Statement> {
-  const { data, error } = await supabase
+  
+  if (updates.period_start && updates.period_end && String(updates.period_end) < String(updates.period_start)) throw new Error('Statement period_end cannot be before period_start.');
+const { data, error } = await supabase
     .from('statements')
     .update(updates)
     .eq('id', id)

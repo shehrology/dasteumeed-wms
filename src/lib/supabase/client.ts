@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 
 import { createClient } from '@supabase/supabase-js';
+import { sanitizeStoragePath, validateUploadFile } from '../security/validation';
 
 // Supabase configuration - values from environment variables
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
@@ -60,9 +61,18 @@ export async function uploadFile(
   file: File,
   options?: { upsert?: boolean }
 ) {
-  const { data, error } = await supabase.storage.from(bucket).upload(path, file, {
+  const safePath = sanitizeStoragePath(path);
+  const kind =
+    bucket === STORAGE_BUCKETS.AVATARS
+      ? 'avatar'
+      : bucket === STORAGE_BUCKETS.AID_PHOTOS
+        ? 'photo'
+        : 'document';
+  const { mime } = await validateUploadFile(file, kind);
+  const { data, error } = await supabase.storage.from(bucket).upload(safePath, file, {
     upsert: options?.upsert ?? false,
     cacheControl: '3600',
+    contentType: mime,
   });
   if (error) throw error;
   return data;
