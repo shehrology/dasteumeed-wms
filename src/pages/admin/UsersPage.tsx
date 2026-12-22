@@ -144,6 +144,23 @@ export function AdminUsersPage() {
     }
   };
 
+  const handleToggle2FA = async (user: Profile) => {
+    setError('');
+    setSuccess('');
+    const current = Boolean((user as any).two_factor_enabled);
+    const next = !current;
+    try {
+      const { error: updErr } = await supabase
+        .from('profiles')
+        .update({ two_factor_enabled: next })
+        .eq('id', user.id);
+      if (updErr) throw updErr;
+      setSuccess(`Updated 2FA for ${user.email} to ${next ? 'ENABLED' : 'DISABLED'}.`);
+      await loadUsers();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update 2FA setting.');
+    }
+  };
   if (loading) {
     return <LoadingSpinner message="Loading user profiles..." />;
   }
@@ -215,6 +232,7 @@ export function AdminUsersPage() {
                 <th className="py-2 pr-4">Mobile</th>
                 <th className="py-2 pr-4">Role</th>
                 <th className="py-2 pr-4">Status</th>
+                <th className="py-2 pr-4">2FA</th>
                 <th className="py-2 pr-4">Last Activity</th>
                 <th className="py-2 text-right">Actions</th>
               </tr>
@@ -247,6 +265,16 @@ export function AdminUsersPage() {
                     <span className={`px-2 py-0.5 rounded text-xs font-medium ${p.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
                       {p.status}
                     </span>
+                  </td>
+                  <td className="py-3 pr-4">
+                    <button
+                      type="button"
+                      onClick={() => void handleToggle2FA(p)}
+                      className={`px-2 py-0.5 rounded text-xs font-semibold border transition ${(p as any).two_factor_enabled ? 'bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100' : 'bg-gray-50 text-gray-600 border-gray-300 hover:bg-gray-100'}`}
+                      title="Click to enable/disable Email 2FA for this account"
+                    >
+                      {(p as any).two_factor_enabled ? '2FA: ON' : '2FA: OFF'}
+                    </button>
                   </td>
                   <td className="py-3 pr-4 text-xs text-gray-600">
                     {((p as any).last_seen_at || p.last_login_at)
