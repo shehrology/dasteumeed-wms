@@ -257,23 +257,8 @@ const formatNotifSender = (n: any) => {
 
     return items.filter(item => item.roles.includes(profile?.role as 'admin'|'finance'|'president'));
   }, [isAdmin, isFinance, isPresident, profile?.role]);
-  React.useEffect(() => {
-    if (!user?.id) return;
-    let active = true;
-    // Fresh login par purane last_seen_at ki wajah se auto-logout na ho
-    void pingUserActivity(user.id);
+  // 1-hour inactivity timeout is now centrally enforced by AuthContext.
 
-    const timer = window.setInterval(async () => {
-      if (!active) return;
-      if (isSessionExpiredByActivity(profile?.last_seen_at)) {
-        await signOut();
-        return;
-      }
-      await pingUserActivity(user.id);
-    }, 5 * 60 * 1000);
-
-    return () => { active = false; window.clearInterval(timer); };
-  }, [user?.id, profile?.last_seen_at, signOut]);
 
   const currentRole = profile?.role || '';
   const roleBasePath = `/${currentRole}`;

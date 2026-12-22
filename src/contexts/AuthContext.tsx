@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase/client';
 import type { Session, User } from '@supabase/supabase-js';
 import type { Profile, UserRole } from '../types';
 import { getUserProfile } from '../lib/auth/auth';
+import { clearLocalActivity, isLocalSessionExpired, markLocalActivity } from '../lib/auth/sessionGuard';
 
 interface AuthContextType {
   user: User | null;
@@ -41,6 +42,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const signOut = useCallback(async () => {
+    try {
+      await supabase.auth.signOut({ scope: 'local' });
+    } catch {
+      // Ignore remote logout errors so local state still clears cleanly
+    }
+    clearLocalActivity();
+    currentUserIdRef.current = null;
+    setSession(null);
+    setUser(null);
+    setProfile(null);
+  }, []);
+
   useEffect(() => {
     let mounted = true;
 
@@ -49,6 +63,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const { data: { session: currentSession } } = await supabase.auth.getSession();
         if (!mounted) return;
         const currentUser = currentSession?.user ?? null;
+
+        if (currentUser && isLocalSessionExpired()) {
+          await signOut();
+          if (mounted) setLoading(false);
+          if (window.location.pathname !== '/login') {
+            window.location.replace('/login?reason=timeout');
+          }
+          return;
+        }
+
+        if (currentUser) {
+          markLocalActivity();
+        }
+
         currentUserIdRef.current = currentUser?.id ?? null;
         setSession(currentSession);
         setUser(currentUser);
@@ -69,13 +97,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, newSession) => {
       if (!mounted) return;
 
-      // Tab switch par aane wale token refresh events ko ignore karein
       if (event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION') {
         setSession(newSession);
         return;
       }
 
       if (event === 'SIGNED_OUT') {
+        clearLocalActivity();
         currentUserIdRef.current = null;
         setSession(null);
         setUser(null);
@@ -86,7 +114,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const nextUser = newSession?.user ?? null;
       const nextUserId = nextUser?.id ?? null;
 
-      // Agar wahi user pehle se logged in hai to dobara profile fetch ya reload na karein
       if (nextUserId && nextUserId === currentUserIdRef.current) {
         setSession(newSession);
         return;
@@ -96,8 +123,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(newSession);
       setUser(nextUser);
       if (nextUser) {
+        markLocalActivity();
         void fetchProfile(nextUser.id);
       } else {
+        clearLocalActivity();
         setProfile(null);
       }
     });
@@ -106,7 +135,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       mounted = false;
       subscription.unsubscribe();
     };
-  }, [fetchProfile]);
+  }, [fetchProfile, signOut]);
 
   const signIn = async (email: string, password: string) => {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
@@ -118,6 +147,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(data.session);
     setUser(nextUser);
     if (nextUser) {
+      markLocalActivity();
       try {
         await supabase.rpc('touch_user_activity', { p_is_login: true });
       } catch {
@@ -126,18 +156,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await fetchProfile(nextUser.id);
     }
     return { error: null };
-  };
-
-  const signOut = async () => {
-    try {
-      await supabase.auth.signOut({ scope: 'local' });
-    } catch {
-      // Ignore remote logout errors so local state still clears cleanly
-    }
-    currentUserIdRef.current = null;
-    setSession(null);
-    setUser(null);
-    setProfile(null);
   };
 
   const refreshProfile = async () => {
@@ -149,6 +167,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const hasRole = (roles: UserRole[]) => {
     return profile ? roles.includes(profile.role) : false;
   };
+
+  // Real-activity 1-hour automatic session timeout (Admin, President, Finance)
+  useEffect(() => {
+    if (!user?.id) return;
+    let lastLocalUpdate = Date.now();
+    let lastDbPing = Date.now();
+
+    const handleActivity = () => {
+      const now = Date.now();
+      if (now - lastLocalUpdate >= 30 * 1000) {
+        lastLocalUpdate = now;
+        markLocalActivity(now);
+      }
+      if (now - lastDbPing >= 5 * 60 * 1000) {
+        lastDbPing = now;
+        void supabase.rpc('touch_user_activity', { p_is_login: false });
+      }
+    };
+
+    const events = ['click', 'keydown', 'mousemove', 'scroll', 'touchstart'];
+    events.forEach((evt) => window.addEventListener(evt, handleActivity, { passive: true }));
+
+    const expiryTimer = window.setInterval(async () => {
+      if (isLocalSessionExpired()) {
+        await signOut();
+        if (window.location.pathname !== '/login') {
+          window.location.replace('/login?reason=timeout');
+        }
+      }
+    }, 30 * 1000);
+
+    return () => {
+      events.forEach((evt) => window.removeEventListener(evt, handleActivity));
+      window.clearInterval(expiryTimer);
+    };
+  }, [user?.id, signOut]);
 
   const value: AuthContextType = {
     user,
@@ -165,22 +219,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isStaff: profile?.role === 'finance' || profile?.role === 'president',
     isManagement: profile?.role === 'admin' || profile?.role === 'president',
   };
-
-  useEffect(() => {
-    if (!user?.id) return;
-    let lastPing = Date.now();
-    const pingActivity = () => {
-      const now = Date.now();
-      if (now - lastPing < 5 * 60 * 1000) return;
-      lastPing = now;
-      void supabase.rpc('touch_user_activity', { p_is_login: false });
-    };
-    const events = ['click', 'keydown', 'scroll'];
-    events.forEach((evt) => window.addEventListener(evt, pingActivity, { passive: true }));
-    return () => {
-      events.forEach((evt) => window.removeEventListener(evt, pingActivity));
-    };
-  }, [user?.id]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

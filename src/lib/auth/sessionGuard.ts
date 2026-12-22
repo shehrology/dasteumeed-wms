@@ -1,9 +1,38 @@
-﻿import { supabase } from '../supabase/client';
+import { supabase } from '../supabase/client';
 import { notifyBatched } from '../supabase/notifications';
 
-const ONE_HOUR_MS = 60 * 60 * 1000;
+export const ONE_HOUR_MS = 60 * 60 * 1000;
 const PING_THROTTLE_MS = 5 * 60 * 1000;
+const LOCAL_ACTIVITY_KEY = 'deu_last_activity';
 let lastPingAt = 0;
+
+export function markLocalActivity(nowMs = Date.now()): void {
+  try {
+    localStorage.setItem(LOCAL_ACTIVITY_KEY, String(nowMs));
+  } catch {
+    // Ignore storage quota/privacy mode errors
+  }
+}
+
+export function clearLocalActivity(): void {
+  try {
+    localStorage.removeItem(LOCAL_ACTIVITY_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function isLocalSessionExpired(nowMs = Date.now()): boolean {
+  try {
+    const raw = localStorage.getItem(LOCAL_ACTIVITY_KEY);
+    if (!raw) return false;
+    const parsed = Number(raw);
+    if (!Number.isFinite(parsed) || parsed <= 0) return false;
+    return nowMs - parsed >= ONE_HOUR_MS;
+  } catch {
+    return false;
+  }
+}
 
 export function isSessionExpiredByActivity(lastSeenIso?: string | null, nowMs = Date.now()): boolean {
   if (!lastSeenIso) return false;
