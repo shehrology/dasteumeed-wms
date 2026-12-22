@@ -215,7 +215,7 @@ export function PresidentAidPage() {
           recordType="welfare_aid"
           recordId={String(issueTarget?.id || '')}
           recordRef={String(issueTarget?.aid_number || issueTarget?.id || '')}
-          recordSummary={issueTarget ? \Amount: \ | Date: \\ : ''}
+          recordSummary={issueTarget ? ("Amount: " + formatCurrency(issueTarget.amount || 0) + " | Date: " + formatDate(issueTarget.aid_date || issueTarget.date || issueTarget.created_at)) : ""}
         />
       )}
     </div>

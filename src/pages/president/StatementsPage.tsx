@@ -292,7 +292,7 @@ export function PresidentStatementsPage() {
           recordType="statement"
           recordId={String(issueTarget?.id || '')}
           recordRef={String(issueTarget?.statement_number || issueTarget?.title || issueTarget?.id || '')}
-          recordSummary={issueTarget ? \Title: \ | Period: \ - \\ : ''}
+          recordSummary={issueTarget ? ("Title: " + (issueTarget.title || "Statement") + " | Period: " + String(issueTarget.period_start || "").slice(0, 10) + " - " + String(issueTarget.period_end || "").slice(0, 10)) : ""}
         />
       )}
     </div>

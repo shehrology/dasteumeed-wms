@@ -140,7 +140,7 @@ export function PresidentDonationsPage() {
           recordType="donation"
           recordId={String(issueTarget?.id || '')}
           recordRef={String(issueTarget?.donation_number || issueTarget?.reference_number || issueTarget?.id || '')}
-          recordSummary={issueTarget ? \Amount: \ | Date: \\ : ''}
+          recordSummary={issueTarget ? ("Amount: " + formatCurrency(issueTarget.amount || 0) + " | Date: " + formatDate(issueTarget.donation_date || issueTarget.created_at)) : ""}
         />
       )}
     </div>
