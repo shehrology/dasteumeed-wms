@@ -61,21 +61,19 @@ serve(async (req) => {
       });
     }
 
-    // Delete user-owned rows that should not remain orphaned
     for (const [table, col] of [
       ["notifications", "user_id"],
       ["verification_query_responses", "author_id"],
     ] as const) {
       const { error } = await adminClient.from(table).delete().eq(col, userId);
       if (error && !/does not exist|relation/i.test(error.message)) {
-        return new Response(JSON.stringify({ error: ${table}. delete failed:  }), {
+        return new Response(JSON.stringify({ error: `${table}.${col} delete failed: ${error.message}` }), {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
     }
 
-    // Detach all referencing foreign keys pointing to public.profiles(id)
     const detachTargets: Array<[string, string]> = [
       ["expense_categories", "created_by"],
       ["donations", "created_by"],
@@ -107,7 +105,7 @@ serve(async (req) => {
     for (const [table, col] of detachTargets) {
       const { error } = await adminClient.from(table).update({ [col]: null }).eq(col, userId);
       if (error && !/does not exist|relation|column/i.test(error.message)) {
-        return new Response(JSON.stringify({ error: ${table}. detach failed:  }), {
+        return new Response(JSON.stringify({ error: `${table}.${col} detach failed: ${error.message}` }), {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
@@ -116,7 +114,7 @@ serve(async (req) => {
 
     const { error: profErr } = await adminClient.from("profiles").delete().eq("id", userId);
     if (profErr) {
-      return new Response(JSON.stringify({ error: profiles delete failed:  }), {
+      return new Response(JSON.stringify({ error: `profiles delete failed: ${profErr.message}` }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
