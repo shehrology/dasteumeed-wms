@@ -65,9 +65,32 @@ export function VerificationDashboardPage() {
         if (aidRes.error) throw aidRes.error;
         if (stmtRes.error) throw stmtRes.error;
 
-        setDonations(donRes.data ?? []);
-        setAidRows(aidRes.data ?? []);
-        setStatements(stmtRes.data ?? []);
+        setDonations((donRes.data ?? []).map((r: any, i: number) => ({
+          ...r,
+          id: r.id ?? r['Donation ID'] ?? \don-\0\,
+          donation_number: r.donation_number ?? r['Donation ID'] ?? '',
+          reference_number: r.reference_number ?? r['Reference Number'] ?? '',
+          donor_name: r.donor_name ?? r['Donor Name'] ?? r['Donor'] ?? 'Anonymous',
+          donation_date: r.donation_date ?? r.received_date ?? r['Date Received'] ?? '',
+          amount: Number(r.amount ?? r['Amount'] ?? 0),
+        })));
+        setAidRows((aidRes.data ?? []).map((r: any, i: number) => ({
+          ...r,
+          id: r.id ?? r['Aid ID'] ?? \id-\0\,
+          aid_number: r.aid_number ?? r['Aid ID'] ?? '',
+          category: r.category ?? r.description ?? r['Description'] ?? r['Category'] ?? 'Aid',
+          aid_date: r.aid_date ?? r.date ?? r['Date'] ?? '',
+          amount: Number(r.amount ?? r['Amount'] ?? 0),
+        })));
+        setStatements((stmtRes.data ?? []).map((r: any, i: number) => ({
+          ...r,
+          id: r.id ?? r['Statement ID'] ?? \stmt-\0\,
+          statement_number: r.statement_number ?? r['Statement ID'] ?? '',
+          title: r.title ?? r['Title'] ?? 'Statement',
+          period_start: r.period_start ?? r['Period Start'] ?? '',
+          period_end: r.period_end ?? r['Period End'] ?? '',
+          file_url: r.file_url ?? r['Download URL'] ?? '',
+        })));
         if (!orgRes.error && orgRes.data) setOrgInfo(orgRes.data);
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : 'Failed to load approved records.');
