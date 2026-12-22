@@ -61,13 +61,34 @@ serve(async (req) => {
       });
     }
 
+    // Detach or clean common user references before deleting auth user
+    const detachTargets: Array<{ table: string; col: string }> = [
+      { table: "audit_logs", col: "actor_id" },
+      { table: "audit_logs", col: "user_id" },
+      { table: "notifications", col: "user_id" },
+      { table: "verification_queries", col: "assigned_to" },
+      { table: "verification_queries", col: "created_by" },
+    ];
+
+    for (const { table, col } of detachTargets) {
+      await adminClient.from(table).update({ [col]: null }).eq(col, userId).throwOnError().catch(() => null);
+    }
+
     await adminClient.from("profiles").delete().eq("id", userId);
+
     const { error: delErr } = await adminClient.auth.admin.deleteUser(userId);
     if (delErr) {
-      return new Response(JSON.stringify({ error: delErr.message }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return new Response(
+        JSON.stringify({
+          error: delErr.message,
+          code: delErr.code ?? null,
+          status: delErr.status ?? null,
+        }),
+        {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
     }
 
     return new Response(JSON.stringify({ ok: true }), {
