@@ -1,30 +1,52 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { recordOriginPath } from '../../lib/navigation/smartBack';
-import { ExternalLink, RefreshCw, Search } from 'lucide-react';
-import { supabase } from '../../lib/supabase/client';
+import {
+  AlertTriangle,
+  Archive,
+  Clock,
+  ExternalLink,
+  FileText,
+  HeartHandshake,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  ShieldAlert,
+  Trash2,
+  Wallet,
+} from 'lucide-react';
+import { supabase, STORAGE_BUCKETS } from '../../lib/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
-import { DataTable, Column } from '../../components/ui/DataTable';
 
 type DeletedEntityType = 'donation' | 'welfare_aid' | 'statement';
 
-interface DeletionLog {
+interface DeletionRecord {
   id: string;
   entity_type: DeletedEntityType | string;
   record_number: string;
-  created_at: string;
+  deleted_at: string;
+  expires_at: string;
+  days_remaining: number;
   deleted_by: string | null;
   deleted_by_label: string;
   reason: string;
+  raw?: Record<string, unknown>;
 }
+
+const RETENTION_DAYS = 90; // 3 months
 
 const ENTITY_LABELS: Record<string, string> = {
   donation: 'Donation',
   welfare_aid: 'Welfare Aid',
   statement: 'Statement',
+};
+
+const TABLE_MAP: Record<string, string> = {
+  donation: 'donations',
+  welfare_aid: 'welfare_aid',
+  statement: 'statements',
 };
 
 function getDetailRoute(entityType: string, id: string): string | null {
@@ -35,34 +57,66 @@ function getDetailRoute(entityType: string, id: string): string | null {
   return null;
 }
 
+function addDaysIso(isoDate: string, days: number): { expiresIso: string; daysRemaining: number } {
+  const base = isoDate ? new Date(isoDate) : new Date();
+  if (Number.isNaN(base.getTime())) {
+    const fallback = new Date(Date.now() + days * 86400000);
+    return { expiresIso: fallback.toISOString(), daysRemaining: days };
+  }
+  const expires = new Date(base.getTime() + days * 86400000);
+  const diffMs = expires.getTime() - Date.now();
+  const daysRemaining = Math.ceil(diffMs / 86400000);
+  return { expiresIso: expires.toISOString(), daysRemaining };
+}
+
+function extractStoragePaths(raw?: Record<string, unknown>): { bucket: string; path: string }[] {
+  if (!raw) return [];
+  const items: { bucket: string; path: string }[] = [];
+  const push = (bucket: string, val: unknown) => {
+    if (!val) return;
+    if (Array.isArray(val)) {
+      val.forEach((v) => push(bucket, v));
+      return;
+    }
+    const str = String(val).trim();
+    if (!str || /^https?:\/\//i.test(str)) return;
+    items.push({ bucket, path: str });
+  };
+  push(STORAGE_BUCKETS.DONATION_RECEIPTS, raw.receipt_url);
+  push(STORAGE_BUCKETS.AID_RECEIPTS, raw.receipt_image_url);
+  push(STORAGE_BUCKETS.AID_RECEIPTS, raw.receipt_path);
+  push(STORAGE_BUCKETS.AID_PHOTOS, raw.photo_urls);
+  push(STORAGE_BUCKETS.AID_PHOTOS, raw.images);
+  push(STORAGE_BUCKETS.AID_PHOTOS, raw.photo_url);
+  push(STORAGE_BUCKETS.PUBLIC_STATEMENTS, raw.file_url);
+  push(STORAGE_BUCKETS.PUBLIC_STATEMENTS, raw.pdf_url);
+  push(STORAGE_BUCKETS.OFFICIAL_STATEMENTS, raw.official_pdf_url);
+  return items;
+}
+
 export function AdminDeletionsPage() {
   const navigate = useNavigate();
-  React.useEffect(() => { recordOriginPath(window.location.pathname, window.location.search); }, []);
   const location = useLocation();
-  const openDetail = (target: string) => {
-    const origin = `${location.pathname}${location.search}`;
-    recordOriginPath(location.pathname, location.search);
-    navigate(target, { state: { from: origin } });
-  };
-  const [rows, setRows] = useState<DeletionLog[]>([]);
+
+  React.useEffect(() => {
+    recordOriginPath(window.location.pathname, window.location.search);
+  }, []);
+
+  const [rows, setRows] = useState<DeletionRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [actionBusy, setActionBusy] = useState<string | null>(null);
+  const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<string>('all');
-  const [page, setPage] = useState<number>(1);
-  const [pageSize, setPageSize] = useState<number>(50);
-  const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>({
-    key: 'created_at',
-    direction: 'desc',
-  });
 
   const loadDeletions = async () => {
     setLoading(true);
+    setMessage(null);
     try {
-      const [donRes, aidRes, stmRes, logRes, profRes] = await Promise.all([
+      const [donRes, aidRes, stmRes, profRes] = await Promise.all([
         supabase.from('donations').select('*').not('deleted_at', 'is', null).order('deleted_at', { ascending: false }),
         supabase.from('welfare_aid').select('*').not('deleted_at', 'is', null).order('deleted_at', { ascending: false }),
         supabase.from('statements').select('*').not('deleted_at', 'is', null).order('deleted_at', { ascending: false }),
-        supabase.from('deletion_logs').select('*').order('created_at', { ascending: false }).limit(200),
         supabase.from('profiles').select('id, full_name, email, role'),
       ]);
 
@@ -80,78 +134,36 @@ export function AdminDeletionsPage() {
         return profileMap.get(actorId) || `Admin (${actorId.slice(0, 8)})`;
       };
 
-      const merged: DeletionLog[] = [];
-      const seen = new Set<string>();
-      const pushRow = (row: DeletionLog) => {
-        const key = `${row.entity_type}:${row.id}`;
-        if (!row.id || seen.has(key)) return;
-        seen.add(key);
-        merged.push(row);
-      };
-
-      for (const d of (donRes.data || []) as Array<Record<string, unknown>>) {
-        const actor = (d.deleted_by as string | null) ?? null;
-        pushRow({
-          id: String(d.id || ''),
-          entity_type: 'donation',
-          record_number: String(d.donation_number || d.id || ''),
-          created_at: String(d.deleted_at || d.updated_at || ''),
-          deleted_by: actor,
-          deleted_by_label: formatActor(actor),
-          reason: String(d.deletion_reason || d.rejection_reason || '-'),
-        });
-      }
-
-      for (const a of (aidRes.data || []) as Array<Record<string, unknown>>) {
-        const actor = (a.deleted_by as string | null) ?? null;
-        pushRow({
-          id: String(a.id || ''),
-          entity_type: 'welfare_aid',
-          record_number: String(a.aid_number || a.id || ''),
-          created_at: String(a.deleted_at || a.updated_at || ''),
-          deleted_by: actor,
-          deleted_by_label: formatActor(actor),
-          reason: String(a.deletion_reason || a.rejection_reason || '-'),
-        });
-      }
-
-      for (const s of (stmRes.data || []) as Array<Record<string, unknown>>) {
-        const actor = (s.deleted_by as string | null) ?? null;
-        pushRow({
-          id: String(s.id || ''),
-          entity_type: 'statement',
-          record_number: String(s.statement_number || s.id || ''),
-          created_at: String(s.deleted_at || s.updated_at || ''),
-          deleted_by: actor,
-          deleted_by_label: formatActor(actor),
-          reason: String(s.deletion_reason || s.rejection_reason || '-'),
-        });
-      }
-
-      if (!logRes.error && Array.isArray(logRes.data)) {
-        for (const l of logRes.data as Array<Record<string, unknown>>) {
-          const rawType = String(l.entity_type || l.table_name || 'record');
-          const entityType =
-            rawType === 'donations' ? 'donation' :
-            rawType === 'welfare_aid' ? 'welfare_aid' :
-            rawType === 'statements' ? 'statement' : rawType;
-          const recId = String(l.entity_id || l.record_id || l.id || '');
-          const actor = (l.deleted_by as string | null) ?? null;
-          pushRow({
-            id: recId,
+      const merged: DeletionRecord[] = [];
+      const addRecords = (list: Array<Record<string, unknown>>, entityType: DeletedEntityType, numKey: string) => {
+        for (const r of list) {
+          const deletedAt = String(r.deleted_at || r.updated_at || '');
+          const { expiresIso, daysRemaining } = addDaysIso(deletedAt, RETENTION_DAYS);
+          const actor = (r.deleted_by as string | null) ?? null;
+          merged.push({
+            id: String(r.id || ''),
             entity_type: entityType,
-            record_number: String(l.record_number || recId),
-            created_at: String(l.deleted_at || l.created_at || ''),
+            record_number: String(r[numKey] || r.id || ''),
+            deleted_at: deletedAt,
+            expires_at: expiresIso,
+            days_remaining: daysRemaining,
             deleted_by: actor,
             deleted_by_label: formatActor(actor),
-            reason: String(l.reason || '-'),
+            reason: String(r.deletion_reason || r.rejection_reason || '-'),
+            raw: r,
           });
         }
-      }
+      };
 
+      addRecords((donRes.data || []) as Array<Record<string, unknown>>, 'donation', 'donation_number');
+      addRecords((aidRes.data || []) as Array<Record<string, unknown>>, 'welfare_aid', 'aid_number');
+      addRecords((stmRes.data || []) as Array<Record<string, unknown>>, 'statement', 'statement_number');
+
+      merged.sort((a, b) => new Date(b.deleted_at).getTime() - new Date(a.deleted_at).getTime());
       setRows(merged);
     } catch (err) {
-      console.error('Failed to load deletion logs:', err);
+      console.error('Failed to load deleted records:', err);
+      setMessage({ type: 'error', text: 'Failed to load deleted records.' });
     } finally {
       setLoading(false);
     }
@@ -160,6 +172,59 @@ export function AdminDeletionsPage() {
   useEffect(() => {
     void loadDeletions();
   }, []);
+
+  const handleRestore = async (rec: DeletionRecord) => {
+    const table = TABLE_MAP[rec.entity_type];
+    if (!table) return;
+    setActionBusy(rec.id);
+    setMessage(null);
+    try {
+      const { error } = await supabase
+        .from(table)
+        .update({ deleted_at: null, deleted_by: null, deletion_reason: null })
+        .eq('id', rec.id);
+      if (error) throw error;
+      setMessage({ type: 'success', text: `Restored ${ENTITY_LABELS[rec.entity_type]} ${rec.record_number}.` });
+      await loadDeletions();
+    } catch (err) {
+      setMessage({ type: 'error', text: err instanceof Error ? err.message : 'Restore failed.' });
+    } finally {
+      setActionBusy(null);
+    }
+  };
+
+  const handlePermanentDelete = async (rec: DeletionRecord) => {
+    const table = TABLE_MAP[rec.entity_type];
+    if (!table) return;
+    const confirmed = window.confirm(
+      `PERMANENT DELETE WARNING\n\nRecord: ${ENTITY_LABELS[rec.entity_type]} (${rec.record_number})\n\nThis will permanently delete this record and any associated files from Supabase Storage. Financial/legal records should only be removed if archival retention allows.\n\nAre you sure?`
+    );
+    if (!confirmed) return;
+
+    setActionBusy(rec.id);
+    setMessage(null);
+    try {
+      // Remove associated files from Supabase Storage
+      const files = extractStoragePaths(rec.raw);
+      for (const f of files) {
+        try {
+          await supabase.storage.from(f.bucket).remove([f.path]);
+        } catch {
+          // Non-blocking per-file cleanup
+        }
+      }
+
+      const { error } = await supabase.from(table).delete().eq('id', rec.id);
+      if (error) throw error;
+
+      setMessage({ type: 'success', text: `Permanently deleted ${ENTITY_LABELS[rec.entity_type]} ${rec.record_number} and cleaned up attached files.` });
+      await loadDeletions();
+    } catch (err) {
+      setMessage({ type: 'error', text: err instanceof Error ? err.message : 'Permanent delete failed.' });
+    } finally {
+      setActionBusy(null);
+    }
+  };
 
   const filteredData = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -176,96 +241,87 @@ export function AdminDeletionsPage() {
     });
   }, [rows, search, typeFilter]);
 
-  const sortedData = useMemo(() => {
-    if (!sortConfig) return filteredData;
-    const { key, direction } = sortConfig;
-    const factor = direction === 'asc' ? 1 : -1;
-    return [...filteredData].sort((a, b) => {
-      const av = String((a as unknown as Record<string, unknown>)[key] ?? '');
-      const bv = String((b as unknown as Record<string, unknown>)[key] ?? '');
-      return av.localeCompare(bv) * factor;
-    });
-  }, [filteredData, sortConfig]);
+  const counts = useMemo(() => {
+    return {
+      total: rows.length,
+      donations: rows.filter((r) => r.entity_type === 'donation').length,
+      aid: rows.filter((r) => r.entity_type === 'welfare_aid').length,
+      statements: rows.filter((r) => r.entity_type === 'statement').length,
+      expiringSoon: rows.filter((r) => r.days_remaining <= 15).length,
+    };
+  }, [rows]);
 
-  const totalPages = Math.max(1, Math.ceil(sortedData.length / pageSize));
-  const safePage = Math.min(page, totalPages);
-  const pagedData = useMemo(
-    () => sortedData.slice((safePage - 1) * pageSize, safePage * pageSize),
-    [sortedData, safePage, pageSize]
-  );
-
-  const columns: Column<DeletionLog>[] = [
-    { header: '#', cell: (_row: any, idx?: number) => (idx ?? 0) + 1 },
-      {
-      header: 'Date & Time',
-      accessorKey: 'created_at',
-      cell: (r) => (r.created_at ? new Date(r.created_at).toLocaleString() : '-'),
-    },
-    {
-      header: 'Record ID / No.',
-      accessorKey: 'record_number',
-      cell: (r) => <span className="font-mono text-xs">{r.record_number || r.id}</span>,
-    },
-    {
-      header: 'Record Type',
-      accessorKey: 'entity_type',
-      cell: (r) => ENTITY_LABELS[r.entity_type] || r.entity_type,
-    },
-    {
-      header: 'Deleted By',
-      accessorKey: 'deleted_by_label',
-      cell: (r) => <span className="text-xs font-medium text-gray-800">{r.deleted_by_label}</span>,
-    },
-    {
-      header: 'Reason',
-      accessorKey: 'reason',
-      cell: (r) => <span className="text-xs text-gray-700">{r.reason || '-'}</span>,
-    },
-    {
-      header: 'Actions',
-      accessorKey: 'id',
-      sortable: false,
-      cell: (r) => {
-        const detailPath = getDetailRoute(r.entity_type, r.id);
-        return detailPath ? (
-          <Button variant="outline" size="sm" onClick={() => (() => { const origin = `${location.pathname}${location.search}`; recordOriginPath(location.pathname, location.search); navigate(detailPath, { state: { from: origin } }); })()}>
-            <ExternalLink className="h-4 w-4 mr-1" /> Detail
-          </Button>
-        ) : (
-          <span className="text-xs text-gray-400">-</span>
-        );
-      },
-    },
-  ];
+  const getRetentionBadge = (days: number) => {
+    if (days <= 0) {
+      return <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700"><AlertTriangle className="h-3 w-3" /> Expired</span>;
+    }
+    if (days <= 15) {
+      return <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800"><Clock className="h-3 w-3" /> {days}d left</span>;
+    }
+    return <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700"><Clock className="h-3 w-3" /> {days}d left</span>;
+  };
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">Deletion Logs</h1>
-        <p className="text-sm text-gray-500">View all deleted donations, welfare aid entries, and statements</p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+            <Trash2 className="h-6 w-6 text-red-600" />
+            Deleted Records &amp; Retention
+          </h1>
+          <p className="text-sm text-gray-500 mt-0.5">
+            Admin-only 3-month (90-day) temporary retention vault for deleted records and attached files.
+          </p>
+        </div>
+        <Button variant="outline" size="sm" onClick={() => void loadDeletions()} disabled={loading}>
+          <RefreshCw className={`h-4 w-4 mr-1.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
+        </Button>
       </div>
 
+      {/* Archival vs Temporary Deletion Notice */}
+      <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 flex items-start gap-3">
+        <ShieldAlert className="h-5 w-5 text-amber-700 shrink-0 mt-0.5" />
+        <div className="text-xs sm:text-sm text-amber-900 space-y-1">
+          <p className="font-semibold">Temporary Deletion vs. Legal Financial Archival</p>
+          <p>
+            Deleted records are immediately hidden from all dashboards and the public website, and retained here for{' '}
+            <strong>90 days (3 months)</strong>. Before permanently deleting financial or audit records, verify the
+            organization&apos;s legal archival retention requirements.
+          </p>
+        </div>
+      </div>
+
+      {message && (
+        <div className={`rounded-lg border px-4 py-3 text-sm ${message.type === 'success' ? 'border-green-200 bg-green-50 text-green-800' : 'border-red-200 bg-red-50 text-red-700'}`}>
+          {message.text}
+        </div>
+      )}
+
+      {/* KPI Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+        <Card><CardContent className="p-4"><p className="text-xs text-gray-500 font-medium">Total Deleted</p><p className="text-2xl font-bold text-gray-900 mt-1">{counts.total}</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-gray-500 font-medium flex items-center gap-1"><Wallet className="h-3.5 w-3.5 text-emerald-600" /> Donations</p><p className="text-2xl font-bold text-emerald-700 mt-1">{counts.donations}</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-gray-500 font-medium flex items-center gap-1"><HeartHandshake className="h-3.5 w-3.5 text-rose-600" /> Welfare Aid</p><p className="text-2xl font-bold text-rose-600 mt-1">{counts.aid}</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-gray-500 font-medium flex items-center gap-1"><FileText className="h-3.5 w-3.5 text-purple-600" /> Statements</p><p className="text-2xl font-bold text-purple-700 mt-1">{counts.statements}</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-gray-500 font-medium flex items-center gap-1"><Archive className="h-3.5 w-3.5 text-amber-600" /> Expiring ≤15d</p><p className="text-2xl font-bold text-amber-700 mt-1">{counts.expiringSoon}</p></CardContent></Card>
+      </div>
+
+      {/* Filters */}
       <Card>
-        <CardContent className="pt-6 flex flex-col sm:flex-row gap-3">
+        <CardContent className="pt-5 flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
             <Search className="h-4 w-4 text-gray-400 absolute left-3 top-3" />
             <Input
               className="pl-9"
-              placeholder="Search by type, ID, number, user, reason..."
+              placeholder="Search by ID, record number, user, reason..."
               value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
+              onChange={(e) => setSearch(e.target.value)}
             />
           </div>
           <select
             className="input py-1.5 text-sm"
             value={typeFilter}
-            onChange={(e) => {
-              setTypeFilter(e.target.value);
-              setPage(1);
-            }}
+            onChange={(e) => setTypeFilter(e.target.value)}
           >
             <option value="all">All Types</option>
             <option value="donation">Donations</option>
@@ -275,44 +331,96 @@ export function AdminDeletionsPage() {
         </CardContent>
       </Card>
 
+      {/* Table */}
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-lg">Deleted Records ({sortedData.length})</CardTitle>
-          <Button variant="outline" size="sm" onClick={() => void loadDeletions()} disabled={loading}>
-            <RefreshCw className="h-4 w-4 mr-1" /> Refresh
-          </Button>
+        <CardHeader>
+          <CardTitle className="text-base">Deleted Records ({filteredData.length})</CardTitle>
         </CardHeader>
-        <CardContent>
-          <DataTable
-            columns={columns}
-            data={pagedData}
-            loading={loading}
-            page={safePage}
-            onPageChange={setPage}
-            emptyMessage="No deletion logs found."
-          />
-          <div className="mt-4 flex items-center justify-between text-sm text-gray-600">
-            <div className="flex items-center gap-2">
-              <span>Show</span>
-              <select
-                className="input py-1.5 text-sm"
-                value={pageSize}
-                onChange={(e) => {
-                  setPageSize(Number(e.target.value));
-                  setPage(1);
-                }}
-              >
-                <option value={25}>25</option>
-                <option value={50}>50</option>
-                <option value={100}>100</option>
-              </select>
-              <span>entries</span>
-            </div>
-            <span>Page {safePage} of {totalPages} ({sortedData.length} total)</span>
-          </div>
+        <CardContent className="p-0 overflow-x-auto">
+          <table className="min-w-[900px] w-full divide-y divide-gray-200 text-sm">
+            <thead className="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
+              <tr>
+                <th className="px-4 py-3">#</th>
+                <th className="px-4 py-3">Record</th>
+                <th className="px-4 py-3">Deleted On</th>
+                <th className="px-4 py-3">Auto Delete Date</th>
+                <th className="px-4 py-3">Remaining</th>
+                <th className="px-4 py-3">Deleted By</th>
+                <th className="px-4 py-3">Reason</th>
+                <th className="px-4 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100 bg-white">
+              {loading ? (
+                <tr><td colSpan={8} className="px-4 py-10 text-center text-gray-500">Loading deleted records...</td></tr>
+              ) : filteredData.length === 0 ? (
+                <tr><td colSpan={8} className="px-4 py-10 text-center text-gray-500">No deleted records found.</td></tr>
+              ) : (
+                filteredData.map((r, idx) => {
+                  const detailPath = getDetailRoute(r.entity_type, r.id);
+                  const busy = actionBusy === r.id;
+                  return (
+                    <tr key={`${r.entity_type}:${r.id}`} className="hover:bg-gray-50">
+                      <td className="px-4 py-3 text-gray-400">{idx + 1}</td>
+                      <td className="px-4 py-3">
+                        <div className="font-mono text-xs font-semibold text-gray-900">{r.record_number}</div>
+                        <div className="text-[11px] text-gray-500">{ENTITY_LABELS[r.entity_type] || r.entity_type}</div>
+                      </td>
+                      <td className="px-4 py-3 text-xs text-gray-700 whitespace-nowrap">
+                        {r.deleted_at ? new Date(r.deleted_at).toLocaleDateString() : '-'}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-gray-700 whitespace-nowrap">
+                        {new Date(r.expires_at).toLocaleDateString()}
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap">{getRetentionBadge(r.days_remaining)}</td>
+                      <td className="px-4 py-3 text-xs text-gray-700">{r.deleted_by_label}</td>
+                      <td className="px-4 py-3 text-xs text-gray-600 max-w-[180px] truncate">{r.reason}</td>
+                      <td className="px-4 py-3 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          {detailPath && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                const origin = `${location.pathname}${location.search}`;
+                                recordOriginPath(location.pathname, location.search);
+                                navigate(detailPath, { state: { from: origin } });
+                              }}
+                              className="h-7 px-2 text-xs"
+                            >
+                              <ExternalLink className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={busy}
+                            onClick={() => void handleRestore(r)}
+                            className="h-7 px-2.5 text-xs border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+                          >
+                            <RotateCcw className="h-3.5 w-3.5 mr-1" /> Restore
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={busy}
+                            onClick={() => void handlePermanentDelete(r)}
+                            className="h-7 px-2.5 text-xs border-red-300 text-red-700 hover:bg-red-50"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
         </CardContent>
       </Card>
     </div>
   );
 }
+
 export default AdminDeletionsPage;

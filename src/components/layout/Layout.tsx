@@ -224,6 +224,7 @@ const formatNotifSender = (n: any) => {
         { label: 'Financial Reporting', href: '/admin/financial-reporting', icon: <BarChart3 className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Members', href: '/admin/members', icon: <Users className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Settings', href: '/admin/settings', icon: <Settings className="h-5 w-5" />, roles: ['admin'] },
+        { label: 'Deleted Records', href: '/admin/deletions', icon: <Trash2 className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Audit Logs', href: '/admin/audit', icon: <Activity className="h-5 w-5" />, roles: ['admin'] },
       );
     }
