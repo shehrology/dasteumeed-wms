@@ -1,4 +1,4 @@
-import { VerificationDashboardPage } from './pages/verification/VerificationDashboardPage';
+﻿import { VerificationDashboardPage } from './pages/verification/VerificationDashboardPage';
 import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './contexts/AuthContext';
@@ -56,9 +56,10 @@ function getRoleDashboardPath(role?: string | null): string | null {
       return '/admin/dashboard';
     case 'finance':
       return '/finance/dashboard';
-    case 'president':return '/president/dashboard';
+    case 'president':
+      return '/president/dashboard';
     case 'verification':
-      return '/verification/dashboard';
+      return '/verification/organization-info';
     default:
       return null;
   }
@@ -154,7 +155,7 @@ function AdminRoutes() {
           <Route path="welfare-aid" element={<AdminAidPage />} />
           <Route path="welfare-aid/:id" element={<AdminAidDetailPage />} />
           <Route path="statements" element={<AdminStatementsPage />} />
-      <Route path="summary" element={<AdminSummaryPage />} />
+          <Route path="summary" element={<AdminSummaryPage />} />
           <Route path="statements/:id" element={<AdminStatementDetailPage />} />
           <Route path="pending-approvals" element={<AdminPendingApprovalsPage />} />
           <Route path="profile" element={<ProfilePage />} />
@@ -162,27 +163,7 @@ function AdminRoutes() {
           <Route path="notifications" element={<NotificationHistory />} />
           <Route path="" element={<Navigate to="dashboard" replace />} />
           <Route path="*" element={<Navigate to="dashboard" replace />} />
-                    <Route
-              path="/verification/*"
-              element={
-                <RequireRole allowedRoles={['verification']}>
-                  <RoleLayout allowedRoles={['verification']} title="Verification Dashboard">
-                    <Routes>
-                      <Route path="dashboard" element={<VerificationDashboardPage />} />
-                      <Route path="organization-info" element={<VerificationDashboardPage />} />
-                      <Route path="donations" element={<VerificationDashboardPage />} />
-                      <Route path="welfare-aid" element={<VerificationDashboardPage />} />
-                      <Route path="statements" element={<VerificationDashboardPage />} />
-                      <Route path="summary" element={<VerificationDashboardPage />} />
-                      <Route path="financial-reporting" element={<VerificationDashboardPage />} />
-                      <Route path="query-history" element={<VerificationDashboardPage />} />
-                      <Route path="*" element={<Navigate to="/verification/dashboard" replace />} />
-                    </Routes>
-                  </RoleLayout>
-                </RequireRole>
-              }
-            />
-          </Routes>
+        </Routes>
       </RoleLayout>
     </RequireRole>
   );
@@ -194,8 +175,8 @@ function FinanceRoutes() {
       <RoleLayout allowedRoles={['finance']} title="Finance Dashboard">
         <Routes>
           <Route path="dashboard" element={<FinanceDashboard />} />
-      <Route path="members" element={<AdminMembersPage readOnly />} />
-      <Route path="organization-info" element={<OrganizationInfoPage />} />
+          <Route path="members" element={<AdminMembersPage readOnly />} />
+          <Route path="organization-info" element={<OrganizationInfoPage />} />
           <Route path="donations" element={<FinanceDonationsPage />} />
           <Route path="donations/new" element={<FinanceDonationFormPage />} />
           <Route path="donations/:id/edit" element={<FinanceDonationFormPage />} />
@@ -214,27 +195,7 @@ function FinanceRoutes() {
           <Route path="notifications" element={<NotificationHistory />} />
           <Route path="" element={<Navigate to="dashboard" replace />} />
           <Route path="*" element={<Navigate to="dashboard" replace />} />
-                    <Route
-              path="/verification/*"
-              element={
-                <RequireRole allowedRoles={['verification']}>
-                  <RoleLayout allowedRoles={['verification']} title="Verification Dashboard">
-                    <Routes>
-                      <Route path="dashboard" element={<VerificationDashboardPage />} />
-                      <Route path="organization-info" element={<VerificationDashboardPage />} />
-                      <Route path="donations" element={<VerificationDashboardPage />} />
-                      <Route path="welfare-aid" element={<VerificationDashboardPage />} />
-                      <Route path="statements" element={<VerificationDashboardPage />} />
-                      <Route path="summary" element={<VerificationDashboardPage />} />
-                      <Route path="financial-reporting" element={<VerificationDashboardPage />} />
-                      <Route path="query-history" element={<VerificationDashboardPage />} />
-                      <Route path="*" element={<Navigate to="/verification/dashboard" replace />} />
-                    </Routes>
-                  </RoleLayout>
-                </RequireRole>
-              }
-            />
-          </Routes>
+        </Routes>
       </RoleLayout>
     </RequireRole>
   );
@@ -246,7 +207,7 @@ function PresidentRoutes() {
       <RoleLayout allowedRoles={['president']} title="President Dashboard">
         <Routes>
           <Route path="dashboard" element={<PresidentDashboard />} />
-      <Route path="members" element={<AdminMembersPage readOnly />} />
+          <Route path="members" element={<AdminMembersPage readOnly />} />
           <Route path="pending" element={<PresidentPendingPage />} />
           <Route path="donations" element={<PresidentDonationsPage />} />
           <Route path="donations/:id" element={<PresidentDonationDetailPage />} />
@@ -262,27 +223,35 @@ function PresidentRoutes() {
           <Route path="notifications" element={<NotificationHistory />} />
           <Route path="" element={<Navigate to="dashboard" replace />} />
           <Route path="*" element={<Navigate to="dashboard" replace />} />
-                    <Route
-              path="/verification/*"
-              element={
-                <RequireRole allowedRoles={['verification']}>
-                  <RoleLayout allowedRoles={['verification']} title="Verification Dashboard">
-                    <Routes>
-                      <Route path="dashboard" element={<VerificationDashboardPage />} />
-                      <Route path="organization-info" element={<VerificationDashboardPage />} />
-                      <Route path="donations" element={<VerificationDashboardPage />} />
-                      <Route path="welfare-aid" element={<VerificationDashboardPage />} />
-                      <Route path="statements" element={<VerificationDashboardPage />} />
-                      <Route path="summary" element={<VerificationDashboardPage />} />
-                      <Route path="financial-reporting" element={<VerificationDashboardPage />} />
-                      <Route path="query-history" element={<VerificationDashboardPage />} />
-                      <Route path="*" element={<Navigate to="/verification/dashboard" replace />} />
-                    </Routes>
-                  </RoleLayout>
-                </RequireRole>
-              }
-            />
-          </Routes>
+        </Routes>
+      </RoleLayout>
+    </RequireRole>
+  );
+}
+
+function VerificationRoutes() {
+  return (
+    <RequireRole allowedRoles={['verification']}>
+      <RoleLayout allowedRoles={['verification']} title="Verification Dashboard">
+        <Routes>
+          <Route path="dashboard" element={<Navigate to="/verification/organization-info" replace />} />
+          <Route path="organization-info" element={<OrganizationInfoPage />} />
+          <Route path="donations" element={<PresidentDonationsPage />} />
+          <Route path="donations/:id" element={<PresidentDonationDetailPage />} />
+          <Route path="welfare-aid" element={<PresidentAidPage />} />
+          <Route path="welfare-aid/:id" element={<PresidentAidDetailPage />} />
+          <Route path="aid" element={<PresidentAidPage />} />
+          <Route path="aid/:id" element={<PresidentAidDetailPage />} />
+          <Route path="statements" element={<PresidentStatementsPage />} />
+          <Route path="statements/:id" element={<PresidentStatementDetailPage />} />
+          <Route path="summary" element={<PresidentSummaryPage />} />
+          <Route path="financial-reporting" element={<FinancialReportingPage />} />
+          <Route path="query-history" element={<VerificationDashboardPage />} />
+          <Route path="profile" element={<ProfilePage />} />
+          <Route path="notifications" element={<NotificationHistory />} />
+          <Route path="" element={<Navigate to="organization-info" replace />} />
+          <Route path="*" element={<Navigate to="organization-info" replace />} />
+        </Routes>
       </RoleLayout>
     </RequireRole>
   );
@@ -299,64 +268,48 @@ function AppRoutes() {
 
   return (
     <UndoProvider>
-    <Routes>
-      <Route path="/" element={<HomePage />} />
-      <Route path="/summary" element={<HomePage />} />
-      <Route path="/organization-info" element={<HomePage />} />
-      <Route path="/donations" element={<HomePage />} />
-      <Route path="/welfare-aid" element={<HomePage />} />
-      <Route path="/statements" element={<HomePage />} />
-      <Route path="/financial-reporting" element={<HomePage />} />
-      <Route
-        path="/login"
-        element={user && rolePath && !is2FAPending(user, profile) ? <Navigate to={rolePath} replace /> : <LoginPage />}
-      />
-      <Route path="/dashboard" element={<DashboardRedirect />} />
-      <Route path="/admin/*" element={<AdminRoutes />} />
-      <Route path="/finance/*" element={<FinanceRoutes />} />
-      <Route path="/president/*" element={<PresidentRoutes />} />
-      <Route
-        path="/profile"
-        element={
-          <RequireAuth>
-            <ProfilePage />
-          </RequireAuth>
-        }
-      />
-      <Route path="/notifications" element={<RequireAuth><RoleLayout allowedRoles={['admin', 'finance', 'president']} title="Notification History"><NotificationHistory /></RoleLayout></RequireAuth>} />
-      <Route path="*" element={<HomePage />} />
-                <Route
-              path="/verification/*"
-              element={
-                <RequireRole allowedRoles={['verification']}>
-                  <RoleLayout allowedRoles={['verification']} title="Verification Dashboard">
-                    <Routes>
-                      <Route path="dashboard" element={<VerificationDashboardPage />} />
-                      <Route path="organization-info" element={<VerificationDashboardPage />} />
-                      <Route path="donations" element={<VerificationDashboardPage />} />
-                      <Route path="welfare-aid" element={<VerificationDashboardPage />} />
-                      <Route path="statements" element={<VerificationDashboardPage />} />
-                      <Route path="summary" element={<VerificationDashboardPage />} />
-                      <Route path="financial-reporting" element={<VerificationDashboardPage />} />
-                      <Route path="query-history" element={<VerificationDashboardPage />} />
-                      <Route path="*" element={<Navigate to="/verification/dashboard" replace />} />
-                    </Routes>
-                  </RoleLayout>
-                </RequireRole>
-              }
-            />
-          </Routes>
-  <UndoToast />
-  </UndoProvider>
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/summary" element={<HomePage />} />
+        <Route path="/organization-info" element={<HomePage />} />
+        <Route path="/donations" element={<HomePage />} />
+        <Route path="/welfare-aid" element={<HomePage />} />
+        <Route path="/statements" element={<HomePage />} />
+        <Route path="/financial-reporting" element={<HomePage />} />
+        <Route
+          path="/login"
+          element={user && rolePath && !is2FAPending(user, profile) ? <Navigate to={rolePath} replace /> : <LoginPage />}
+        />
+        <Route path="/dashboard" element={<DashboardRedirect />} />
+        <Route path="/admin/*" element={<AdminRoutes />} />
+        <Route path="/finance/*" element={<FinanceRoutes />} />
+        <Route path="/president/*" element={<PresidentRoutes />} />
+        <Route path="/verification/*" element={<VerificationRoutes />} />
+        <Route
+          path="/profile"
+          element={
+            <RequireAuth>
+              <ProfilePage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/notifications"
+          element={
+            <RequireAuth>
+              <RoleLayout allowedRoles={['admin', 'finance', 'president', 'verification']} title="Notification History">
+                <NotificationHistory />
+              </RoleLayout>
+            </RequireAuth>
+          }
+        />
+        <Route path="*" element={<HomePage />} />
+      </Routes>
+      <UndoToast />
+    </UndoProvider>
   );
 }
 
 export default function App() {
   return <AppRoutes />;
 }
-
-
-
-
-
-
