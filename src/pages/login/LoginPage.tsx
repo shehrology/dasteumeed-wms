@@ -1,38 +1,129 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { supabase } from '../../lib/supabase/client';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { cn } from '../../lib/utils/helpers';
-import { Eye, EyeOff, Loader2 } from 'lucide-react';
+import { Eye, EyeOff, Loader2, ShieldCheck, ArrowLeft, RefreshCw } from 'lucide-react';
 import { OrgLogo } from '../../components/ui/OrgLogo';
 
 export function LoginPage() {
   const navigate = useNavigate();
-  const { signIn, loading: authLoading } = useAuth();
+  const { signIn, signOut, loading: authLoading } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  const [info, setInfo] = useState('');
   const [loading, setLoading] = useState(false);
+
+  // 2FA state
+  const [otpStep, setOtpStep] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
+  const [resending, setResending] = useState(false);
+
+  const sendOtpEmail = async () => {
+    const { data, error: fnError } = await supabase.functions.invoke('send-2fa-otp');
+    if (fnError) {
+      throw new Error(fnError.message || 'Failed to send verification code.');
+    }
+    if ((data as { error?: string } | null)?.error) {
+      throw new Error((data as { error: string }).error);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setInfo('');
     setLoading(true);
 
     try {
       const { error: signInError } = await signIn(email, password);
       if (signInError) {
         setError(signInError.message);
-      } else {
-        navigate('/dashboard', { replace: true });
+        return;
       }
+
+      // Check if 2FA is enabled on this profile
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { data: prof } = await supabase
+          .from('profiles')
+          .select('two_factor_enabled')
+          .eq('id', user.id)
+          .maybeSingle();
+
+        if (prof?.two_factor_enabled) {
+          try {
+            await sendOtpEmail();
+            setInfo('A 6-digit verification code has been sent to your registered email.');
+          } catch (otpErr) {
+            setError(otpErr instanceof Error ? otpErr.message : 'Could not send 2FA code.');
+          }
+          setOtpStep(true);
+          return;
+        }
+      }
+
+      navigate('/dashboard', { replace: true });
     } catch {
       setError('An unexpected error occurred. Please try again.');
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setInfo('');
+    const clean = otpCode.trim();
+    if (!/^\d{6}$/.test(clean)) {
+      setError('Please enter a valid 6-digit verification code.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const { data, error: fnError } = await supabase.functions.invoke('verify-2fa-otp', {
+        body: { code: clean },
+      });
+      if (fnError) {
+        throw new Error(fnError.message || 'Verification failed.');
+      }
+      if ((data as { error?: string } | null)?.error) {
+        throw new Error((data as { error: string }).error);
+      }
+      navigate('/dashboard', { replace: true });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Invalid verification code.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    setError('');
+    setInfo('');
+    setResending(true);
+    try {
+      await sendOtpEmail();
+      setInfo('A new 6-digit code has been sent to your email.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not resend code.');
+    } finally {
+      setResending(false);
+    }
+  };
+
+  const handleCancelOtp = async () => {
+    await signOut();
+    setOtpStep(false);
+    setOtpCode('');
+    setError('');
+    setInfo('');
   };
 
   return (
@@ -52,82 +143,152 @@ export function LoginPage() {
 
         <div className="mt-5 sm:mt-7 w-full">
           <div className="bg-white py-6 px-5 sm:py-8 sm:px-9 shadow-sm rounded-xl border border-gray-100">
-            <form className="space-y-4 sm:space-y-5" onSubmit={handleSubmit}>
-              {error && (
-                <div
-                  className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm break-words"
-                  role="alert"
-                >
-                  {error}
+            {otpStep ? (
+              <form className="space-y-4 sm:space-y-5" onSubmit={handleVerifyOtp}>
+                <div className="text-center space-y-1">
+                  <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+                    <ShieldCheck className="h-6 w-6" />
+                  </div>
+                  <h3 className="text-lg font-bold text-gray-900">Two-Factor Verification</h3>
+                  <p className="text-xs text-gray-500">
+                    Enter the 6-digit code sent to <strong>{email}</strong>
+                  </p>
                 </div>
-              )}
 
-              <div>
-                <Input
-                  label="Email Address"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  value={email}
-                  onChange={e => setEmail(e.target.value)}
-                  placeholder="you@organization.org"
-                  disabled={loading || authLoading}
-                  className="min-h-[44px] text-base sm:text-sm"
-                />
-              </div>
+                {error && (
+                  <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm" role="alert">
+                    {error}
+                  </div>
+                )}
+                {info && (
+                  <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-lg text-sm">
+                    {info}
+                  </div>
+                )}
 
-              <div>
-                <label htmlFor="password" className="label">
-                  Password
-                </label>
-                <div className="relative mt-1">
-                  <input
-                    id="password"
-                    name="password"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete="current-password"
+                <div>
+                  <Input
+                    label="6-Digit Verification Code"
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
                     required
-                    value={password}
-                    onChange={e => setPassword(e.target.value)}
-                    placeholder="Enter your password"
-                    disabled={loading || authLoading}
-                    className={cn(
-                      'input min-h-[44px] text-base sm:text-sm pr-11',
-                      'placeholder:text-gray-400'
-                    )}
+                    value={otpCode}
+                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="123456"
+                    disabled={loading}
+                    className="min-h-[44px] text-center text-xl tracking-[0.4em] font-mono"
                   />
+                </div>
+
+                <Button type="submit" className="w-full min-h-[44px]" size="lg" disabled={loading}>
+                  {loading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Verifying...
+                    </>
+                  ) : (
+                    'Verify & Sign In'
+                  )}
+                </Button>
+
+                <div className="flex items-center justify-between pt-2 text-xs">
                   <button
                     type="button"
-                    className="absolute inset-y-0 right-0 w-11 flex items-center justify-center text-gray-400 hover:text-gray-600 focus:outline-none"
-                    onClick={() => setShowPassword(!showPassword)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    onClick={() => void handleCancelOtp()}
+                    className="inline-flex items-center gap-1 text-gray-600 hover:text-gray-900"
                   >
-                    {showPassword ? (
-                      <EyeOff className="h-5 w-5" />
-                    ) : (
-                      <Eye className="h-5 w-5" />
-                    )}
+                    <ArrowLeft className="h-3.5 w-3.5" /> Back to login
+                  </button>
+                  <button
+                    type="button"
+                    disabled={resending}
+                    onClick={() => void handleResendOtp()}
+                    className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:text-emerald-800 disabled:opacity-50"
+                  >
+                    <RefreshCw className={cn('h-3.5 w-3.5', resending && 'animate-spin')} />
+                    Resend Code
                   </button>
                 </div>
-              </div>
-
-              <Button
-                type="submit"
-                className="w-full min-h-[44px]"
-                size="lg"
-                loading={loading || authLoading}
-                disabled={loading || authLoading}
-              >
-                {loading || authLoading ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Signing in...
-                  </>
-                ) : (
-                  'Sign In'
+              </form>
+            ) : (
+              <form className="space-y-4 sm:space-y-5" onSubmit={handleSubmit}>
+                {error && (
+                  <div
+                    className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm break-words"
+                    role="alert"
+                  >
+                    {error}
+                  </div>
                 )}
-              </Button>
-            </form>
+
+                <div>
+                  <Input
+                    label="Email Address"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    value={email}
+                    onChange={e => setEmail(e.target.value)}
+                    placeholder="you@organization.org"
+                    disabled={loading || authLoading}
+                    className="min-h-[44px] text-base sm:text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="password" className="label">
+                    Password
+                  </label>
+                  <div className="relative mt-1">
+                    <input
+                      id="password"
+                      name="password"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      required
+                      value={password}
+                      onChange={e => setPassword(e.target.value)}
+                      placeholder="Enter your password"
+                      disabled={loading || authLoading}
+                      className={cn(
+                        'input min-h-[44px] text-base sm:text-sm pr-11',
+                        'placeholder:text-gray-400'
+                      )}
+                    />
+                    <button
+                      type="button"
+                      className="absolute inset-y-0 right-0 w-11 flex items-center justify-center text-gray-400 hover:text-gray-600 focus:outline-none"
+                      onClick={() => setShowPassword(!showPassword)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    >
+                      {showPassword ? (
+                        <EyeOff className="h-5 w-5" />
+                      ) : (
+                        <Eye className="h-5 w-5" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                <Button
+                  type="submit"
+                  className="w-full min-h-[44px]"
+                  size="lg"
+                  loading={loading || authLoading}
+                  disabled={loading || authLoading}
+                >
+                  {loading || authLoading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Signing in...
+                    </>
+                  ) : (
+                    'Sign In'
+                  )}
+                </Button>
+              </form>
+            )}
           </div>
         </div>
       </div>
