@@ -19,6 +19,7 @@ export function AdminUsersPage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [busyUserId, setBusyUserId] = useState<string | null>(null);
+  const [pendingDeleteUser, setPendingDeleteUser] = useState<Profile | null>(null);
 
   const [password, setPassword] = useState('');
   const [saving, setSaving] = useState(false);
@@ -147,10 +148,7 @@ export function AdminUsersPage() {
     }
   };
   const handleDeleteUser = async (target: Profile) => {
-    const confirmed = window.confirm(
-      "Delete user " + target.email + " permanently? This removes their Auth login and profile."
-    );
-    if (!confirmed) return;
+
 
     setError("");
     setSuccess("");
@@ -330,7 +328,7 @@ export function AdminUsersPage() {
                     <Button variant="outline" size="sm" onClick={() => { void handleSendResetLink(p); }}>
                       Reset Link
                     </Button>
-                      <Button variant="outline" size="sm" disabled={busyUserId === p.id || p.id === actorProfile?.id} onClick={() => { void handleDeleteUser(p); }} className="border-red-300 text-red-700 hover:bg-red-50"><Trash2 className="h-3.5 w-3.5 mr-1" />Delete</Button>
+                      <Button variant="outline" size="sm" disabled={busyUserId === p.id || p.id === actorProfile?.id} onClick={() => setPendingDeleteUser(p)} className="border-red-300 text-red-700 hover:bg-red-50"><Trash2 className="h-3.5 w-3.5 mr-1" />Delete</Button>
                     <Button variant="outline" size="sm" onClick={() => handleToggleStatus(p)}>
                       {p.status === 'active' ? (
                         <span className="inline-flex items-center gap-1 text-red-600"><Ban className="h-3.5 w-3.5" /> Disable</span>
@@ -346,6 +344,45 @@ export function AdminUsersPage() {
           </table>
         </CardContent>
       </Card>
+      {pendingDeleteUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md rounded-xl border border-gray-200 bg-white p-6 shadow-xl">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600">
+                <Trash2 className="h-5 w-5" />
+              </div>
+              <div className="flex-1">
+                <h3 className="text-base font-semibold text-gray-900">Permanently Delete User</h3>
+                <p className="mt-1 text-sm text-gray-600">
+                  Delete <span className="font-medium text-gray-900">{pendingDeleteUser.email}</span>? This permanently removes their Supabase Auth login and profile.
+                </p>
+              </div>
+            </div>
+            <div className="mt-6 flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busyUserId === pendingDeleteUser.id}
+                onClick={() => setPendingDeleteUser(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                disabled={busyUserId === pendingDeleteUser.id}
+                onClick={() => {
+                  const target = pendingDeleteUser;
+                  setPendingDeleteUser(null);
+                  void handleDeleteUser(target);
+                }}
+                className="bg-red-600 text-white hover:bg-red-700"
+              >
+                {busyUserId === pendingDeleteUser.id ? "Deleting..." : "Delete Permanently"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
