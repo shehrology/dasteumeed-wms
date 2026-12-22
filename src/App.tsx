@@ -1,4 +1,4 @@
-﻿import { VerificationDashboardPage } from './pages/verification/VerificationDashboardPage';
+import { VerificationDashboardPage } from './pages/verification/VerificationDashboardPage';
 import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './contexts/AuthContext';
@@ -59,7 +59,7 @@ function getRoleDashboardPath(role?: string | null): string | null {
     case 'president':
       return '/president/dashboard';
     case 'verification':
-      return '/verification/organization-info';
+      return '/verification/dashboard';
     default:
       return null;
   }
@@ -234,7 +234,7 @@ function VerificationRoutes() {
     <RequireRole allowedRoles={['verification']}>
       <RoleLayout allowedRoles={['verification']} title="Verification Dashboard">
         <Routes>
-          <Route path="dashboard" element={<Navigate to="/verification/organization-info" replace />} />
+          <Route path="dashboard" element={<PresidentDashboard />} />
           <Route path="organization-info" element={<OrganizationInfoPage />} />
           <Route path="donations" element={<PresidentDonationsPage />} />
           <Route path="donations/:id" element={<PresidentDonationDetailPage />} />
@@ -249,8 +249,8 @@ function VerificationRoutes() {
           <Route path="query-history" element={<VerificationDashboardPage />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="notifications" element={<NotificationHistory />} />
-          <Route path="" element={<Navigate to="organization-info" replace />} />
-          <Route path="*" element={<Navigate to="organization-info" replace />} />
+          <Route path="" element={<Navigate to="dashboard" replace />} />
+          <Route path="*" element={<Navigate to="dashboard" replace />} />
         </Routes>
       </RoleLayout>
     </RequireRole>

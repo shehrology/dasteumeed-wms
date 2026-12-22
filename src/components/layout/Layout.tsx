@@ -244,6 +244,7 @@ const formatNotifSender = (n: any) => {
 
     if (profile?.role === 'verification') {
       items.push(
+        { label: 'Dashboard', href: '/verification/dashboard', icon: <LayoutDashboard className="h-5 w-5" />, roles: ['verification'] },
         { label: 'Organization Info', href: '/verification/organization-info', icon: <Building2 className="h-5 w-5" />, roles: ['verification'] },
         { label: 'Donations', href: '/verification/donations', icon: <Wallet className="h-5 w-5" />, roles: ['verification'] },
         { label: 'Welfare Aid', href: '/verification/welfare-aid', icon: <Heart className="h-5 w-5" />, roles: ['verification'] },
