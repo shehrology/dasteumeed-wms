@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { getAllConfigSettings, updateConfigSetting, getAllExpenseCategories, createExpenseCategory, updateExpenseCategory , upsertConfigSetting , deleteExpenseCategory , deleteConfigSetting } from '../../lib/supabase/queries';
+import { supabase } from '../../lib/supabase/client';
+import { useAuth } from '../../contexts/AuthContext';
 import { Select } from '../../components/ui/Select';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
