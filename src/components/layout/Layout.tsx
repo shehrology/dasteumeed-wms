@@ -239,14 +239,18 @@ const formatNotifSender = (n: any) => {
         { label: 'Summary', href: '/finance/summary', icon: <BarChart2 className="h-5 w-5" />, roles: ['finance'] },
         { label: 'Financial Reporting', href: '/finance/financial-reporting', icon: <BarChart3 className="h-5 w-5" />, roles: ['finance'] },
   { label: 'Registered Members', href: '/finance/members', icon: <Users className="h-5 w-5" />, roles: ['finance'] },
-      { label: 'Dashboard', href: '/verification/dashboard', icon: <LayoutDashboard className="h-5 w-5" />, roles: ['verification'] },
-      { label: 'Organization Info', href: '/verification/organization-info', icon: <Building2 className="h-5 w-5" />, roles: ['verification'] },
-      { label: 'Donations', href: '/verification/donations', icon: <Wallet className="h-5 w-5" />, roles: ['verification'] },
-      { label: 'Welfare Aid', href: '/verification/welfare-aid', icon: <Heart className="h-5 w-5" />, roles: ['verification'] },
-      { label: 'Statements', href: '/verification/statements', icon: <FileText className="h-5 w-5" />, roles: ['verification'] },
-      { label: 'Summary', href: '/verification/summary', icon: <BarChart2 className="h-5 w-5" />, roles: ['verification'] },
-      { label: 'Financial Reporting', href: '/verification/financial-reporting', icon: <BarChart3 className="h-5 w-5" />, roles: ['verification'] },
-      { label: 'Query History', href: '/verification/query-history', icon: <ClipboardList className="h-5 w-5" />, roles: ['verification'] },
+      );
+    }
+
+    if (profile?.role === 'verification') {
+      items.push(
+        { label: 'Organization Info', href: '/verification/organization-info', icon: <Building2 className="h-5 w-5" />, roles: ['verification'] },
+        { label: 'Donations', href: '/verification/donations', icon: <Wallet className="h-5 w-5" />, roles: ['verification'] },
+        { label: 'Welfare Aid', href: '/verification/welfare-aid', icon: <Heart className="h-5 w-5" />, roles: ['verification'] },
+        { label: 'Statements', href: '/verification/statements', icon: <FileText className="h-5 w-5" />, roles: ['verification'] },
+        { label: 'Summary', href: '/verification/summary', icon: <BarChart2 className="h-5 w-5" />, roles: ['verification'] },
+        { label: 'Financial Reporting', href: '/verification/financial-reporting', icon: <BarChart3 className="h-5 w-5" />, roles: ['verification'] },
+        { label: 'Query History', href: '/verification/query-history', icon: <ClipboardList className="h-5 w-5" />, roles: ['verification'] },
       );
     }
 
@@ -264,7 +268,7 @@ const formatNotifSender = (n: any) => {
       );
     }
 
-    return items.filter(item => item.roles.includes(profile?.role as 'admin'|'finance'|'president'));
+    return items.filter(item => item.roles.includes(profile?.role as 'admin'|'finance'|'president'|'verification'));
   }, [isAdmin, isFinance, isPresident, profile?.role]);
   // 1-hour inactivity timeout is now centrally enforced by AuthContext.
 

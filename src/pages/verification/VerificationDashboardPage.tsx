@@ -67,7 +67,7 @@ export function VerificationDashboardPage() {
 
         setDonations((donRes.data ?? []).map((r: any, i: number) => ({
           ...r,
-          id: r.id ?? r['Donation ID'] ?? \don-\0\,
+          id: r.id ?? r['Donation ID'] ?? `don-${i}`,
           donation_number: r.donation_number ?? r['Donation ID'] ?? '',
           reference_number: r.reference_number ?? r['Reference Number'] ?? '',
           donor_name: r.donor_name ?? r['Donor Name'] ?? r['Donor'] ?? 'Anonymous',
@@ -84,7 +84,7 @@ export function VerificationDashboardPage() {
         })));
         setStatements((stmtRes.data ?? []).map((r: any, i: number) => ({
           ...r,
-          id: r.id ?? r['Statement ID'] ?? \stmt-\0\,
+          id: r.id ?? r['Statement ID'] ?? `stmt-${i}`,
           statement_number: r.statement_number ?? r['Statement ID'] ?? '',
           title: r.title ?? r['Title'] ?? 'Statement',
           period_start: r.period_start ?? r['Period Start'] ?? '',
