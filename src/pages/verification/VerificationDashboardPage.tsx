@@ -54,10 +54,10 @@ export function VerificationDashboardPage() {
       setError('');
       try {
         const [donRes, aidRes, stmtRes, orgRes] = await Promise.all([
-          supabasePublic.from('public_donations').select('*').order('created_at', { ascending: false }),
-          supabasePublic.from('public_welfare_aid').select('*').order('created_at', { ascending: false }),
-          supabasePublic.from('public_statements').select('*').order('created_at', { ascending: false }),
-          supabase.from('organization_info').select('*').limit(1).maybeSingle(),
+          supabasePublic.from('public_donations').select('*').order('Date Received', { ascending: false }),
+          supabasePublic.from('public_welfare_aid').select('*'),
+          supabasePublic.from('public_statements').select('*').order('Period End', { ascending: false }),
+          Promise.resolve({ data: null, error: null } as any),
         ]);
 
         if (!active) return;

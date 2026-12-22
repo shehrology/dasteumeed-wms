@@ -506,7 +506,7 @@ const formatNotifSender = (n: any) => {
   );
 }
 
-export function RoleOutlet({ allowedRoles, title, children }: { allowedRoles: ('admin'|'finance'|'president')[]; title: string; children?: React.ReactNode }) {
+export function RoleOutlet({ allowedRoles, title, children }: { allowedRoles: ('admin'|'finance'|'president'|'verification')[]; title: string; children?: React.ReactNode }) {
   return (
     <RoleLayout allowedRoles={allowedRoles} title={title}>
       {children ?? <Outlet />}
