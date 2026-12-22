@@ -42,10 +42,14 @@ async function forcePdfDownload(url: string, filename: string) {
   setTimeout(() => URL.revokeObjectURL(objectUrl), 2000);
 }
 
+import { ReportIssueModal } from '../verification/ReportIssueModal';
+
 export function PresidentStatementsPage() {
   const [data, setData] = useState<Statement[]>([]);
   const [typeFilter, setTypeFilter] = useState<string>('');
   const [loading, setLoading] = useState(true);
+  const isVerification = window.location.pathname.startsWith('/verification');
+  const [issueTarget, setIssueTarget] = useState<any | null>(null);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
@@ -122,6 +126,9 @@ export function PresidentStatementsPage() {
       header: 'Actions',
       cell: (st) => (
         <div className="flex items-center gap-2 whitespace-nowrap">
+          {isVerification && (
+            <Button variant="outline" size="sm" onClick={() => setIssueTarget(st)} className="border-amber-300 text-amber-800 hover:bg-amber-50">Report an Issue</Button>
+          )}
           <Button
             variant="outline"
             size="sm"
@@ -278,6 +285,16 @@ export function PresidentStatementsPage() {
           </div>
         </CardContent>
       </Card>
+      {isVerification && (
+        <ReportIssueModal
+          open={Boolean(issueTarget)}
+          onClose={() => setIssueTarget(null)}
+          recordType="statement"
+          recordId={String(issueTarget?.id || '')}
+          recordRef={String(issueTarget?.statement_number || issueTarget?.title || issueTarget?.id || '')}
+          recordSummary={issueTarget ? \Title: \ | Period: \ - \\ : ''}
+        />
+      )}
     </div>
   );
 }

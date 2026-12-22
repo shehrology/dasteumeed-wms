@@ -8,6 +8,7 @@ import { DataTable, Column } from '../../components/ui/DataTable';
 import { Button } from '../../components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { formatCurrency, formatDate, formatNumber, formatPaymentMethod } from '../../lib/utils/helpers';
+import { ReportIssueModal } from '../verification/ReportIssueModal';
 
 export function PresidentDonationsPage() {
   const [pageSize, setPageSize] = useState<number>(50);
@@ -16,6 +17,8 @@ export function PresidentDonationsPage() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
+  const isVerification = window.location.pathname.startsWith('/verification');
+  const [issueTarget, setIssueTarget] = useState<any | null>(null);
 
   const loadDonations = async () => {
     setLoading(true);
@@ -57,6 +60,7 @@ export function PresidentDonationsPage() {
     { header: 'Amount', cell: (d) => formatCurrency(d.amount || 0) },
     { header: 'Method', cell: (d) => formatPaymentMethod((d as any).payment_method || (d as any).method || '-') },
     { header: 'Reference Number', cell: (d) => d.reference_number || '-' },
+    ...(isVerification ? [{ header: 'Action', cell: (d: Donation) => (<Button variant="outline" size="sm" onClick={() => setIssueTarget(d)} className="border-amber-300 text-amber-800 hover:bg-amber-50">Report an Issue</Button>) }] : []),
   ];
 
   return (
@@ -129,6 +133,16 @@ export function PresidentDonationsPage() {
           </div>
         </CardContent>
       </Card>
+      {isVerification && (
+        <ReportIssueModal
+          open={Boolean(issueTarget)}
+          onClose={() => setIssueTarget(null)}
+          recordType="donation"
+          recordId={String(issueTarget?.id || '')}
+          recordRef={String(issueTarget?.donation_number || issueTarget?.reference_number || issueTarget?.id || '')}
+          recordSummary={issueTarget ? \Amount: \ | Date: \\ : ''}
+        />
+      )}
     </div>
   );
 }

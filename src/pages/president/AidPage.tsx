@@ -1,4 +1,5 @@
-import { formatPaymentMethod } from '../../lib/utils/helpers';
+import { formatPaymentMethod, formatCurrency, formatDate } from '../../lib/utils/helpers';
+import { ReportIssueModal } from '../verification/ReportIssueModal';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { recordOriginPath } from '../../lib/navigation/smartBack';
@@ -14,6 +15,8 @@ import { Search, ChevronLeft, ChevronRight } from 'lucide-react';
 export function PresidentAidPage() {
   const [data, setData] = useState<WelfareAid[]>([]);
   const [loading, setLoading] = useState(true);
+  const isVerification = window.location.pathname.startsWith('/verification');
+  const [issueTarget, setIssueTarget] = useState<any | null>(null);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
@@ -101,7 +104,8 @@ export function PresidentAidPage() {
       ),
       sortable: false
     },
-  ], []);
+    ...(isVerification ? [{ header: 'Action', cell: (a: WelfareAid) => (<Button variant="outline" size="sm" onClick={() => setIssueTarget(a)} className="border-amber-300 text-amber-800 hover:bg-amber-50">Report an Issue</Button>), sortable: false }] : []),
+  ], [isVerification]);
 
   const filteredData = useMemo(() => {
     let result = data;
@@ -204,6 +208,16 @@ export function PresidentAidPage() {
           </div>
         </CardContent>
       </Card>
+      {isVerification && (
+        <ReportIssueModal
+          open={Boolean(issueTarget)}
+          onClose={() => setIssueTarget(null)}
+          recordType="welfare_aid"
+          recordId={String(issueTarget?.id || '')}
+          recordRef={String(issueTarget?.aid_number || issueTarget?.id || '')}
+          recordSummary={issueTarget ? \Amount: \ | Date: \\ : ''}
+        />
+      )}
     </div>
   );
 }
