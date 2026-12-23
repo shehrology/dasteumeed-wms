@@ -1,3 +1,4 @@
+import { PendingQueryCard } from '../../components/verification/PendingQueryCard';
 import { OrgLogo } from '../../components/ui/OrgLogo';
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -377,6 +378,7 @@ export function PresidentDashboard() {
   if (loading) {
     return (
       <div className="space-y-6">
+      {!isVerification && <PendingQueryCard />}
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {[1, 2, 3, 4].map(i => (
             <Card key={i} className="animate-pulse">
@@ -418,6 +420,7 @@ export function PresidentDashboard() {
 
   return (
     <div className="space-y-6">
+      {!isVerification && <PendingQueryCard />}
       <ToastBanner message={dashToast?.msg || null} variant={dashToast?.variant || 'success'} onClose={() => setDashToast(null)} />
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -437,6 +440,7 @@ export function PresidentDashboard() {
       
       {deletionRequests.length > 0 && (
         <div className="space-y-3">
+      {!isVerification && <PendingQueryCard />}
           {deletionRequests.map((req) => (
             <div
               key={req.id}
@@ -447,6 +451,7 @@ export function PresidentDashboard() {
               className="cursor-pointer rounded-xl border-2 border-red-500 bg-red-50 p-5 text-red-950 shadow-sm hover:bg-red-100/70 transition-colors flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="space-y-1">
+      {!isVerification && <PendingQueryCard />}
                 <div className="text-sm font-bold uppercase tracking-wide text-red-700">
                   Deletion Authorization Request
                 </div>
@@ -649,6 +654,7 @@ export function PresidentDashboard() {
                 if (type !== 'statement' && type !== 'donation') {
                   return (
                     <div className="space-y-4 text-sm">
+      {!isVerification && <PendingQueryCard />}
                       <div className="rounded-xl border border-gray-200 bg-white divide-y divide-gray-200 overflow-hidden">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4">
                         {rows.map((item) => (
@@ -663,6 +669,7 @@ export function PresidentDashboard() {
                         <div className="text-xs font-semibold uppercase tracking-wide text-gray-600">Beneficiary Details</div>
                         {bens.length > 0 ? (
                           <div className="space-y-2">
+      {!isVerification && <PendingQueryCard />}
                             {bens.map((b: any, i: number) => (
                               <div key={b.id || i} className="space-y-0.5">
                                 <div><span className="text-gray-500">Beneficiary ID:</span> <span className="font-medium text-gray-900">{b.beneficiary_code || b.beneficiary_id || '—'}</span></div>
@@ -747,6 +754,7 @@ export function PresidentDashboard() {
 
                 return (
                   <div className="space-y-4">
+      {!isVerification && <PendingQueryCard />}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                       {rows.map((item) => (
                         <div key={item.label} className="rounded-lg bg-gray-50 p-3 border border-gray-100">

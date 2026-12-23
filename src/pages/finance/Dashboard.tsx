@@ -1,3 +1,4 @@
+import { PendingQueryCard } from '../../components/verification/PendingQueryCard';
 import { OrgLogo } from '../../components/ui/OrgLogo';
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -124,6 +125,7 @@ export function FinanceDashboard() {
   if (loading) {
     return (
       <div className="space-y-6">
+      <PendingQueryCard />
         {bulbStyle}
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {[1, 2, 3, 4].map((i) => (
@@ -158,6 +160,7 @@ export function FinanceDashboard() {
 
   return (
     <div className="space-y-6">
+      <PendingQueryCard />
       {bulbStyle}
 
       {correctionCount > 0 && (

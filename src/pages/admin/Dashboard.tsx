@@ -1,3 +1,4 @@
+import { PendingQueryCard } from '../../components/verification/PendingQueryCard';
 import { OrgLogo } from '../../components/ui/OrgLogo';
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -103,6 +104,7 @@ export function AdminDashboard() {
   if (loading) {
     return (
       <div className="space-y-6">
+      <PendingQueryCard />
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {[1, 2, 3, 4].map(i => (
             <Card key={i} className="animate-pulse">
@@ -142,6 +144,7 @@ export function AdminDashboard() {
 
   return (
     <div className="space-y-6">
+      <PendingQueryCard />
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
