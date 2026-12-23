@@ -454,6 +454,7 @@ export async function getStatements(
       uploaded_by_profile:profiles!statements_uploaded_by_fkey(*),
       approved_by_profile:profiles!statements_approved_by_fkey(*)
     `, { count: 'exact' })
+    .is('deleted_at', null)
     .order('period_end', { ascending: false })
     .order('created_at', { ascending: false });
   if (!(filters as { includeDeleted?: boolean }).includeDeleted) query = query.is('deleted_at', null);
@@ -629,7 +630,8 @@ export async function getStatementStats(): Promise<{ total: number; monthly: num
   const { data: pendingData, error: pendingError } = await supabase
     .from('statements')
     .select('*', { count: 'exact', head: true })
-    .eq('status', 'pending');
+    .eq('status', 'pending')
+    .is('deleted_at', null);
   if (pendingError) throw pendingError;
 
   const monthlyTotal = monthlyData?.length || 0;
