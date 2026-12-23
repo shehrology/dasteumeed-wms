@@ -1,6 +1,6 @@
 import { OrgLogo } from '../../components/ui/OrgLogo';
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useUndo } from '../../contexts/UndoContext';
 import { supabase } from '../../lib/supabase/client';
@@ -135,6 +135,8 @@ const toEnglishCategoryLabel = (cat: any, rawName: unknown): string => {
 };
 export function PresidentDashboard() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const isVerification = location.pathname.startsWith('/verification');
   const { profile } = useAuth();
   const { showUndo } = useUndo();
   const [donationStats, setDonationStats] = useState<Awaited<ReturnType<typeof getDonationStats>> | null>(null);
@@ -400,7 +402,7 @@ export function PresidentDashboard() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <div className="flex items-center gap-3"><h1 className="text-2xl font-bold text-gray-900">Welcome, {profile?.full_name || 'President'}</h1></div>
-          <p className="text-gray-600">President Dashboard - Review and approve entries</p>
+          <p className="text-gray-600">{isVerification ? 'Verification Dashboard - Review and verify entries' : 'President Dashboard - Review and approve entries'}</p>
         </div>
         <div className="flex items-center gap-2">
           <RoleBadge role={profile?.role as 'president'} />
@@ -856,7 +858,7 @@ export function PresidentDashboard() {
           icon={<DollarSign className="h-5 w-5" />}
           iconColor="bg-green-100 text-green-600"
           clickable
-          onClick={() => navigate('/president/donations')}
+          onClick={() => navigate(isVerification ? '/verification/donations' : '/president/donations')}
         />
         <StatCard
           title="Total Aid Distributed"
@@ -865,7 +867,7 @@ export function PresidentDashboard() {
           icon={<FileText className="h-5 w-5" />}
           iconColor="bg-blue-100 text-blue-600"
           clickable
-          onClick={() => navigate('/president/aid')}
+          onClick={() => navigate(isVerification ? '/verification/welfare-aid' : '/president/aid')}
         />
         <StatCard
           title="Current Balance"
