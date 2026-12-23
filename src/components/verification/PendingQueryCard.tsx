@@ -38,7 +38,7 @@ export function PendingQueryCard() {
   useEffect(() => {
     void loadOpen();
     const channel = supabase
-      .channel('pending-query-card')
+      .channel('pending-query-card-' + Math.random().toString(36).slice(2, 10))
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'verification_queries' },
