@@ -8,6 +8,7 @@ import {
   VerificationQuery,
   VerificationQueryResponse,
   VerificationQueryStatus,
+  VerificationRecordType,
 } from '../../lib/supabase/verificationQueries';
 
 const STATUS_BADGE: Record<string, string> = {
@@ -28,6 +29,10 @@ const formatRecordType = (t: string) =>
 
 export function VerificationQueryHistoryPage({ activeOnly = false }: { activeOnly?: boolean }) {
   const [queries, setQueries] = useState<VerificationQuery[]>([]);
+  const [statusFilter, setStatusFilter] = useState<'all' | VerificationQueryStatus>('all');
+  const [typeFilter, setTypeFilter] = useState<'all' | VerificationRecordType>('all');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<VerificationQuery | null>(null);
   const [responses, setResponses] = useState<VerificationQueryResponse[]>([]);
@@ -41,7 +46,14 @@ export function VerificationQueryHistoryPage({ activeOnly = false }: { activeOnl
     setLoading(true);
     setError('');
     try {
-      const rows = await listVerificationQueries({ status: 'all' });
+      const rows = await listVerificationQueries({
+        status: activeOnly ? 'all' : statusFilter,
+        recordType: activeOnly ? 'all' : typeFilter,
+        fromDate: activeOnly ? undefined : fromDate || undefined,
+        toDate: activeOnly ? undefined : toDate || undefined,
+      });
+      // Query tab: sirf Open aur Responded (Cleared ghaib)
+      // Query History tab: tamam records
       const filtered = activeOnly ? rows.filter((q) => q.status !== 'cleared') : rows;
       setQueries(filtered);
       return filtered;
@@ -67,7 +79,7 @@ export function VerificationQueryHistoryPage({ activeOnly = false }: { activeOnl
     return () => {
       active = false;
     };
-  }, [activeOnly]);
+  }, [activeOnly, statusFilter, typeFilter, fromDate, toDate]);
 
   const openConversation = async (q: VerificationQuery) => {
     setSelected(q);
@@ -123,14 +135,16 @@ export function VerificationQueryHistoryPage({ activeOnly = false }: { activeOnl
 
   return (
     <div className="space-y-5">
-      {/* Clean Header (No Filters) */}
+      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
           <h1 className="text-xl font-bold text-gray-900">
             {activeOnly ? 'Verification Queries' : 'Query History'}
           </h1>
           <p className="text-sm text-gray-500 mt-0.5">
-            Track submitted issues, review staff responses, and reply to reopen any query.
+            {activeOnly
+              ? 'Active queries awaiting response or clearance. Cleared queries move to Query History.'
+              : 'Complete archive of all open, responded, and cleared verification queries.'}
           </p>
         </div>
         <div className="inline-flex items-center gap-2 self-start rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-700">
@@ -139,13 +153,63 @@ export function VerificationQueryHistoryPage({ activeOnly = false }: { activeOnl
         </div>
       </div>
 
+      {/* Filters (Sirf Query History tab par show honge) */}
+      {!activeOnly && (
+        <div className="bg-white rounded-xl border border-gray-200 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div>
+            <label className="block text-xs font-semibold text-gray-600 mb-1">Status</label>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as 'all' | VerificationQueryStatus)}
+              className="w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:border-emerald-500 focus:outline-none"
+            >
+              <option value="all">All Statuses</option>
+              <option value="open">Open</option>
+              <option value="responded">Responded</option>
+              <option value="cleared">Cleared</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-gray-600 mb-1">Record Type</label>
+            <select
+              value={typeFilter}
+              onChange={(e) => setTypeFilter(e.target.value as 'all' | VerificationRecordType)}
+              className="w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:border-emerald-500 focus:outline-none"
+            >
+              <option value="all">All Types</option>
+              <option value="donation">Donation</option>
+              <option value="welfare_aid">Welfare Aid</option>
+              <option value="statement">Statement</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-gray-600 mb-1">From Date</label>
+            <input
+              type="date"
+              value={fromDate}
+              onChange={(e) => setFromDate(e.target.value)}
+              className="w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:border-emerald-500 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-gray-600 mb-1">To Date</label>
+            <input
+              type="date"
+              value={toDate}
+              onChange={(e) => setToDate(e.target.value)}
+              className="w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:border-emerald-500 focus:outline-none"
+            />
+          </div>
+        </div>
+      )}
+
       {error && (
         <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
           {error}
         </div>
       )}
 
-      {/* Existing Table Style Preserved */}
+      {/* Table */}
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto">
         <table className="min-w-full divide-y divide-gray-200 text-sm">
           <thead className="bg-gray-50">
@@ -248,7 +312,7 @@ export function VerificationQueryHistoryPage({ activeOnly = false }: { activeOnl
         </table>
       </div>
 
-      {/* Redesigned Conversation Panel */}
+      {/* Conversation Panel */}
       {selected && (
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
           <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 border-b border-gray-200 bg-gray-50/70 px-5 py-4">
