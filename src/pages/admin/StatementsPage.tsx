@@ -266,26 +266,24 @@ export function AdminStatementsPage() {
               onClick={(e) => {
                 e.stopPropagation();
                 recordOriginPath(location.pathname, location.search);
-                const popup = window.open('', '_blank', 'noopener,noreferrer');
+                const popup = window.open('', '_blank');
                 void (async () => {
+                  let targetUrl = `/admin/statements/${s.id}`;
                   try {
                     const signedUrl = hasFile ? await resolveAdminStatementUrl(s, false) : null;
-                    if (signedUrl) {
-                      if (popup) {
-                        popup.location.href = signedUrl;
-                      } else {
-                        window.open(signedUrl, '_blank', 'noopener,noreferrer');
-                      }
-                      return;
-                    }
+                    if (signedUrl) targetUrl = signedUrl;
                   } catch {
-                    // fallback to detail route below
+                    // fallback to detail route
                   }
-                  const detailUrl = `/admin/statements/${s.id}`;
-                  if (popup) {
-                    popup.location.href = detailUrl;
+                  if (popup && !popup.closed) {
+                    try {
+                      popup.opener = null;
+                    } catch {
+                      // ignore
+                    }
+                    popup.location.replace(targetUrl);
                   } else {
-                    window.location.assign(detailUrl);
+                    window.open(targetUrl, '_blank', 'noopener,noreferrer');
                   }
                 })();
               }}
