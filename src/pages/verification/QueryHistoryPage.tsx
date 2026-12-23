@@ -81,7 +81,7 @@ export function VerificationQueryHistoryPage({ activeOnly = false }: { activeOnl
     }
   };
 
-  const handleTransition = async (q: VerificationQuery, nextStatus: VerificationQueryStatus) => {
+  const handleTransition = async (q: VerificationQuery, nextStatus: 'open' | 'cleared') => {
     setBusyId(q.id);
     setError('');
     try {
@@ -286,7 +286,7 @@ export function VerificationQueryHistoryPage({ activeOnly = false }: { activeOnl
               </p>
             ) : (
               responses.map((r) => {
-                const isVerification = r.author_role === 'verification';
+                const isVerification = (r.author_role as string) === 'verification';
                 const roleBadge = ROLE_BADGE[r.author_role] || 'bg-gray-100 text-gray-700';
                 return (
                   <div
