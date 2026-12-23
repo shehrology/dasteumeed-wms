@@ -178,10 +178,10 @@ export function PresidentPendingPage() {
     () => [
       { header: '#', cell: (d: Donation) => formatNumber(donations.indexOf(d) + 1) },
       { header: 'ID', accessorKey: 'donation_number' },
-      { header: 'Reference Number', cell: (d) => d.reference_number || '-' },
       { header: 'Date', cell: (d) => formatDate(d.received_date) },
       { header: 'Amount', cell: (d) => formatCurrency(d.amount) },
       { header: 'Method', cell: (d) => formatPaymentMethod(d.payment_method) },
+      { header: 'Reference Number', cell: (d) => d.reference_number || '-' },
       { header: 'Status', cell: (d) => <Badge status={d.status} /> },
       { header: 'Actions', cell: (d) => renderActions({ type: 'donation', item: d }, `/president/donations/${d.id}`) },
     ], [donations]);
