@@ -99,7 +99,7 @@ export function PendingQueryCard() {
 
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="relative w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-4 shadow-xl">
+          <div className="relative w-[96vw] max-w-6xl max-h-[92vh] overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
             <div className="mb-2 flex justify-end">
               <button
                 type="button"
