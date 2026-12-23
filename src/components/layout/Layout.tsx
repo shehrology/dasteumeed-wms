@@ -110,7 +110,7 @@ const formatNotifSender = (n: any) => {
   if (txt.includes('admin')) return 'Admin';
   if (n?.event_type === 'record_deleted' || n?.type === 'record_deleted' || txt.includes('record deleted') || txt.includes('deleted')) return 'Admin';
   if (String(n?.event_type || n?.type || '').startsWith('verification_query') || txt.includes('verification')) return 'Verification User';
-  return 'System';
+  if (meta.actor_name) return meta.actor_role ? String(meta.actor_name) + " (" + String(meta.actor_role) + ")" : String(meta.actor_name); return 'System';
 };
   const unreadCount = notifications.filter(n => !n.is_read).length;
 
