@@ -9,7 +9,7 @@ import {
   VerificationRecordType,
 } from '../../lib/supabase/verificationQueries';
 
-export function VerificationQueryHistoryPage() {
+export function VerificationQueryHistoryPage({ activeOnly = false }: { activeOnly?: boolean }) {
   const [queries, setQueries] = useState<VerificationQuery[]>([]);
   const [statusFilter, setStatusFilter] = useState<'all' | VerificationQueryStatus>('all');
   const [typeFilter, setTypeFilter] = useState<'all' | VerificationRecordType>('all');
@@ -31,7 +31,7 @@ export function VerificationQueryHistoryPage() {
         fromDate: fromDate || undefined,
         toDate: toDate || undefined,
       });
-      setQueries(rows);
+      setQueries(activeOnly ? rows.filter((r) => r.status !== 'cleared') : rows);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load query history.');
     } finally {
@@ -58,7 +58,7 @@ export function VerificationQueryHistoryPage() {
     setError('');
     try {
       const updated = await setVerificationQueryStatus(q.id, nextStatus);
-      setQueries((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+      setQueries((prev) => activeOnly && updated.status === 'cleared' ? prev.filter((item) => item.id !== updated.id) : prev.map((item) => (item.id === updated.id ? updated : item)));
       if (selected?.id === updated.id) setSelected(updated);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Status update failed.');
@@ -71,9 +71,9 @@ export function VerificationQueryHistoryPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Query History</h1>
+          <h1 className="text-2xl font-bold text-gray-900">{activeOnly ? 'Query' : 'Query History'}</h1>
           <p className="text-sm text-gray-500">
-            Track reported issues on approved records, view staff responses, and clear or reopen queries.
+            {activeOnly ? 'Open and responded queries awaiting review. Cleared queries move immediately to Query History.' : 'Complete permanent history of all open, responded, and cleared queries.'}
           </p>
         </div>
       </div>
@@ -87,7 +87,7 @@ export function VerificationQueryHistoryPage() {
           <option value="all">All Queries</option>
           <option value="open">Open</option>
           <option value="responded">Responded</option>
-          <option value="cleared">Cleared</option>
+          {!activeOnly && <option value="cleared">Cleared</option>}
         </select>
         <select
           value={typeFilter}
