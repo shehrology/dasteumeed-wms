@@ -248,7 +248,7 @@ function VerificationRoutes() {
           <Route path="summary" element={<PresidentSummaryPage />} />
           <Route path="financial-reporting" element={<FinancialReportingPage />} />
           <Route path="query" element={<VerificationQueryHistoryPage activeOnly />} />
-          <Route path="query-history" element={<VerificationDashboardPage />} />
+          <Route path="query-history" element={<VerificationQueryHistoryPage />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="notifications" element={<NotificationHistory />} />
           <Route path="" element={<Navigate to="dashboard" replace />} />

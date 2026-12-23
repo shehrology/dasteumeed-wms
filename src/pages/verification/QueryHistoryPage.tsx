@@ -154,7 +154,7 @@ export function VerificationQueryHistoryPage({ activeOnly = false }: { activeOnl
                   <td className="px-4 py-3 whitespace-nowrap">
                     {q.last_responded_at ? new Date(q.last_responded_at).toLocaleDateString() : '-'}
                   </td>
-                  <td className="px-4 py-3 uppercase text-xs">{q.last_responded_by_role || '-'}</td>
+                  <td className="px-4 py-3 text-xs">{(q as any).last_responded_by_name ? `${(q as any).last_responded_by_name} (${String(q.last_responded_by_role || '').toUpperCase()})` : (q.last_responded_by_role ? String(q.last_responded_by_role).toUpperCase() : '-')}</td>
                   <td className="px-4 py-3 capitalize font-medium">{q.status}</td>
                   <td className="px-4 py-3 whitespace-nowrap space-x-2">
                     <button
@@ -162,7 +162,7 @@ export function VerificationQueryHistoryPage({ activeOnly = false }: { activeOnl
                       onClick={() => void openThread(q)}
                       className="rounded border border-gray-300 px-2.5 py-1 text-xs hover:bg-gray-100"
                     >
-                      View Thread
+                      Open Conversation
                     </button>
                     {q.status === 'responded' && (
                       <button
