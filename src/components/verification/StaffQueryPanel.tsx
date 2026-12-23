@@ -127,7 +127,7 @@ export function StaffQueryPanel() {
 
   const load = async () => {
     try {
-      const rows = await listVerificationQueries({ status: 'all' });
+      const rows = await listVerificationQueries({ status: 'open' });
       setQueries(rows);
       if (!activeQuery && rows.length > 0) {
         void selectQuery(rows[0]);
@@ -260,7 +260,10 @@ export function StaffQueryPanel() {
       await addQueryResponse(activeQuery.id, reply.trim());
       setReply('');
       setResponses(await getQueryResponses(activeQuery.id));
-      await load();
+      const updatedRows = await listVerificationQueries({ status: 'open' });
+      setQueries(updatedRows);
+      const stillOpen = updatedRows.find((r) => r.id === activeQuery.id);
+      if (stillOpen) { setActiveQuery(stillOpen); } else { setActiveQuery(null); setRecordData(null); setResponses([]); setMediaLinks([]); setDeliveryMembers([]); if (updatedRows.length > 0) void selectQuery(updatedRows[0]); }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to post response.');
     } finally {
