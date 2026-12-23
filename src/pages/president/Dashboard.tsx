@@ -407,8 +407,8 @@ export function PresidentDashboard() {
   const totalDonations = approvedTotals ? approvedTotals.donations : (financial?.total_donations || 0);
   const totalAid = approvedTotals ? approvedTotals.aid : (financial?.total_aid || 0);
   const balance = financial?.balance || 0;
-  const donationCount = financial?.total_donations || 0;
-  const aidCount = financial?.total_aid || 0;
+  const donationCount = Number(donationStats?.total || 0);
+  const aidCount = Number(aidStats?.total || 0);
   const pendingDonations = donationStats?.pending || 0;
   const pendingAid = aidStats?.pending || 0;
   const pendingStatements = pendingStatementsExact ?? (statementStats?.pending || 0);
@@ -883,7 +883,7 @@ export function PresidentDashboard() {
         <StatCard
           title="Total Donations"
           value={formatCurrency(financial?.total_donations || 0)}
-          subValue={`${formatNumber(donationCount)} Donations`}
+          subValue={`${formatNumber(donationCount)} ${donationCount === 1 ? 'Donation' : 'Donations'}`}
           icon={<DollarSign className="h-5 w-5" />}
           iconColor="bg-green-100 text-green-600"
           clickable
@@ -892,7 +892,7 @@ export function PresidentDashboard() {
         <StatCard
           title="Total Aid Distributed"
           value={formatCurrency(financial?.total_aid || 0)}
-          subValue={`${formatNumber(aidCount)} Aid Distributions`}
+          subValue={`${formatNumber(aidCount)} ${aidCount === 1 ? 'Aid Distribution' : 'Aid Distributions'}`}
           icon={<FileText className="h-5 w-5" />}
           iconColor="bg-blue-100 text-blue-600"
           clickable
