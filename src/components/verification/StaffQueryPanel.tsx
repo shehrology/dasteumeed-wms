@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ExternalLink, FileText, Image as ImageIcon } from 'lucide-react';
-import { supabase } from '../../lib/supabase/client';
+import { supabase, STORAGE_BUCKETS } from '../../lib/supabase/client';
 import {
   addQueryResponse,
   getQueryResponses,
@@ -23,6 +23,22 @@ const formatDateTime = (val?: string | null) => {
   return d.toLocaleString(undefined, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 };
 
+const formatMonth = (d: Record<string, any>) => {
+  if (d.period_start) {
+    const dt = new Date(d.period_start);
+    if (!Number.isNaN(dt.getTime())) {
+      return dt.toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
+    }
+  }
+  if (d.month && d.year) {
+    const dt = new Date(Number(d.year), Number(d.month) - 1, 1);
+    if (!Number.isNaN(dt.getTime())) {
+      return dt.toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
+    }
+  }
+  return '-';
+};
+
 const formatCurrency = (val: any) => {
   const n = Number(val);
   if (Number.isNaN(n)) return String(val ?? '-');
@@ -34,11 +50,20 @@ const formatMethod = (val?: string | null) => {
   return String(val).replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 };
 
-const resolveStorageUrl = (pathOrUrl: string | null | undefined, bucket: string) => {
+const resolveStorageUrl = async (pathOrUrl: string | null | undefined, bucket: string): Promise<string | null> => {
   if (!pathOrUrl) return null;
   const raw = String(pathOrUrl).trim();
   if (!raw) return null;
   if (raw.startsWith('http://') || raw.startsWith('https://')) return raw;
+
+  // Prefer signed URL for private buckets, fallback to public URL
+  try {
+    const { data: signed } = await supabase.storage.from(bucket).createSignedUrl(raw, 3600);
+    if (signed?.signedUrl) return signed.signedUrl;
+  } catch {
+    // ignore and fallback
+  }
+
   const { data } = supabase.storage.from(bucket).getPublicUrl(raw);
   return data?.publicUrl || null;
 };
@@ -68,10 +93,17 @@ const MediaTile = ({ label, url, isPdf }: { label: string; url: string | null; i
   );
 };
 
+interface ResolvedMedia {
+  label: string;
+  url: string;
+  isPdf?: boolean;
+}
+
 export function StaffQueryPanel() {
   const [queries, setQueries] = useState<VerificationQuery[]>([]);
   const [activeQuery, setActiveQuery] = useState<VerificationQuery | null>(null);
   const [recordData, setRecordData] = useState<Record<string, any> | null>(null);
+  const [mediaLinks, setMediaLinks] = useState<ResolvedMedia[]>([]);
   const [recordLoading, setRecordLoading] = useState(false);
   const [responses, setResponses] = useState<VerificationQueryResponse[]>([]);
   const [reply, setReply] = useState('');
@@ -97,6 +129,7 @@ export function StaffQueryPanel() {
   const loadLinkedRecord = async (q: VerificationQuery) => {
     setRecordLoading(true);
     setRecordData(null);
+    setMediaLinks([]);
     try {
       const table =
         q.record_type === 'donation'
@@ -105,17 +138,46 @@ export function StaffQueryPanel() {
             ? 'welfare_aid'
             : 'statements';
 
+      const selectCols =
+        q.record_type === 'welfare_aid'
+          ? '*, beneficiary:beneficiaries(beneficiary_code)'
+          : '*';
+
       const { data, error: fetchErr } = await supabase
         .from(table)
-        .select('*')
+        .select(selectCols)
         .eq('id', q.record_id)
         .maybeSingle();
 
       if (!fetchErr && data) {
-        setRecordData(data as Record<string, any>);
+        const d = data as Record<string, any>;
+        setRecordData(d);
+
+        // Resolve attachments using exact STORAGE_BUCKETS
+        const links: ResolvedMedia[] = [];
+        if (q.record_type === 'donation') {
+          const url = await resolveStorageUrl(d.proof_url || d.receipt_url, STORAGE_BUCKETS.DONATION_RECEIPTS);
+          if (url) links.push({ label: 'View Donation Receipt / Proof', url, isPdf: url.toLowerCase().includes('.pdf') });
+        } else if (q.record_type === 'welfare_aid') {
+          const recUrl = await resolveStorageUrl(d.receipt_url, STORAGE_BUCKETS.AID_RECEIPTS);
+          const distUrl = await resolveStorageUrl(d.distribution_photo_url, STORAGE_BUCKETS.AID_PHOTOS);
+          const addUrl = await resolveStorageUrl(d.additional_proof_url, STORAGE_BUCKETS.AID_PHOTOS);
+          if (recUrl) links.push({ label: 'View Original Receipt', url: recUrl, isPdf: recUrl.toLowerCase().includes('.pdf') });
+          if (distUrl) links.push({ label: 'View Distribution Photo', url: distUrl, isPdf: distUrl.toLowerCase().includes('.pdf') });
+          if (addUrl) links.push({ label: 'View Additional Proof', url: addUrl, isPdf: addUrl.toLowerCase().includes('.pdf') });
+        } else {
+          const bucket =
+            String(d.statement_type || '').toLowerCase() === 'public'
+              ? STORAGE_BUCKETS.PUBLIC_STATEMENTS
+              : STORAGE_BUCKETS.OFFICIAL_STATEMENTS;
+          const pdfUrl = await resolveStorageUrl(d.file_url || d.file_path || d.pdf_url, bucket);
+          if (pdfUrl) links.push({ label: 'Open Statement PDF', url: pdfUrl, isPdf: true });
+        }
+        setMediaLinks(links);
       }
     } catch {
       setRecordData(null);
+      setMediaLinks([]);
     } finally {
       setRecordLoading(false);
     }
@@ -151,7 +213,6 @@ export function StaffQueryPanel() {
 
   const renderStructuredRecord = (q: VerificationQuery, d: Record<string, any>) => {
     if (q.record_type === 'donation') {
-      const proofUrl = resolveStorageUrl(d.proof_url || d.receipt_url, 'donations');
       return (
         <div className="space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
@@ -170,9 +231,11 @@ export function StaffQueryPanel() {
               <span className="font-semibold text-gray-900">Notes: </span>{d.notes}
             </div>
           )}
-          {proofUrl && (
+          {mediaLinks.length > 0 && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <MediaTile label="View Donation Receipt / Proof" url={proofUrl} isPdf={String(proofUrl).toLowerCase().endsWith('.pdf')} />
+              {mediaLinks.map((m) => (
+                <MediaTile key={m.label} label={m.label} url={m.url} isPdf={m.isPdf} />
+              ))}
             </div>
           )}
         </div>
@@ -180,50 +243,46 @@ export function StaffQueryPanel() {
     }
 
     if (q.record_type === 'welfare_aid') {
-      const distPhotoUrl = resolveStorageUrl(d.distribution_photo_url, 'welfare-aid');
-      const addProofUrl = resolveStorageUrl(d.additional_proof_url, 'welfare-aid');
+      const beneficiaryCode = d.beneficiary?.beneficiary_code || d.beneficiary_code || '-';
+      const deliveryPerson = d.delivered_by || d.delivery_person || d.delivery_person_name || '-';
       return (
         <div className="space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
             <Field label="Aid Number" value={d.aid_number || q.record_ref} />
             <Field label="Amount" value={formatCurrency(d.amount)} />
             <Field label="Date" value={formatDate(d.date)} />
+            <Field label="Beneficiary ID" value={beneficiaryCode} />
+            <Field label="Delivery Person" value={deliveryPerson} />
             <Field label="Payment Method" value={formatMethod(d.payment_method)} />
             <Field label="Reference Number" value={d.reference_number || '-'} />
-            <Field label="Status" value={<span className="inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold uppercase text-emerald-800">{d.status || '-'}</span>} />
             <Field label="Description" value={d.description || '-'} />
-            <Field label="Approved At" value={formatDateTime(d.approved_at)} />
-            <Field label="Month / Year" value={d.month && d.year ? `${d.month} / ${d.year}` : '-'} />
+            <Field label="Status" value={<span className="inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold uppercase text-emerald-800">{d.status || '-'}</span>} />
           </div>
-          {(distPhotoUrl || addProofUrl) && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <MediaTile label="View Distribution Photo" url={distPhotoUrl} isPdf={String(distPhotoUrl || '').toLowerCase().endsWith('.pdf')} />
-              <MediaTile label="View Additional Proof" url={addProofUrl} isPdf={String(addProofUrl || '').toLowerCase().endsWith('.pdf')} />
+          {mediaLinks.length > 0 && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              {mediaLinks.map((m) => (
+                <MediaTile key={m.label} label={m.label} url={m.url} isPdf={m.isPdf} />
+              ))}
             </div>
           )}
         </div>
       );
     }
 
-    // Statement
-    const pdfUrl = resolveStorageUrl(d.file_url || d.file_path || d.pdf_url, 'statements');
-    const sizeKb = d.file_size ? `${Math.round(Number(d.file_size) / 1024)} KB` : '-';
+    // Statement: clean minimal layout (Title, Statement Type, Month, Status + PDF)
     return (
       <div className="space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-          <Field label="Statement Number" value={d.statement_number || q.record_ref} />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
           <Field label="Title" value={d.title || '-'} />
           <Field label="Statement Type" value={formatMethod(d.statement_type)} />
-          <Field label="Period Start" value={formatDate(d.period_start)} />
-          <Field label="Period End" value={formatDate(d.period_end)} />
-          <Field label="File Size" value={sizeKb} />
+          <Field label="Month" value={formatMonth(d)} />
           <Field label="Status" value={<span className="inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold uppercase text-emerald-800">{d.status || '-'}</span>} />
-          <Field label="Approved At" value={formatDateTime(d.approved_at)} />
-          <Field label="Uploaded On" value={formatDateTime(d.created_at)} />
         </div>
-        {pdfUrl && (
+        {mediaLinks.length > 0 && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <MediaTile label="Open Statement PDF" url={pdfUrl} isPdf={true} />
+            {mediaLinks.map((m) => (
+              <MediaTile key={m.label} label={m.label} url={m.url} isPdf={m.isPdf} />
+            ))}
           </div>
         )}
       </div>
