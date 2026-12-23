@@ -132,7 +132,7 @@ export function StaffQueryPanel() {
                 key={q.id}
                 type="button"
                 onClick={() => void selectQuery(q)}
-                className={w-full text-left p-3 text-xs hover:bg-gray-50 }
+                className={'w-full text-left p-3 text-xs hover:bg-gray-50 ' + (activeQuery?.id === q.id ? 'bg-blue-50' : '')}
               >
                 <div className="flex justify-between font-semibold text-gray-900">
                   <span>{q.query_code} · {q.record_ref}</span>
