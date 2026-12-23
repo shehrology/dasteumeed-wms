@@ -109,6 +109,7 @@ const formatNotifSender = (n: any) => {
   if (txt.includes('correction requested') || txt.includes('approved') || txt.includes('rejected') || txt.includes('president')) return 'President';
   if (txt.includes('admin')) return 'Admin';
   if (n?.event_type === 'record_deleted' || n?.type === 'record_deleted' || txt.includes('record deleted') || txt.includes('deleted')) return 'Admin';
+  if (String(n?.event_type || n?.type || '').startsWith('verification_query') || txt.includes('verification')) return 'Verification User';
   return 'System';
 };
   const unreadCount = notifications.filter(n => !n.is_read).length;
@@ -416,7 +417,7 @@ const formatNotifSender = (n: any) => {
                                   <p className="mt-0.5 text-xs text-gray-600 leading-relaxed">{n.message}</p>
                                 </div>
                                 <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium', t.isCorrection ? 'bg-amber-100 text-amber-800' : t.isApproved ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800')}>
-                                  {isDeleteNotif(n) ? null : (t.isCorrection ? 'Correction' : t.isApproved ? 'Approved' : 'Review')}
+                                  {isDeleteNotif(n) ? null : (String(n?.event_type || n?.type || '').startsWith('verification_query') ? 'Review Query' : (t.isCorrection ? 'Correction' : t.isApproved ? 'Approved' : 'Review'))}
                                 </span>
                               </div>
               </div>
