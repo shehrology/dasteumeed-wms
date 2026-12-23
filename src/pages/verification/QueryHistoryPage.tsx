@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   getQueryResponses,
   listVerificationQueries,
@@ -20,6 +21,7 @@ export function VerificationQueryHistoryPage({ activeOnly = false }: { activeOnl
   const [responses, setResponses] = useState<VerificationQueryResponse[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const [searchParams] = useSearchParams();
 
   const load = async () => {
     setLoading(true);
@@ -31,7 +33,13 @@ export function VerificationQueryHistoryPage({ activeOnly = false }: { activeOnl
         fromDate: fromDate || undefined,
         toDate: toDate || undefined,
       });
-      setQueries(activeOnly ? rows.filter((r) => r.status !== 'cleared') : rows);
+      const visible = activeOnly ? rows.filter((r) => r.status !== 'cleared') : rows;
+      setQueries(visible);
+      const qParam = searchParams.get('query');
+      if (qParam) {
+        const match = rows.find((r) => r.id === qParam);
+        if (match) void openThread(match);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load query history.');
     } finally {
