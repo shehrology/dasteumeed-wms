@@ -53,20 +53,21 @@ const formatMethod = (val?: string | null) => {
 
 const resolveUrlWithHelper = async (pathOrUrl: string | null | undefined, bucket: any): Promise<string | null> => {
   if (!pathOrUrl) return null;
-  const raw = String(pathOrUrl).trim();
+  const raw = String(pathOrUrl).trim().replace(/^\/+/, '');
   if (!raw) return null;
   if (raw.startsWith('http://') || raw.startsWith('https://')) return raw;
   try {
-    const url = await createSignedUrl(bucket, raw);
-    if (url) return url;
-  } catch {
-    // fallback below
+    const { data, error } = await supabase.storage.from(bucket).createSignedUrl(raw, 3600);
+    if (!error && data?.signedUrl) return data.signedUrl;
+    if (error) console.warn('[QueryMedia] direct signedUrl failed:', bucket, raw, error.message);
+  } catch (e) {
+    console.warn('[QueryMedia] direct signedUrl exception:', bucket, raw, e);
   }
   try {
-    const { data } = await supabase.storage.from(bucket).createSignedUrl(raw, 3600);
-    if (data?.signedUrl) return data.signedUrl;
-  } catch {
-    // ignore
+    const url = await createSignedUrl(bucket, raw);
+    if (url) return url;
+  } catch (e) {
+    console.warn('[QueryMedia] helper signedUrl exception:', bucket, raw, e);
   }
   return null;
 };
