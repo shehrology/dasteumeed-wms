@@ -188,7 +188,7 @@ export function StaffQueryPanel() {
             }
           }
           if (memberNames.length === 0) {
-            const fromNotes = parseDeliveryFromNotes(d.proof_notes);
+            const fromNotes = parseDeliveryFromNotes(d.note) || parseDeliveryFromNotes(d.proof_notes);
             if (fromNotes) memberNames.push(fromNotes);
           }
           setDeliveryMembers(memberNames);
