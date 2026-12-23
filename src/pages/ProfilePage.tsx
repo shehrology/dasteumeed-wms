@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase, STORAGE_BUCKETS } from '../lib/supabase/client';
 import { updateProfile } from '../lib/supabase/queries';
@@ -6,6 +6,14 @@ import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card'
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { RoleBadge } from '../components/ui/Badge';
+import {
+  PasswordRequirements,
+  DEFAULT_PASSWORD_POLICY,
+  PasswordPolicy,
+  normalizePasswordPolicy,
+  evaluatePasswordRules,
+  isPasswordStrong,
+} from '../components/ui/PasswordRequirements';
 import { formatDate, getInitials, isValidMobile } from '../lib/utils/helpers';
 import { Shield, Lock, Camera, Trash2 } from 'lucide-react';
 
@@ -28,6 +36,26 @@ export function ProfilePage() {
   const [pwSaving, setPwSaving] = useState(false);
   const [pwError, setPwError] = useState('');
   const [pwSuccess, setPwSuccess] = useState('');
+  const [passwordPolicy, setPasswordPolicy] = useState<PasswordPolicy>(DEFAULT_PASSWORD_POLICY);
+
+  useEffect(() => {
+    let active = true;
+    supabase
+      .from('config_settings')
+      .select('value')
+      .eq('category', 'security')
+      .eq('key', 'password_policy')
+      .maybeSingle()
+      .then(({ data }) => {
+        if (active && data?.value) {
+          setPasswordPolicy(normalizePasswordPolicy(data.value));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (profile) {
@@ -168,8 +196,9 @@ export function ProfilePage() {
       setPwError('User email not found.');
       return;
     }
-    if (newPassword.length < 8) {
-      setPwError('Password must be at least 8 characters.');
+    const failedRule = evaluatePasswordRules(newPassword, passwordPolicy).find((r) => !r.passed);
+    if (failedRule) {
+      setPwError(`Password requirement not met: ${failedRule.label}.`);
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -197,6 +226,8 @@ export function ProfilePage() {
     }
   };
 
+  const passwordStrong = isPasswordStrong(newPassword, passwordPolicy);
+
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       <div>
@@ -210,11 +241,32 @@ export function ProfilePage() {
       <Card>
         <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex items-center gap-4">
-            {(avatarPreview || currentAvatarUrl) ? (
-              <img src={signedAvatarUrl || (avatarPreview || currentAvatarUrl)}
+            {(avatarPreview || currentAvatarUrl) && !avatarBroken ? (
+              <img
+                src={signedAvatarUrl || (avatarPreview || currentAvatarUrl)}
                 alt={profile?.full_name || 'Profile avatar'}
                 className="h-16 w-16 rounded-full object-cover border border-gray-200"
-               onError={async (e) => { const el = e.currentTarget; if (!el.dataset.triedSigned) { el.dataset.triedSigned = '1'; try { const raw = String(avatarPreview || currentAvatarUrl || '').split('?')[0]; const marker = '/avatars/'; const idx = raw.indexOf(marker); const objPath = idx >= 0 ? decodeURIComponent(raw.slice(idx + marker.length)) : ''; if (objPath) { const { data } = await supabase.storage.from(STORAGE_BUCKETS.AVATARS).createSignedUrl(objPath, 3600); if (data?.signedUrl) { setSignedAvatarUrl(data.signedUrl); return; } } } catch {} } setAvatarBroken(true); }} />
+                onError={async (e) => {
+                  const el = e.currentTarget;
+                  if (!el.dataset.triedSigned) {
+                    el.dataset.triedSigned = '1';
+                    try {
+                      const raw = String(avatarPreview || currentAvatarUrl || '').split('?')[0];
+                      const marker = '/avatars/';
+                      const idx = raw.indexOf(marker);
+                      const objPath = idx >= 0 ? decodeURIComponent(raw.slice(idx + marker.length)) : '';
+                      if (objPath) {
+                        const { data } = await supabase.storage.from(STORAGE_BUCKETS.AVATARS).createSignedUrl(objPath, 3600);
+                        if (data?.signedUrl) {
+                          setSignedAvatarUrl(data.signedUrl);
+                          return;
+                        }
+                      }
+                    } catch {}
+                  }
+                  setAvatarBroken(true);
+                }}
+              />
             ) : (
               <div className="h-16 w-16 rounded-full bg-primary-100 text-primary-700 flex items-center justify-center font-bold text-lg">
                 {getInitials(profile?.full_name || user?.email || 'U')}
@@ -282,7 +334,7 @@ export function ProfilePage() {
             <Input
               label="New Password"
               type="password"
-              placeholder="Minimum 8 characters"
+              placeholder={`Minimum ${passwordPolicy.min_length} characters`}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
             />
@@ -293,8 +345,11 @@ export function ProfilePage() {
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
             />
+            <PasswordRequirements password={newPassword} policy={passwordPolicy} />
             <div className="flex justify-end pt-2">
-              <Button type="submit" disabled={pwSaving}>{pwSaving ? 'Updating...' : 'Update Password'}</Button>
+              <Button type="submit" disabled={pwSaving || (newPassword.length > 0 && !passwordStrong)}>
+                {pwSaving ? 'Updating...' : 'Update Password'}
+              </Button>
             </div>
           </form>
         </CardContent>
