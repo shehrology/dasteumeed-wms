@@ -127,7 +127,8 @@ export function StaffQueryPanel() {
 
   const load = async () => {
     try {
-      const rows = await listVerificationQueries({ status: 'open' });
+      const allRows = await listVerificationQueries({ status: 'all' });
+      const rows = allRows.filter((r) => r.status !== 'cleared');
       setQueries(rows);
       if (!activeQuery && rows.length > 0) {
         void selectQuery(rows[0]);
@@ -251,6 +252,27 @@ export function StaffQueryPanel() {
     }
   };
 
+  const handleAgree = async () => {
+    if (!activeQuery || saving) return;
+    setSaving(true);
+    setError('');
+    try {
+      await addQueryResponse(activeQuery.id, 'Agreed with the previous reply.');
+      setReply('');
+      const remaining = queries.filter((r) => r.id !== activeQuery.id);
+      setQueries(remaining);
+      setActiveQuery(null);
+      setRecordData(null);
+      setResponses([]);
+      setMediaLinks([]);
+      setDeliveryMembers([]);
+      if (remaining.length > 0) void selectQuery(remaining[0]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to submit agreement.');
+    } finally {
+      setSaving(false);
+    }
+  };
   const handleReply = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeQuery || !reply.trim()) return;
@@ -260,7 +282,12 @@ export function StaffQueryPanel() {
       await addQueryResponse(activeQuery.id, reply.trim());
       setReply('');
       setResponses(await getQueryResponses(activeQuery.id));
-      const updatedRows = await listVerificationQueries({ status: 'open' });
+      const remaining = queries.filter((r) => r.id !== activeQuery.id);
+      setQueries(remaining);
+      setActiveQuery(null); setRecordData(null); setResponses([]); setMediaLinks([]); setDeliveryMembers([]);
+      if (remaining.length > 0) void selectQuery(remaining[0]);
+      return;
+      const updatedRows = remaining;
       setQueries(updatedRows);
       const stillOpen = updatedRows.find((r) => r.id === activeQuery.id);
       if (stillOpen) { setActiveQuery(stillOpen); } else { setActiveQuery(null); setRecordData(null); setResponses([]); setMediaLinks([]); setDeliveryMembers([]); if (updatedRows.length > 0) void selectQuery(updatedRows[0]); }
@@ -450,6 +477,15 @@ export function StaffQueryPanel() {
                   className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
                 >
                   {saving ? 'Sending...' : 'Send Reply'}
+                  </button>
+                  {responses.some((r) => (r.author_role as string) !== 'verification') && (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => void handleAgree()}
+                      className="rounded-lg border border-emerald-600 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50 whitespace-nowrap"
+                    >
+                      Agree / Same Reply
                 </button>
               </form>
             </>
