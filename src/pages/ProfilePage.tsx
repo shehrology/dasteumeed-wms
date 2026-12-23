@@ -40,18 +40,23 @@ export function ProfilePage() {
 
   useEffect(() => {
     let active = true;
-    supabase
-      .from('config_settings')
-      .select('value')
-      .eq('category', 'security')
-      .eq('key', 'password_policy')
-      .maybeSingle()
-      .then(({ data }) => {
+    const loadPolicy = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('config_settings')
+          .select('value')
+          .eq('category', 'security')
+          .eq('key', 'password_policy')
+          .maybeSingle();
+        if (error) return;
         if (active && data?.value) {
           setPasswordPolicy(normalizePasswordPolicy(data.value));
         }
-      })
-      .catch(() => {});
+      } catch {
+        // ignore policy fetch failure
+      }
+    };
+    void loadPolicy();
     return () => {
       active = false;
     };
