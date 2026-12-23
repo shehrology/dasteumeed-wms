@@ -178,6 +178,8 @@ export function openAidStatementPdf(data: AidStatementPdfData): void {
     .field-label { font-size: 9.5px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 2px; }
     .field-value { font-size: 12px; font-weight: 600; color: #111827; word-break: break-word; }
     .field-amount { color: #dc2626; font-size: 13.5px; font-weight: 700; }
+    .desc-box { padding: 11px 14px; border-bottom: 1px solid #e5e7eb; }
+    .desc-text { font-size: 12px; line-height: 1.55; color: #111827; white-space: pre-line; word-break: break-word; }
     .pane-title { font-size: 11px; font-weight: 700; color: #1f2937; margin: 0 0 5px 0; }
     .proofs {
       display: grid;
@@ -260,10 +262,7 @@ export function openAidStatementPdf(data: AidStatementPdfData): void {
           <div class="field-label">Category</div>
           <div class="field-value">${esc(data.category)}</div>
         </div>
-        <div>
-          <div class="field-label">Description</div>
-          <div class="field-value">${esc(data.description)}</div>
-        </div>
+
         <div>
           <div class="field-label">Amount</div>
           <div class="field-value field-amount">${esc(data.amount)}</div>
@@ -276,6 +275,10 @@ export function openAidStatementPdf(data: AidStatementPdfData): void {
           <div class="field-label">Reference Number</div>
           <div class="field-value">${esc(data.referenceNumber || '-')}</div>
         </div>
+      </div>
+      <div class="desc-box">
+        <div class="field-label">Description</div>
+        <div class="desc-text">${esc(data.description || '-')}</div>
       </div>
       <div class="grid-2">
         <div class="col-pane">

@@ -343,10 +343,7 @@ setMatchedBeneficiary(byId || foundBen);
               <p className="text-sm text-gray-500">Category</p>
               <p className="font-semibold text-gray-900">{categoryLabel}</p>
             </div>
-            <div>
-              <p className="text-sm text-gray-500">Description</p>
-              <p className="font-semibold text-gray-900">{aid.description}</p>
-            </div>
+
             <div>
               <p className="text-sm text-gray-500">Amount</p>
               <p className="font-semibold text-red-600 text-lg">{formatCurrency(aid.amount)}</p>
@@ -359,6 +356,12 @@ setMatchedBeneficiary(byId || foundBen);
               <p className="text-sm text-gray-500">Reference Number</p>
               <p className="font-semibold text-gray-900">{aid.reference_number || '-'}</p>
             </div>
+            </div>
+            <div className="p-5 space-y-1.5">
+              <p className="text-sm font-semibold text-gray-800">Description</p>
+              <p className="text-sm leading-7 text-gray-900 whitespace-pre-line break-words">
+                {aid.description || '-'}
+              </p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-gray-200">
             <div className="p-5 h-full flex flex-col space-y-2">

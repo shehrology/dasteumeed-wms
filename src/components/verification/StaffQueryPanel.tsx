@@ -307,6 +307,12 @@ export function StaffQueryPanel() {
             <Field label="Reference Number" value={d.reference_number || '-'} />
             <Field label="Status" value={<span className="inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold uppercase text-emerald-800">{d.status || '-'}</span>} />
           </div>
+          <div className="rounded-lg bg-white border border-gray-200/80 px-3.5 py-2.5">
+            <p className="text-[11px] font-medium uppercase tracking-wide text-gray-500">Description</p>
+            <p className="mt-1 text-sm leading-6 text-gray-900 whitespace-pre-line break-words">
+              {d.description || '-'}
+            </p>
+          </div>
           {d.notes && (
             <div className="rounded-lg bg-white border border-gray-200/80 px-3 py-2 text-xs text-gray-700">
               <span className="font-semibold text-gray-900">Notes: </span>{d.notes}
@@ -330,7 +336,6 @@ export function StaffQueryPanel() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
             <Field label="Aid ID" value={d.aid_number || q.record_ref} />
             <Field label="Date" value={formatDate(d.date)} />
-            <Field label="Description" value={d.description || '-'} />
             <Field label="Amount" value={formatCurrency(d.amount)} />
             <Field label="Payment Method" value={formatMethod(d.payment_method)} />
             <Field label="Reference Number" value={d.reference_number || '-'} />
@@ -340,6 +345,12 @@ export function StaffQueryPanel() {
               value={deliveryMembers.length > 0 ? deliveryMembers.join(', ') : 'No delivery person assigned'}
             />
             <Field label="Status" value={<span className="inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold uppercase text-emerald-800">{d.status || '-'}</span>} />
+          </div>
+          <div className="rounded-lg bg-white border border-gray-200/80 px-3.5 py-2.5">
+            <p className="text-[11px] font-medium uppercase tracking-wide text-gray-500">Description</p>
+            <p className="mt-1 text-sm leading-6 text-gray-900 whitespace-pre-line break-words">
+              {d.description || '-'}
+            </p>
           </div>
           {mediaLinks.length > 0 && (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
