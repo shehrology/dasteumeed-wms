@@ -257,33 +257,42 @@ export function AdminStatementsPage() {
     {
       header: 'Actions',
       cell: (s: Statement) => {
-        const pdfUrl = (s as any).pdf_url || (s as any).file_url || (s as any).statement_url || (s as any).document_url || (s as any).url || '';
+        const hasFile = Boolean((s as any).pdf_url || (s as any).file_url || (s as any).statement_url || (s as any).document_url || (s as any).url || (s as any).storage_path || (s as any).file_path);
         return (
           <div className="flex items-center gap-1.5">
-            {pdfUrl ? (
-              <a
-                href={pdfUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                title="View PDF"
-                onClick={(e) => e.stopPropagation()}
-                className="inline-flex items-center gap-1 rounded-md border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50"
-              >
-                <Eye className="h-3.5 w-3.5" /> View PDF
-              </a>
-            ) : (
-              <Link
-                to={`/admin/statements/${s.id}/view`}
-                state={{ from: `${location.pathname}${location.search}` }}
-                onClick={(e) => { e.stopPropagation(); recordOriginPath(location.pathname, location.search); }}
-                target="_blank"
-                rel="noopener noreferrer"
-                title="View PDF"
-                className="inline-flex items-center gap-1 rounded-md border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50"
-              >
-                <Eye className="h-3.5 w-3.5" /> View PDF
-              </Link>
-            )}
+            <button
+              type="button"
+              title="View PDF"
+              onClick={(e) => {
+                e.stopPropagation();
+                recordOriginPath(location.pathname, location.search);
+                const popup = window.open('', '_blank', 'noopener,noreferrer');
+                void (async () => {
+                  try {
+                    const signedUrl = hasFile ? await resolveAdminStatementUrl(s, false) : null;
+                    if (signedUrl) {
+                      if (popup) {
+                        popup.location.href = signedUrl;
+                      } else {
+                        window.open(signedUrl, '_blank', 'noopener,noreferrer');
+                      }
+                      return;
+                    }
+                  } catch {
+                    // fallback to detail route below
+                  }
+                  const detailUrl = `/admin/statements/${s.id}`;
+                  if (popup) {
+                    popup.location.href = detailUrl;
+                  } else {
+                    window.location.assign(detailUrl);
+                  }
+                })();
+              }}
+              className="inline-flex items-center gap-1 rounded-md border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50"
+            >
+              <Eye className="h-3.5 w-3.5" /> View PDF
+            </button>
             <Button
               variant="outline"
               size="sm"
