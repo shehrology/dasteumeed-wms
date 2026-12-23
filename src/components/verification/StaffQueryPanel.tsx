@@ -486,7 +486,8 @@ export function StaffQueryPanel() {
                       className="rounded-lg border border-emerald-600 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50 whitespace-nowrap"
                     >
                       Agree / Same Reply
-                </button>
+                    </button>
+                  )}
               </form>
             </>
           ) : (
