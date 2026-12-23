@@ -85,7 +85,25 @@ export async function getQueryResponses(queryId: string): Promise<VerificationQu
     .eq('query_id', queryId)
     .order('created_at', { ascending: true });
   if (error) throw error;
-  return (data ?? []) as VerificationQueryResponse[];
+  const rows = (data ?? []) as (VerificationQueryResponse & { author_id?: string; responder_name?: string })[];
+  const authorIds = Array.from(new Set(rows.map((r) => r.author_id).filter(Boolean))) as string[];
+  if (authorIds.length === 0) return rows;
+
+  const { data: profiles } = await supabase
+    .from('profiles')
+    .select('id, full_name, email')
+    .in('id', authorIds);
+
+  const nameMap = new Map<string, string>();
+  (profiles ?? []).forEach((p: { id: string; full_name?: string | null; email?: string | null }) => {
+    const label = (p.full_name && p.full_name.trim()) || (p.email && p.email.trim()) || '';
+    if (label) nameMap.set(p.id, label);
+  });
+
+  return rows.map((r) => ({
+    ...r,
+    responder_name: (r.author_id && nameMap.get(r.author_id)) || r.responder_name || r.author_role,
+  })) as VerificationQueryResponse[];
 }
 
 export async function addQueryResponse(queryId: string, message: string): Promise<VerificationQueryResponse> {
