@@ -131,21 +131,21 @@ export function LoginPage() {
 
   return (
     <div className="min-h-dvh w-full overflow-x-hidden bg-gray-50 flex flex-col justify-center py-6 px-4 sm:py-8 sm:px-6 lg:py-10 lg:px-8">
-      <div className="w-full max-w-md lg:max-w-[440px] mx-auto">
+      <div className="w-full max-w-lg lg:max-w-[520px] mx-auto">
         <div className="flex flex-col items-center text-center">
-          <div className="h-28 w-28 sm:h-32 sm:w-32 md:h-36 md:w-36 lg:h-40 lg:w-40 shrink-0 bg-white rounded-2xl flex items-center justify-center shadow-sm border border-gray-200 p-1.5 sm:p-2">
-            <OrgLogo className="h-full w-full object-contain select-none" />
+          <div className="h-36 w-36 sm:h-44 sm:w-44 lg:h-52 lg:w-52 shrink-0 flex items-center justify-center">
+            <OrgLogo className="h-full w-full object-contain select-none mix-blend-multiply" />
           </div>
-          <h2 className="mt-4 sm:mt-5 text-2xl sm:text-3xl font-bold tracking-tight text-gray-900">
+          <h2 className="mt-3 sm:mt-4 text-3xl sm:text-4xl font-extrabold tracking-tight text-gray-900">
             Dast-e-Umeed WMS
           </h2>
-          <p className="mt-1 sm:mt-1.5 text-sm sm:text-base text-gray-600">
+          <p className="mt-1.5 text-base sm:text-lg text-gray-600">
             Welfare Management System
           </p>
         </div>
 
         <div className="mt-5 sm:mt-7 w-full">
-          <div className="bg-white py-6 px-5 sm:py-8 sm:px-9 shadow-sm rounded-xl border border-gray-100">
+          <div className="bg-white py-7 px-6 sm:py-10 sm:px-10 shadow-md rounded-2xl border border-gray-100">
             {otpStep ? (
               <form className="space-y-4 sm:space-y-5" onSubmit={handleVerifyOtp}>
                 <div className="text-center space-y-1">
@@ -187,7 +187,7 @@ export function LoginPage() {
                   />
                 </div>
 
-                <Button type="submit" className="w-full min-h-[44px]" size="lg" disabled={loading}>
+                <Button type="submit" className="w-full min-h-[54px] text-base sm:text-lg font-semibold" size="lg" disabled={loading}>
                   {loading ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -238,7 +238,7 @@ export function LoginPage() {
                     onChange={e => setEmail(e.target.value)}
                     placeholder="you@organization.org"
                     disabled={loading || authLoading}
-                    className="min-h-[44px] text-base sm:text-sm"
+                    className="min-h-[52px] text-base px-4"
                   />
                 </div>
 
@@ -258,7 +258,7 @@ export function LoginPage() {
                       placeholder="Enter your password"
                       disabled={loading || authLoading}
                       className={cn(
-                        'input min-h-[44px] text-base sm:text-sm pr-11',
+                        'input min-h-[52px] text-base px-4 pr-12',
                         'placeholder:text-gray-400'
                       )}
                     />
@@ -279,7 +279,7 @@ export function LoginPage() {
 
                 <Button
                   type="submit"
-                  className="w-full min-h-[44px]"
+                  className="w-full min-h-[54px] text-base sm:text-lg font-semibold"
                   size="lg"
                   loading={loading || authLoading}
                   disabled={loading || authLoading}
