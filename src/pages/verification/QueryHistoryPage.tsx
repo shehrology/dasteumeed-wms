@@ -216,7 +216,7 @@ export function VerificationQueryHistoryPage({ activeOnly = false }: { activeOnl
               responses.map((r) => (
                 <div key={r.id} className="rounded-lg bg-gray-50 border border-gray-200 p-3">
                   <div className="flex items-center justify-between text-xs text-gray-500">
-                    <span className="font-semibold uppercase text-gray-800">{r.author_role}</span>
+                    <span className="font-semibold text-gray-800">{(r as any).responder_name || r.author_role} <span className="uppercase text-[10px] text-gray-500">({r.author_role})</span></span>
                     <span>{new Date(r.created_at).toLocaleString()}</span>
                   </div>
                   <p className="mt-1 text-sm text-gray-800">{r.message}</p>
