@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
+  addQueryResponse,
   getQueryResponses,
   listVerificationQueries,
   setVerificationQueryStatus,
@@ -20,8 +21,36 @@ export function VerificationQueryHistoryPage({ activeOnly = false }: { activeOnl
   const [selected, setSelected] = useState<VerificationQuery | null>(null);
   const [responses, setResponses] = useState<VerificationQueryResponse[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [reply, setReply] = useState('');
+  const [replying, setReplying] = useState(false);
   const [error, setError] = useState('');
   const [searchParams] = useSearchParams();
+
+  const handleReply = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selected || !reply.trim()) return;
+    setReplying(true);
+    setError('');
+    try {
+      await addQueryResponse(selected.id, reply.trim());
+      setReply('');
+      const updated = await getQueryResponses(selected.id);
+      setResponses(updated);
+      const rows = await listVerificationQueries({
+        status: statusFilter,
+        recordType: typeFilter,
+        fromDate: fromDate || undefined,
+        toDate: toDate || undefined,
+      });
+      setQueries(rows);
+      const refreshed = rows.find((r) => r.id === selected.id) || { ...selected, status: 'open' as VerificationQueryStatus };
+      setSelected(refreshed);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to post reply.');
+    } finally {
+      setReplying(false);
+    }
+  };
 
   const load = async () => {
     setLoading(true);
@@ -224,6 +253,24 @@ export function VerificationQueryHistoryPage({ activeOnly = false }: { activeOnl
               ))
             )}
           </div>
+          {selected.status !== 'cleared' && (
+            <form onSubmit={handleReply} className="flex gap-2 pt-3 border-t border-gray-200">
+              <input
+                type="text"
+                value={reply}
+                onChange={(e) => setReply(e.target.value)}
+                placeholder="Not satisfied? Write a follow-up reply to reopen for Admin, President & Finance..."
+                className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-amber-500 focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={replying || !reply.trim()}
+                className="rounded-lg bg-amber-600 px-4 py-2 text-sm font-medium text-white hover:bg-amber-700 disabled:opacity-50"
+              >
+                {replying ? 'Sending...' : 'Send Reply & Reopen'}
+              </button>
+            </form>
+          )}
         </div>
       )}
     </div>
