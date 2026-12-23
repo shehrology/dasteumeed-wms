@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ExternalLink, FileText, Image as ImageIcon } from 'lucide-react';
-import { supabase, STORAGE_BUCKETS } from '../../lib/supabase/client';
+import { supabase, STORAGE_BUCKETS, createSignedUrl } from '../../lib/supabase/client';
 import {
   addQueryResponse,
   getQueryResponses,
@@ -50,22 +50,34 @@ const formatMethod = (val?: string | null) => {
   return String(val).replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 };
 
-const resolveStorageUrl = async (pathOrUrl: string | null | undefined, bucket: string): Promise<string | null> => {
+const resolveUrlWithHelper = async (pathOrUrl: string | null | undefined, bucket: any): Promise<string | null> => {
   if (!pathOrUrl) return null;
   const raw = String(pathOrUrl).trim();
   if (!raw) return null;
   if (raw.startsWith('http://') || raw.startsWith('https://')) return raw;
-
-  // Prefer signed URL for private buckets, fallback to public URL
   try {
-    const { data: signed } = await supabase.storage.from(bucket).createSignedUrl(raw, 3600);
-    if (signed?.signedUrl) return signed.signedUrl;
+    const url = await createSignedUrl(bucket, raw);
+    if (url) return url;
   } catch {
-    // ignore and fallback
+    // fallback below
   }
+  try {
+    const { data } = await supabase.storage.from(bucket).createSignedUrl(raw, 3600);
+    if (data?.signedUrl) return data.signedUrl;
+  } catch {
+    // ignore
+  }
+  return null;
+};
 
-  const { data } = supabase.storage.from(bucket).getPublicUrl(raw);
-  return data?.publicUrl || null;
+const parseDeliveryFromNotes = (notes?: string | null): string | null => {
+  if (!notes) return null;
+  const parts = String(notes).split(/\r?\n|\|/).map((p) => p.trim());
+  for (const part of parts) {
+    const m = part.match(/^Delivery\s+Persons?\s*:\s*(.+)$/i);
+    if (m && m[1]?.trim()) return m[1].trim();
+  }
+  return null;
 };
 
 const Field = ({ label, value }: { label: string; value: React.ReactNode }) => (
@@ -103,6 +115,7 @@ export function StaffQueryPanel() {
   const [queries, setQueries] = useState<VerificationQuery[]>([]);
   const [activeQuery, setActiveQuery] = useState<VerificationQuery | null>(null);
   const [recordData, setRecordData] = useState<Record<string, any> | null>(null);
+  const [deliveryMembers, setDeliveryMembers] = useState<string[]>([]);
   const [mediaLinks, setMediaLinks] = useState<ResolvedMedia[]>([]);
   const [recordLoading, setRecordLoading] = useState(false);
   const [responses, setResponses] = useState<VerificationQueryResponse[]>([]);
@@ -129,6 +142,7 @@ export function StaffQueryPanel() {
   const loadLinkedRecord = async (q: VerificationQuery) => {
     setRecordLoading(true);
     setRecordData(null);
+    setDeliveryMembers([]);
     setMediaLinks([]);
     try {
       const table =
@@ -153,15 +167,42 @@ export function StaffQueryPanel() {
         const d = data as Record<string, any>;
         setRecordData(d);
 
-        // Resolve attachments using exact STORAGE_BUCKETS
+        // Fetch linked Delivery Persons (from member_ids or proof_notes)
+        if (q.record_type === 'welfare_aid') {
+          const memberNames: string[] = [];
+          if (Array.isArray(d.member_ids) && d.member_ids.length > 0) {
+            try {
+              const { data: mems } = await supabase
+                .from('members')
+                .select('full_name, name, phone, member_code, role')
+                .in('id', d.member_ids);
+              if (Array.isArray(mems)) {
+                for (const m of mems as any[]) {
+                  const n = m.full_name || m.name || m.member_code || 'Member';
+                  const extras = [m.member_code, m.role, m.phone].filter(Boolean).join(' · ');
+                  memberNames.push(extras ? `${n} (${extras})` : n);
+                }
+              }
+            } catch {
+              // ignore
+            }
+          }
+          if (memberNames.length === 0) {
+            const fromNotes = parseDeliveryFromNotes(d.proof_notes);
+            if (fromNotes) memberNames.push(fromNotes);
+          }
+          setDeliveryMembers(memberNames);
+        }
+
+        // Resolve attachments using project's exact createSignedUrl helper + STORAGE_BUCKETS
         const links: ResolvedMedia[] = [];
         if (q.record_type === 'donation') {
-          const url = await resolveStorageUrl(d.proof_url || d.receipt_url, STORAGE_BUCKETS.DONATION_RECEIPTS);
+          const url = await resolveUrlWithHelper(d.proof_url || d.receipt_url, STORAGE_BUCKETS.DONATION_RECEIPTS);
           if (url) links.push({ label: 'View Donation Receipt / Proof', url, isPdf: url.toLowerCase().includes('.pdf') });
         } else if (q.record_type === 'welfare_aid') {
-          const recUrl = await resolveStorageUrl(d.receipt_url, STORAGE_BUCKETS.AID_RECEIPTS);
-          const distUrl = await resolveStorageUrl(d.distribution_photo_url, STORAGE_BUCKETS.AID_PHOTOS);
-          const addUrl = await resolveStorageUrl(d.additional_proof_url, STORAGE_BUCKETS.AID_PHOTOS);
+          const recUrl = await resolveUrlWithHelper(d.receipt_url, STORAGE_BUCKETS.AID_RECEIPTS);
+          const distUrl = await resolveUrlWithHelper(d.distribution_photo_url, STORAGE_BUCKETS.AID_PHOTOS);
+          const addUrl = await resolveUrlWithHelper(d.additional_proof_url, STORAGE_BUCKETS.AID_PHOTOS);
           if (recUrl) links.push({ label: 'View Original Receipt', url: recUrl, isPdf: recUrl.toLowerCase().includes('.pdf') });
           if (distUrl) links.push({ label: 'View Distribution Photo', url: distUrl, isPdf: distUrl.toLowerCase().includes('.pdf') });
           if (addUrl) links.push({ label: 'View Additional Proof', url: addUrl, isPdf: addUrl.toLowerCase().includes('.pdf') });
@@ -170,13 +211,14 @@ export function StaffQueryPanel() {
             String(d.statement_type || '').toLowerCase() === 'public'
               ? STORAGE_BUCKETS.PUBLIC_STATEMENTS
               : STORAGE_BUCKETS.OFFICIAL_STATEMENTS;
-          const pdfUrl = await resolveStorageUrl(d.file_url || d.file_path || d.pdf_url, bucket);
+          const pdfUrl = await resolveUrlWithHelper(d.file_url || d.file_path || d.pdf_url, bucket);
           if (pdfUrl) links.push({ label: 'Open Statement PDF', url: pdfUrl, isPdf: true });
         }
         setMediaLinks(links);
       }
     } catch {
       setRecordData(null);
+      setDeliveryMembers([]);
       setMediaLinks([]);
     } finally {
       setRecordLoading(false);
@@ -216,15 +258,12 @@ export function StaffQueryPanel() {
       return (
         <div className="space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-            <Field label="Donation Number" value={d.donation_number || q.record_ref} />
-            <Field label="Amount" value={formatCurrency(d.amount)} />
+            <Field label="Donation ID" value={d.donation_number || q.record_ref} />
             <Field label="Received Date" value={formatDate(d.received_date || d.date)} />
+            <Field label="Amount" value={formatCurrency(d.amount)} />
             <Field label="Payment Method" value={formatMethod(d.payment_method)} />
             <Field label="Reference Number" value={d.reference_number || '-'} />
             <Field label="Status" value={<span className="inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold uppercase text-emerald-800">{d.status || '-'}</span>} />
-            <Field label="Approved At" value={formatDateTime(d.approved_at)} />
-            <Field label="Month / Year" value={d.month && d.year ? `${d.month} / ${d.year}` : '-'} />
-            <Field label="Donor Name" value={d.donor_name || '-'} />
           </div>
           {d.notes && (
             <div className="rounded-lg bg-white border border-gray-200/80 px-3 py-2 text-xs text-gray-700">
@@ -244,18 +283,20 @@ export function StaffQueryPanel() {
 
     if (q.record_type === 'welfare_aid') {
       const beneficiaryCode = d.beneficiary?.beneficiary_code || d.beneficiary_code || '-';
-      const deliveryPerson = d.delivered_by || d.delivery_person || d.delivery_person_name || '-';
       return (
         <div className="space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-            <Field label="Aid Number" value={d.aid_number || q.record_ref} />
-            <Field label="Amount" value={formatCurrency(d.amount)} />
+            <Field label="Aid ID" value={d.aid_number || q.record_ref} />
             <Field label="Date" value={formatDate(d.date)} />
-            <Field label="Beneficiary ID" value={beneficiaryCode} />
-            <Field label="Delivery Person" value={deliveryPerson} />
+            <Field label="Description" value={d.description || '-'} />
+            <Field label="Amount" value={formatCurrency(d.amount)} />
             <Field label="Payment Method" value={formatMethod(d.payment_method)} />
             <Field label="Reference Number" value={d.reference_number || '-'} />
-            <Field label="Description" value={d.description || '-'} />
+            <Field label="Beneficiary ID" value={beneficiaryCode} />
+            <Field
+              label="Delivery Person"
+              value={deliveryMembers.length > 0 ? deliveryMembers.join(', ') : 'No delivery person assigned'}
+            />
             <Field label="Status" value={<span className="inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold uppercase text-emerald-800">{d.status || '-'}</span>} />
           </div>
           {mediaLinks.length > 0 && (
@@ -305,7 +346,6 @@ export function StaffQueryPanel() {
       {error && <p className="text-xs text-red-600">{error}</p>}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {/* Left List */}
         <div className="lg:col-span-4 divide-y divide-gray-100 border rounded-xl max-h-[68vh] overflow-y-auto">
           {queries.length === 0 ? (
             <p className="p-4 text-xs text-gray-500">No verification queries yet.</p>
@@ -328,7 +368,6 @@ export function StaffQueryPanel() {
           )}
         </div>
 
-        {/* Right Details */}
         <div className="lg:col-span-8 border rounded-xl p-4 space-y-4 max-h-[68vh] overflow-y-auto">
           {activeQuery ? (
             <>
@@ -346,7 +385,6 @@ export function StaffQueryPanel() {
                 </p>
               </div>
 
-              {/* Structured Linked Record Card */}
               <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3.5 space-y-2.5">
                 <div className="text-xs font-bold uppercase tracking-wide text-emerald-900">
                   Linked {activeQuery.record_type.replace(/_/g, ' ')} Record Details (Read-Only)
@@ -360,7 +398,6 @@ export function StaffQueryPanel() {
                 )}
               </div>
 
-              {/* Conversation History */}
               <div className="space-y-2">
                 <div className="text-xs font-semibold uppercase tracking-wide text-gray-500">Conversation History</div>
                 {responses.length === 0 ? (
