@@ -158,6 +158,7 @@ function AdminRoutes() {
           <Route path="statements" element={<AdminStatementsPage />} />
           <Route path="summary" element={<AdminSummaryPage />} />
           <Route path="statements/:id" element={<AdminStatementDetailPage />} />
+          <Route path="statements/:id/view" element={<AdminStatementDetailPage />} />
           <Route path="pending-approvals" element={<AdminPendingApprovalsPage />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="financial-reporting" element={<FinancialReportingPage />} />
