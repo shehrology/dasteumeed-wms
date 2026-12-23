@@ -97,7 +97,7 @@ export function StaffQueryPanel() {
               <div className="space-y-2 max-h-40 overflow-y-auto">
                 {responses.map((r) => (
                   <div key={r.id} className="rounded bg-gray-50 p-2 text-xs">
-                    <span className="font-semibold uppercase">{r.author_role}:</span> {r.message}
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-gray-500 mb-0.5"><span className="font-semibold text-gray-800">{(r as any).responder_name || r.author_name || r.author_role} <span className="uppercase text-[10px] text-gray-500">({r.author_role})</span></span><span>{r.created_at ? new Date(r.created_at).toLocaleString() : ''}</span></div><p className="text-gray-700">{r.message}</p>
                   </div>
                 ))}
               </div>
@@ -114,7 +114,7 @@ export function StaffQueryPanel() {
                   disabled={saving}
                   className="rounded bg-primary-600 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
                 >
-                  {saving ? 'Sending...' : 'Reply'}
+                  {saving ? 'Sending...' : 'Send Reply'}
                 </button>
               </form>
             </>
