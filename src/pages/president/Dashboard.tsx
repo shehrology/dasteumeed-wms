@@ -157,7 +157,7 @@ export function PresidentDashboard() {
       }
     })();
     return () => { active = false; };
-  }, [isVerification, refreshing]);
+  }, [isVerification]);
   const { profile } = useAuth();
   const { showUndo } = useUndo();
   const [donationStats, setDonationStats] = useState<Awaited<ReturnType<typeof getDonationStats>> | null>(null);
