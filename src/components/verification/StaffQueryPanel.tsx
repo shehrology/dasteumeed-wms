@@ -287,10 +287,7 @@ export function StaffQueryPanel() {
       setActiveQuery(null); setRecordData(null); setResponses([]); setMediaLinks([]); setDeliveryMembers([]);
       if (remaining.length > 0) void selectQuery(remaining[0]);
       return;
-      const updatedRows = remaining;
-      setQueries(updatedRows);
-      const stillOpen = updatedRows.find((r) => r.id === activeQuery.id);
-      if (stillOpen) { setActiveQuery(stillOpen); } else { setActiveQuery(null); setRecordData(null); setResponses([]); setMediaLinks([]); setDeliveryMembers([]); if (updatedRows.length > 0) void selectQuery(updatedRows[0]); }
+
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to post response.');
     } finally {
