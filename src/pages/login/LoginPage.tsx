@@ -133,8 +133,8 @@ export function LoginPage() {
     <div className="min-h-dvh w-full overflow-x-hidden bg-gray-50 flex flex-col justify-center py-6 px-4 sm:py-8 sm:px-6 lg:py-10 lg:px-8">
       <div className="w-full max-w-lg lg:max-w-[520px] mx-auto">
         <div className="flex flex-col items-center text-center">
-          <div className="h-36 w-36 sm:h-44 sm:w-44 lg:h-52 lg:w-52 shrink-0 flex items-center justify-center">
-            <OrgLogo className="h-full w-full object-contain select-none mix-blend-multiply" />
+          <div className="h-36 w-36 sm:h-44 sm:w-44 lg:h-52 lg:w-52 shrink-0 flex items-center justify-center rounded-full overflow-hidden">
+            <OrgLogo className="h-full w-full object-contain select-none mix-blend-multiply scale-110 brightness-105 contrast-110" />
           </div>
           <h2 className="mt-3 sm:mt-4 text-3xl sm:text-4xl font-extrabold tracking-tight text-gray-900">
             Dast-e-Umeed WMS
