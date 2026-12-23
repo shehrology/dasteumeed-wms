@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ExternalLink, FileText, Image as ImageIcon } from 'lucide-react';
 import { supabase, STORAGE_BUCKETS, createSignedUrl } from '../../lib/supabase/client';
+import { getWelfareAidLinkedMembers } from '../../lib/supabase/queries';
 import {
   addQueryResponse,
   getQueryResponses,
@@ -186,6 +187,19 @@ export function StaffQueryPanel() {
             } catch {
               // ignore
             }
+          }
+          try {
+            const linked = await getWelfareAidLinkedMembers(d.id);
+            if (Array.isArray(linked)) {
+              for (const m of linked as any[]) {
+                const n = m.full_name || m.name || m.member_code || 'Member';
+                const extras = [m.member_code, m.role, m.phone].filter(Boolean).join(' · ');
+                const label = extras ? n + ' (' + extras + ')' : n;
+                if (!memberNames.includes(label)) memberNames.push(label);
+              }
+            }
+          } catch {
+            // ignore
           }
           if (memberNames.length === 0) {
             const fromNotes = parseDeliveryFromNotes(d.note) || parseDeliveryFromNotes(d.proof_notes);
