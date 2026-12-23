@@ -137,6 +137,27 @@ export function PresidentDashboard() {
   const navigate = useNavigate();
   const location = useLocation();
   const isVerification = location.pathname.startsWith('/verification');
+  const [vqCounts, setVqCounts] = useState<{ open: number; responded: number }>({ open: 0, responded: 0 });
+
+  useEffect(() => {
+    if (!isVerification) return;
+    let active = true;
+    (async () => {
+      try {
+        const { data } = await supabase
+          .from('verification_queries')
+          .select('status')
+          .in('status', ['open', 'responded']);
+        if (!active || !data) return;
+        const open = data.filter((r: any) => r.status === 'open').length;
+        const responded = data.filter((r: any) => r.status === 'responded').length;
+        setVqCounts({ open, responded });
+      } catch {
+        // silent fallback
+      }
+    })();
+    return () => { active = false; };
+  }, [isVerification, refreshing]);
   const { profile } = useAuth();
   const { showUndo } = useUndo();
   const [donationStats, setDonationStats] = useState<Awaited<ReturnType<typeof getDonationStats>> | null>(null);
@@ -878,25 +899,47 @@ export function PresidentDashboard() {
           trend={(financial?.balance ?? ((financial?.total_donations || 0) - (financial?.total_aid || 0))) >= 0 ? "up" : "down"}
         />
 
-        <div
-          data-pending-alert={totalPending > 0 ? "true" : "false"}
-          onClick={() => navigate('/president/pending')}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigate('/president/pending'); }}
-          className={`cursor-pointer rounded-xl border p-5 transition-colors flex flex-col justify-between h-full ${totalPending > 0 ? 'bg-red-50 border-red-300 text-red-950' : 'bg-white border-gray-200 text-gray-900'}`}
-        >
-          <div className="flex items-start justify-between gap-2">
-            <span className="text-sm font-medium text-gray-600">Pending Your Review</span>
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-yellow-100 text-yellow-700">
-              <Clock className="h-4 w-4" />
-            </span>
+        {isVerification ? (
+          <div
+            data-pending-alert={(vqCounts.open + vqCounts.responded) > 0 ? "true" : "false"}
+            onClick={() => navigate('/verification/query')}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigate('/verification/query'); }}
+            className={`cursor-pointer rounded-xl border p-5 transition-colors flex flex-col justify-between h-full ${(vqCounts.open + vqCounts.responded) > 0 ? 'bg-amber-50 border-amber-300 text-amber-950' : 'bg-white border-gray-200 text-gray-900'}`}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <span className="text-sm font-medium text-gray-600">Query</span>
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
+                <Clock className="h-4 w-4" />
+              </span>
+            </div>
+            <div className="text-3xl font-bold mt-3">{formatNumber(vqCounts.open + vqCounts.responded)}</div>
+            <div className="text-xs text-gray-700 mt-2">
+              {`Open: ${vqCounts.open} | Responded: ${vqCounts.responded}`}
+            </div>
           </div>
-          <div className="text-3xl font-bold mt-3">{formatNumber(totalPending)}</div>
-          <div className="text-xs text-gray-700 mt-2">
-            {`Donations: ${pendingDonations} | Aid: ${pendingAid} | Statements: ${pendingStatements}`}
+        ) : (
+          <div
+            data-pending-alert={totalPending > 0 ? "true" : "false"}
+            onClick={() => navigate('/president/pending')}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigate('/president/pending'); }}
+            className={`cursor-pointer rounded-xl border p-5 transition-colors flex flex-col justify-between h-full ${totalPending > 0 ? 'bg-red-50 border-red-300 text-red-950' : 'bg-white border-gray-200 text-gray-900'}`}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <span className="text-sm font-medium text-gray-600">Pending Your Review</span>
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-yellow-100 text-yellow-700">
+                <Clock className="h-4 w-4" />
+              </span>
+            </div>
+            <div className="text-3xl font-bold mt-3">{formatNumber(totalPending)}</div>
+            <div className="text-xs text-gray-700 mt-2">
+              {`Donations: ${pendingDonations} | Aid: ${pendingAid} | Statements: ${pendingStatements}`}
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
 
