@@ -1,7 +1,7 @@
 import { useLocation } from 'react-router-dom';
 import { recordOriginPath } from '../../lib/navigation/smartBack';
 import { dispatchBatchedNotification, getUserIdsByRoles } from '../../lib/supabase/notifications';
-import { supabase } from '../../lib/supabase/client';
+import { supabase, STORAGE_BUCKETS, createSignedUrl } from '../../lib/supabase/client';
 import { createDeletionRequest } from '../../lib/supabase/deletionRequests';
 import { Select } from '../../components/ui/Select';
 import { formatMonth, formatStatementType } from '../../lib/utils/helpers';
@@ -80,6 +80,37 @@ async function notifyFinanceAndPresidentOnDelete(
   } catch (err) {
     console.error('Delete notification failed:', err);
   }
+}
+async function resolveAdminStatementUrl(stmt: Statement, forDownload = false): Promise<string | null> {
+  const anyStmt = stmt as unknown as Record<string, unknown>;
+  const rawPath = String(anyStmt.file_url || anyStmt.storage_path || anyStmt.file_path || anyStmt.pdf_url || '').trim();
+  if (!rawPath) return null;
+  if (rawPath.startsWith('http://') || rawPath.startsWith('https://')) return rawPath;
+
+  const primaryBucket = stmt.statement_type === 'official'
+    ? STORAGE_BUCKETS.OFFICIAL_STATEMENTS
+    : STORAGE_BUCKETS.PUBLIC_STATEMENTS;
+
+  const buckets = Array.from(new Set([
+    primaryBucket,
+    STORAGE_BUCKETS.PUBLIC_STATEMENTS,
+    STORAGE_BUCKETS.OFFICIAL_STATEMENTS,
+  ].filter(Boolean)));
+
+  for (const bucket of buckets) {
+    try {
+      const signed = await createSignedUrl(
+        bucket,
+        rawPath,
+        3600,
+        forDownload ? `${stmt.statement_number || stmt.title || stmt.id}.pdf` : undefined
+      );
+      if (signed) return signed;
+    } catch {
+      // try next bucket
+    }
+  }
+  return null;
 }
 export function AdminStatementsPage() {
   const { user } = useAuth();
@@ -257,13 +288,26 @@ export function AdminStatementsPage() {
               variant="outline"
               size="sm"
               title="Download PDF"
-              disabled={!pdfUrl}
+              disabled={!((s as any).file_url || (s as any).storage_path || (s as any).file_path || (s as any).pdf_url)}
               onClick={(e) => {
                 e.stopPropagation();
-                if (!pdfUrl) return;
-                void forcePdfDownload(pdfUrl, s.statement_number || 'statement').catch(() => {
-                  window.open(pdfUrl, '_blank', 'noopener,noreferrer');
-                });
+                void (async () => {
+                  try {
+                    const url = await resolveAdminStatementUrl(s, true);
+                    if (!url) {
+                      alert('PDF file could not be resolved. Check storage permissions or file path.');
+                      return;
+                    }
+                    await forcePdfDownload(url, `${s.statement_number || s.title || s.id}.pdf`);
+                  } catch {
+                    const fallbackUrl = await resolveAdminStatementUrl(s, false);
+                    if (fallbackUrl) {
+                      window.open(fallbackUrl, '_blank', 'noopener,noreferrer');
+                    } else {
+                      alert('Unable to download PDF file.');
+                    }
+                  }
+                })();
               }}
               className="text-emerald-700 border-emerald-200 hover:bg-emerald-50"
             >
