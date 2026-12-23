@@ -288,7 +288,8 @@ export async function getDonationStats(): Promise<{ total: number; monthly: numb
   const { count: pendingCount, error: pendingError } = await supabase
     .from('donations')
     .select('id', { count: 'exact', head: true })
-    .eq('status', 'pending');
+    .eq('status', 'pending')
+    .is('deleted_at', null);
   if (pendingError) throw pendingError;
 
   const monthlyTotal = monthlyData?.reduce((sum, d) => sum + Number(d.amount), 0) || 0;
