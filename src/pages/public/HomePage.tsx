@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   Building2, DollarSign, HeartHandshake, FileText, PieChart, BarChart3,
@@ -14,13 +14,14 @@ import { buildFinancialReportDataset, type ReportFilterMode } from "../../lib/ut
 import { generateFinancialAuditPdf } from "../../lib/utils/financialAuditPdf";
 import { exportFinancialAuditExcel } from "../../lib/utils/financialAuditExcel";
 
-type PublicTab = "summary" | "about" | "organization-info" | "donations" | "welfare-aid" | "statements" | "financial-reporting" | "contact";
+type PublicTab = "home" | "about" | "organization-info" | "donations" | "welfare-aid" | "statements" | "summary" | "financial-reporting" | "contact";
 
 const TAB_PATHS: Record<PublicTab, string> = {
   "organization-info": "/organization-info",
   "donations": "/donations",
   "welfare-aid": "/welfare-aid",
   "statements": "/statements",
+  "home": "/",
   "summary": "/summary",
   "financial-reporting": "/financial-reporting",
   "about": "/about",
@@ -28,12 +29,13 @@ const TAB_PATHS: Record<PublicTab, string> = {
 };
 
 const TABS: { id: PublicTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-  { id: "summary", label: "Home", icon: PieChart },
+  { id: "home", label: "Home", icon: Globe },
   { id: "about", label: "About Us", icon: Info },
   { id: "organization-info", label: "Organization Info", icon: Building2 },
   { id: "donations", label: "Donations", icon: DollarSign },
   { id: "welfare-aid", label: "Welfare Aid", icon: HeartHandshake },
   { id: "statements", label: "Statements", icon: FileText },
+  { id: "summary", label: "Summary", icon: PieChart },
   { id: "financial-reporting", label: "Financial Reporting", icon: BarChart3 },
   { id: "contact", label: "Contact Us", icon: Phone },
 ];
@@ -154,7 +156,7 @@ export function HomePage() {
   const now = new Date();
   const location = useLocation();
   const pathToTab: Record<string, PublicTab> = {
-    "/": "summary",
+    "/": "home",
     "/summary": "summary",
     "/organization-info": "organization-info",
     "/donations": "donations",
@@ -164,7 +166,7 @@ export function HomePage() {
     "/about": "about",
     "/contact": "contact",
   };
-  const activeTab: PublicTab = pathToTab[location.pathname] || "summary";
+  const activeTab: PublicTab = pathToTab[location.pathname] || "home";
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -808,7 +810,7 @@ export function HomePage() {
           </div>
         )}
 
-        {activeTab === "summary" && (
+        {activeTab === "home" && (
           <div className="space-y-6">
             <section className="relative overflow-hidden rounded-3xl border border-emerald-200/60 bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-700 p-6 sm:p-8 text-white shadow-xl">
               <div className="absolute inset-0 opacity-15" style={{ backgroundImage: "radial-gradient(circle at 10% 20%, rgba(255,255,255,0.4) 0%, transparent 40%), radial-gradient(circle at 90% 80%, rgba(251,191,36,0.35) 0%, transparent 40%)" }} />
@@ -867,6 +869,11 @@ export function HomePage() {
               ))}
             </div>
 
+            </div>
+        )}
+
+        {activeTab === "summary" && (
+          <div className="space-y-6">
             <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="group relative overflow-hidden rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-white p-5 shadow-sm hover:shadow-md transition-shadow">
                 <div className="absolute top-0 right-0 h-24 w-24 rounded-full bg-emerald-100/60 -mr-8 -mt-8 blur-2xl" />
