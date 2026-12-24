@@ -1,0 +1,3 @@
+﻿User-agent: *
+Allow: /
+Sitemap: https://dasteumeedwelfare.pages.dev/sitemap.xml
