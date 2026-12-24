@@ -4,7 +4,7 @@ import {
   Building2, DollarSign, HeartHandshake, FileText, PieChart, BarChart3,
   ExternalLink, Phone, RefreshCw, ShieldCheck, Calendar,
   Download, Copy, Check, Globe, Landmark, Share2, Eye, X, FileSpreadsheet,
-  User, TrendingUp, TrendingDown, Wallet, Sparkles,
+  User, TrendingUp, TrendingDown, Wallet, Sparkles, Mail, MapPin, Clock, Info, MessageCircle,
 } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { formatCurrency, formatDate } from '../../lib/utils/helpers';
@@ -14,7 +14,7 @@ import { buildFinancialReportDataset, type ReportFilterMode } from '../../lib/ut
 import { generateFinancialAuditPdf } from '../../lib/utils/financialAuditPdf';
 import { exportFinancialAuditExcel } from '../../lib/utils/financialAuditExcel';
 
-type PublicTab = 'organization-info' | 'donations' | 'welfare-aid' | 'statements' | 'summary' | 'financial-reporting';
+type PublicTab = 'summary' | 'about' | 'organization-info' | 'donations' | 'welfare-aid' | 'statements' | 'financial-reporting' | 'contact';
 
 const TAB_PATHS: Record<PublicTab, string> = {
   'organization-info': '/organization-info',
@@ -23,15 +23,19 @@ const TAB_PATHS: Record<PublicTab, string> = {
   'statements': '/statements',
   'summary': '/summary',
   'financial-reporting': '/financial-reporting',
+  'about': '/about',
+  'contact': '/contact',
 };
 
 const TABS: { id: PublicTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { id: 'summary', label: 'Home', icon: PieChart },
+  { id: 'about', label: 'About Us', icon: Info },
   { id: 'organization-info', label: 'Organization Info', icon: Building2 },
   { id: 'donations', label: 'Donations', icon: DollarSign },
   { id: 'welfare-aid', label: 'Welfare Aid', icon: HeartHandshake },
   { id: 'statements', label: 'Statements', icon: FileText },
-  { id: 'summary', label: 'Summary', icon: PieChart },
   { id: 'financial-reporting', label: 'Financial Reporting', icon: BarChart3 },
+  { id: 'contact', label: 'Contact Us', icon: Phone },
 ];
 
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -157,6 +161,8 @@ export function HomePage() {
     '/welfare-aid': 'welfare-aid',
     '/statements': 'statements',
     '/financial-reporting': 'financial-reporting',
+    '/about': 'about',
+    '/contact': 'contact',
   };
   const activeTab: PublicTab = pathToTab[location.pathname] || 'summary';
 
@@ -436,7 +442,7 @@ export function HomePage() {
           </div>
         )}
 
-        {activeTab !== 'organization-info' && (
+        {activeTab !== 'organization-info' && activeTab !== 'about' && activeTab !== 'contact' && (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
               <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-2 shadow-sm">
@@ -459,6 +465,119 @@ export function HomePage() {
             <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-gradient-to-r from-amber-50 via-yellow-50 to-amber-50 px-3.5 py-1.5 text-xs font-bold text-amber-900 shadow-sm">
               <Sparkles className="h-3.5 w-3.5 text-amber-600" />{periodLabel}
             </span>
+          </div>
+        )}
+
+        {activeTab === 'about' && (
+          <div className="space-y-6">
+            <div className="relative overflow-hidden rounded-3xl border border-emerald-200/60 bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-700 p-6 sm:p-8 text-white shadow-lg">
+              <div className="relative flex flex-col sm:flex-row sm:items-center gap-5">
+                <img src="/logo.png" alt="Dast-e-Umeed Welfare" className="h-20 w-20 rounded-full object-cover border-4 border-white/40 bg-white shadow-xl shrink-0" />
+                <div>
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur px-3 py-1 text-xs font-semibold text-white/90 mb-2">
+                    <Info className="h-3.5 w-3.5" /> About Dast-e-Umeed Welfare
+                  </div>
+                  <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Serving Families with Dignity &amp; Transparency</h2>
+                  <p className="mt-2 text-sm text-emerald-50/95 max-w-2xl leading-relaxed">
+                    Dast-e-Umeed Welfare is a community-driven organization based in Swabi, Khyber Pakhtunkhwa, Pakistan. We provide monthly ration, food assistance, and verified financial aid to deserving families with 100% public record transparency.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid gap-5 md:grid-cols-3">
+              <div className="rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 mb-3">
+                  <HeartHandshake className="h-5 w-5" />
+                </div>
+                <h3 className="text-base font-bold text-slate-900">Our Mission</h3>
+                <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">
+                  To support deserving families with essential ration and food packages while maintaining complete accountability for every rupee donated.
+                </p>
+              </div>
+              <div className="rounded-2xl border border-blue-200 bg-white p-6 shadow-sm">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-100 text-blue-700 mb-3">
+                  <ShieldCheck className="h-5 w-5" />
+                </div>
+                <h3 className="text-base font-bold text-slate-900">100% Transparency</h3>
+                <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">
+                  Every approved donation, welfare aid distribution, receipt, and official statement is publicly accessible on this portal for donor verification.
+                </p>
+              </div>
+              <div className="rounded-2xl border border-amber-200 bg-white p-6 shadow-sm">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-amber-700 mb-3">
+                  <MapPin className="h-5 w-5" />
+                </div>
+                <h3 className="text-base font-bold text-slate-900">Operational Area</h3>
+                <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">
+                  Headquartered in Village Hund, Swabi, Khyber Pakhtunkhwa, Pakistan, focused on verified local households in genuine need.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'contact' && (
+          <div className="space-y-6">
+            <div className="relative overflow-hidden rounded-3xl border border-blue-200/60 bg-gradient-to-br from-emerald-700 via-teal-700 to-blue-700 p-6 sm:p-8 text-white shadow-lg">
+              <div className="relative">
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur px-3 py-1 text-xs font-semibold text-white/90 mb-2">
+                  <Phone className="h-3.5 w-3.5" /> Get in Touch
+                </div>
+                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Contact Us</h2>
+                <p className="mt-1.5 text-sm text-emerald-50/95 max-w-2xl">
+                  Reach out to Dast-e-Umeed Welfare for donations, volunteer opportunities, beneficiary verification, or general inquiries.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid gap-5 md:grid-cols-2">
+              <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+                    <Phone className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Phone / WhatsApp</p>
+                    <a href="https://wa.me/923401820187" target="_blank" rel="noopener noreferrer" className="text-base font-bold text-emerald-700 hover:underline inline-flex items-center gap-1.5 mt-0.5">
+                      03401820187 <MessageCircle className="h-4 w-4" />
+                    </a>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700">
+                    <Mail className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Official Email</p>
+                    <a href="mailto:dasteumeedofficial@gmail.com" className="text-base font-bold text-blue-700 hover:underline break-all mt-0.5 block">
+                      dasteumeedofficial@gmail.com
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+                    <MapPin className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Office Address</p>
+                    <p className="text-base font-bold text-slate-900 mt-0.5">Village Hund, Swabi, KPK, Pakistan</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-100 text-purple-700">
+                    <Clock className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Office Hours</p>
+                    <p className="text-base font-bold text-slate-900 mt-0.5">Mon - Sat, 9:00 AM - 5:00 PM</p>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         )}
 

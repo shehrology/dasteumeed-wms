@@ -275,6 +275,8 @@ function AppRoutes() {
         <Route path="/" element={<HomePage />} />
         <Route path="/summary" element={<HomePage />} />
         <Route path="/organization-info" element={<HomePage />} />
+        <Route path="/about" element={<HomePage />} />
+        <Route path="/contact" element={<HomePage />} />
         <Route path="/donations" element={<HomePage />} />
         <Route path="/welfare-aid" element={<HomePage />} />
         <Route path="/statements" element={<HomePage />} />
