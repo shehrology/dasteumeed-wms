@@ -1,94 +1,94 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+﻿import React, { useEffect, useMemo, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import {
   Building2, DollarSign, HeartHandshake, FileText, PieChart, BarChart3,
   ExternalLink, Phone, RefreshCw, ShieldCheck, Calendar,
   Download, Copy, Check, Globe, Landmark, Share2, Eye, X, FileSpreadsheet,
   User, TrendingUp, TrendingDown, Wallet, Sparkles, Mail, MapPin, Clock, Info, MessageCircle,
-} from 'lucide-react';
-import { Button } from '../../components/ui/Button';
-import { formatCurrency, formatDate } from '../../lib/utils/helpers';
-import { AppFooter } from '../../components/layout/AppFooter';
-import { STORAGE_BUCKETS, supabasePublic } from '../../lib/supabase/client';
-import { buildFinancialReportDataset, type ReportFilterMode } from '../../lib/utils/financialReportEngine';
-import { generateFinancialAuditPdf } from '../../lib/utils/financialAuditPdf';
-import { exportFinancialAuditExcel } from '../../lib/utils/financialAuditExcel';
+} from "lucide-react";
+import { Button } from "../../components/ui/Button";
+import { formatCurrency, formatDate } from "../../lib/utils/helpers";
+import { AppFooter } from "../../components/layout/AppFooter";
+import { STORAGE_BUCKETS, supabasePublic } from "../../lib/supabase/client";
+import { buildFinancialReportDataset, type ReportFilterMode } from "../../lib/utils/financialReportEngine";
+import { generateFinancialAuditPdf } from "../../lib/utils/financialAuditPdf";
+import { exportFinancialAuditExcel } from "../../lib/utils/financialAuditExcel";
 
-type PublicTab = 'summary' | 'about' | 'organization-info' | 'donations' | 'welfare-aid' | 'statements' | 'financial-reporting' | 'contact';
+type PublicTab = "summary" | "about" | "organization-info" | "donations" | "welfare-aid" | "statements" | "financial-reporting" | "contact";
 
 const TAB_PATHS: Record<PublicTab, string> = {
-  'organization-info': '/organization-info',
-  'donations': '/donations',
-  'welfare-aid': '/welfare-aid',
-  'statements': '/statements',
-  'summary': '/summary',
-  'financial-reporting': '/financial-reporting',
-  'about': '/about',
-  'contact': '/contact',
+  "organization-info": "/organization-info",
+  "donations": "/donations",
+  "welfare-aid": "/welfare-aid",
+  "statements": "/statements",
+  "summary": "/summary",
+  "financial-reporting": "/financial-reporting",
+  "about": "/about",
+  "contact": "/contact",
 };
 
 const TABS: { id: PublicTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-  { id: 'summary', label: 'Home', icon: PieChart },
-  { id: 'about', label: 'About Us', icon: Info },
-  { id: 'organization-info', label: 'Organization Info', icon: Building2 },
-  { id: 'donations', label: 'Donations', icon: DollarSign },
-  { id: 'welfare-aid', label: 'Welfare Aid', icon: HeartHandshake },
-  { id: 'statements', label: 'Statements', icon: FileText },
-  { id: 'financial-reporting', label: 'Financial Reporting', icon: BarChart3 },
-  { id: 'contact', label: 'Contact Us', icon: Phone },
+  { id: "summary", label: "Home", icon: PieChart },
+  { id: "about", label: "About Us", icon: Info },
+  { id: "organization-info", label: "Organization Info", icon: Building2 },
+  { id: "donations", label: "Donations", icon: DollarSign },
+  { id: "welfare-aid", label: "Welfare Aid", icon: HeartHandshake },
+  { id: "statements", label: "Statements", icon: FileText },
+  { id: "financial-reporting", label: "Financial Reporting", icon: BarChart3 },
+  { id: "contact", label: "Contact Us", icon: Phone },
 ];
 
-const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 
-type SectionTheme = 'emerald' | 'blue' | 'purple' | 'amber' | 'rose';
-type SectionIcon = 'building' | 'contact' | 'social' | 'bank' | 'document' | 'globe';
+type SectionTheme = "emerald" | "blue" | "purple" | "amber" | "rose";
+type SectionIcon = "building" | "contact" | "social" | "bank" | "document" | "globe";
 interface OrgField { id: string; label: string; value: string; }
 interface OrgSection { id: string; title: string; description?: string; theme?: SectionTheme; icon?: SectionIcon; fields: OrgField[]; }
 
 const DEFAULT_ORG_SECTIONS: OrgSection[] = [
   {
-    id: 'general-info',
-    title: 'General Organization Details',
-    description: 'Core identity, mission, and Social Welfare registration info.',
-    theme: 'emerald',
-    icon: 'building',
+    id: "general-info",
+    title: "General Organization Details",
+    description: "Core identity, mission, and Social Welfare registration info.",
+    theme: "emerald",
+    icon: "building",
     fields: [
-      { id: 'org-name', label: 'Organization Name', value: 'Dast-e-Umeed Welfare' },
-      { id: 'org-area', label: 'Operational Area', value: 'Swabi, Khyber Pakhtunkhwa, Pakistan' },
-      { id: 'org-reg', label: 'Registration Status', value: 'In Progress - Social Welfare Department' },
-      { id: 'org-mission', label: 'Mission', value: 'Providing ration and food assistance to deserving families with full financial transparency.' },
+      { id: "org-name", label: "Organization Name", value: "Dast-e-Umeed Welfare" },
+      { id: "org-area", label: "Operational Area", value: "Swabi, Khyber Pakhtunkhwa, Pakistan" },
+      { id: "org-reg", label: "Registration Status", value: "In Progress - Social Welfare Department" },
+      { id: "org-mission", label: "Mission", value: "Providing ration and food assistance to deserving families with full financial transparency." },
     ],
   },
   {
-    id: 'contact-info',
-    title: 'Contact & Office Details',
-    description: 'Official channels for donors, volunteers, and beneficiaries.',
-    theme: 'blue',
-    icon: 'contact',
+    id: "contact-info",
+    title: "Contact & Office Details",
+    description: "Official channels for donors, volunteers, and beneficiaries.",
+    theme: "blue",
+    icon: "contact",
     fields: [
-      { id: 'org-email', label: 'Official Email', value: 'dasteumeedofficial@gmail.com' },
-      { id: 'org-phone', label: 'Phone / WhatsApp', value: '03401820187' },
-      { id: 'org-address', label: 'Office Address', value: 'Village Hund, Swabi, KPK, Pakistan' },
-      { id: 'org-hours', label: 'Office Hours', value: 'Mon - Sat, 9:00 AM - 5:00 PM' },
+      { id: "org-email", label: "Official Email", value: "dasteumeedofficial@gmail.com" },
+      { id: "org-phone", label: "Phone / WhatsApp", value: "03401820187" },
+      { id: "org-address", label: "Office Address", value: "Village Hund, Swabi, KPK, Pakistan" },
+      { id: "org-hours", label: "Office Hours", value: "Mon - Sat, 9:00 AM - 5:00 PM" },
     ],
   },
 ];
 
 const THEME_MAP: Record<SectionTheme, { border: string; iconBg: string; topBar: string; headerBg: string }> = {
-  emerald: { border: 'border-emerald-200', iconBg: 'bg-emerald-100 text-emerald-700', topBar: 'bg-emerald-500', headerBg: 'bg-emerald-50/60' },
-  blue: { border: 'border-blue-200', iconBg: 'bg-blue-100 text-blue-700', topBar: 'bg-blue-500', headerBg: 'bg-blue-50/60' },
-  purple: { border: 'border-purple-200', iconBg: 'bg-purple-100 text-purple-700', topBar: 'bg-purple-500', headerBg: 'bg-purple-50/60' },
-  amber: { border: 'border-amber-200', iconBg: 'bg-amber-100 text-amber-700', topBar: 'bg-amber-500', headerBg: 'bg-amber-50/60' },
-  rose: { border: 'border-rose-200', iconBg: 'bg-rose-100 text-rose-700', topBar: 'bg-rose-500', headerBg: 'bg-rose-50/60' },
+  emerald: { border: "border-emerald-200", iconBg: "bg-emerald-100 text-emerald-700", topBar: "bg-emerald-500", headerBg: "bg-emerald-50/60" },
+  blue: { border: "border-blue-200", iconBg: "bg-blue-100 text-blue-700", topBar: "bg-blue-500", headerBg: "bg-blue-50/60" },
+  purple: { border: "border-purple-200", iconBg: "bg-purple-100 text-purple-700", topBar: "bg-purple-500", headerBg: "bg-purple-50/60" },
+  amber: { border: "border-amber-200", iconBg: "bg-amber-100 text-amber-700", topBar: "bg-amber-500", headerBg: "bg-amber-50/60" },
+  rose: { border: "border-rose-200", iconBg: "bg-rose-100 text-rose-700", topBar: "bg-rose-500", headerBg: "bg-rose-50/60" },
 };
 
 function renderOrgIcon(icon?: SectionIcon) {
   switch (icon) {
-    case 'contact': return <Phone className="h-4 w-4" />;
-    case 'social': return <Share2 className="h-4 w-4" />;
-    case 'bank': return <Landmark className="h-4 w-4" />;
-    case 'globe': return <Globe className="h-4 w-4" />;
-    case 'document': return <FileText className="h-4 w-4" />;
+    case "contact": return <Phone className="h-4 w-4" />;
+    case "social": return <Share2 className="h-4 w-4" />;
+    case "bank": return <Landmark className="h-4 w-4" />;
+    case "globe": return <Globe className="h-4 w-4" />;
+    case "document": return <FileText className="h-4 w-4" />;
     default: return <Building2 className="h-4 w-4" />;
   }
 }
@@ -104,17 +104,17 @@ function normalizeUrl(val: string): string {
 }
 
 function isPublicStatement(st: any): boolean {
-  const status = String(st?.status || '').toLowerCase();
-  if (status !== 'approved') return false;
-  const stType = String(st?.statement_type || st?.type || st?.visibility || st?.category || '').toLowerCase();
-  if (stType === 'official' || stType === 'private' || stType === 'internal') return false;
+  const status = String(st?.status || "").toLowerCase();
+  if (status !== "approved") return false;
+  const stType = String(st?.statement_type || st?.type || st?.visibility || st?.category || "").toLowerCase();
+  if (stType === "official" || stType === "private" || stType === "internal") return false;
   if (st?.is_public === false) return false;
-  if (st?.is_public === true || stType === 'public') return true;
-  const url = String(st?.pdf_url || st?.file_url || st?.statement_url || st?.url || '').toLowerCase();
-  if (url.includes('official-statements')) return false;
-  if (url.includes('public-statements')) return true;
-  const title = String(st?.title || '').toLowerCase();
-  if (title.includes('official') || title.includes('private')) return false;
+  if (st?.is_public === true || stType === "public") return true;
+  const url = String(st?.pdf_url || st?.file_url || st?.statement_url || st?.url || "").toLowerCase();
+  if (url.includes("official-statements")) return false;
+  if (url.includes("public-statements")) return true;
+  const title = String(st?.title || "").toLowerCase();
+  if (title.includes("official") || title.includes("private")) return false;
   return true;
 }
 
@@ -134,19 +134,19 @@ async function resolveStorageUrl(bucket: string, rawPath?: string | null): Promi
 async function forcePdfDownload(url: string, filename: string) {
   try {
     const res = await fetch(url);
-    if (!res.ok) throw new Error('Fetch failed');
+    if (!res.ok) throw new Error("Fetch failed");
     const blob = await res.blob();
     const objectUrl = URL.createObjectURL(blob);
-    const a = document.createElement('a');
+    const a = document.createElement("a");
     a.href = objectUrl;
-    const safe = String(filename || 'statement').replace(/[\\/:*?"<>|]+/g, '_');
-    a.download = safe.toLowerCase().endsWith('.pdf') ? safe : `${safe}.pdf`;
+    const safe = String(filename || "statement").replace(/[\\/:*?"<>|]+/g, "_");
+    a.download = safe.toLowerCase().endsWith(".pdf") ? safe : `${safe}.pdf`;
     document.body.appendChild(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(objectUrl), 2000);
   } catch {
-    window.open(url, '_blank', 'noopener,noreferrer');
+    window.open(url, "_blank", "noopener,noreferrer");
   }
 }
 
@@ -154,17 +154,17 @@ export function HomePage() {
   const now = new Date();
   const location = useLocation();
   const pathToTab: Record<string, PublicTab> = {
-    '/': 'summary',
-    '/summary': 'summary',
-    '/organization-info': 'organization-info',
-    '/donations': 'donations',
-    '/welfare-aid': 'welfare-aid',
-    '/statements': 'statements',
-    '/financial-reporting': 'financial-reporting',
-    '/about': 'about',
-    '/contact': 'contact',
+    "/": "summary",
+    "/summary": "summary",
+    "/organization-info": "organization-info",
+    "/donations": "donations",
+    "/welfare-aid": "welfare-aid",
+    "/statements": "statements",
+    "/financial-reporting": "financial-reporting",
+    "/about": "about",
+    "/contact": "contact",
   };
-  const activeTab: PublicTab = pathToTab[location.pathname] || 'summary';
+  const activeTab: PublicTab = pathToTab[location.pathname] || "summary";
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -175,8 +175,8 @@ export function HomePage() {
   const [orgSections, setOrgSections] = useState<OrgSection[]>(DEFAULT_ORG_SECTIONS);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [openingBalance, setOpeningBalance] = useState<{ balance: number; as_of_date: string | null }>({ balance: 0, as_of_date: null });
-  const [selectedYear, setSelectedYear] = useState<string>('all');
-  const [selectedMonth, setSelectedMonth] = useState<string>('all');
+  const [selectedYear, setSelectedYear] = useState<string>("all");
+  const [selectedMonth, setSelectedMonth] = useState<string>("all");
   const [selectedAid, setSelectedAid] = useState<any | null>(null);
   const [proofUrls, setProofUrls] = useState<{ label: string; url: string }[]>([]);
   const [proofLoading, setProofLoading] = useState(false);
@@ -188,48 +188,48 @@ export function HomePage() {
     setError(null);
     try {
       const [donRes, aidRes, obRes, stmtRes, orgRes] = await Promise.all([
-        supabasePublic.from('public_donations').select('*').order('Date Received', { ascending: false }),
-        supabasePublic.from('public_welfare_aid').select('*').order('Date', { ascending: false }),
-        supabasePublic.from('opening_balance').select('balance, as_of_date').order('as_of_date', { ascending: false }).limit(1).maybeSingle(),
-        supabasePublic.from('public_statements').select('*').order('Period End', { ascending: false }),
-        supabasePublic.from('config_settings').select('value').eq('category', 'organization_info').eq('key', 'sections_json').maybeSingle(),
+        supabasePublic.from("public_donations").select("*").order("Date Received", { ascending: false }),
+        supabasePublic.from("public_welfare_aid").select("*").order("Date", { ascending: false }),
+        supabasePublic.from("opening_balance").select("balance, as_of_date").order("as_of_date", { ascending: false }).limit(1).maybeSingle(),
+        supabasePublic.from("public_statements").select("*").order("Period End", { ascending: false }),
+        supabasePublic.from("config_settings").select("value").eq("category", "organization_info").eq("key", "sections_json").maybeSingle(),
       ]);
 
       const normDonations = (donRes.data || []).map((r: any, i: number) => ({
         ...r,
-        id: r.id ?? r['Donation ID'] ?? `don-${i}`,
-        donation_number: r.donation_number ?? r['Donation ID'] ?? '',
-        received_date: r.received_date ?? r['Date Received'] ?? '',
-        month: r.month ?? r['Month'] ?? '',
-        amount: Number(r.amount ?? r['Amount'] ?? 0),
-        reference_number: r.reference_number ?? r['Reference Number'] ?? '',
-        status: 'approved',
+        id: r.id ?? r["Donation ID"] ?? `don-${i}`,
+        donation_number: r.donation_number ?? r["Donation ID"] ?? "",
+        received_date: r.received_date ?? r["Date Received"] ?? "",
+        month: r.month ?? r["Month"] ?? "",
+        amount: Number(r.amount ?? r["Amount"] ?? 0),
+        reference_number: r.reference_number ?? r["Reference Number"] ?? "",
+        status: "approved",
         deleted_at: null,
       }));
 
       const normAid = (aidRes.data || []).map((r: any, i: number) => ({
         ...r,
-        id: r.id ?? r['Aid ID'] ?? `aid-${i}`,
-        aid_number: r.aid_number ?? r['Aid ID'] ?? '',
-        date: r.date ?? r['Date'] ?? '',
-        month: r.month ?? r['Month'] ?? '',
-        description: r.description ?? r['Description'] ?? '',
-        amount: Number(r.amount ?? r['Amount'] ?? 0),
-        receipt_url: r.receipt_url ?? r['Original Receipt'] ?? '',
-        distribution_photo_url: r.distribution_photo_url ?? r['Distribution Photo'] ?? '',
-        status: 'approved',
+        id: r.id ?? r["Aid ID"] ?? `aid-${i}`,
+        aid_number: r.aid_number ?? r["Aid ID"] ?? "",
+        date: r.date ?? r["Date"] ?? "",
+        month: r.month ?? r["Month"] ?? "",
+        description: r.description ?? r["Description"] ?? "",
+        amount: Number(r.amount ?? r["Amount"] ?? 0),
+        receipt_url: r.receipt_url ?? r["Original Receipt"] ?? "",
+        distribution_photo_url: r.distribution_photo_url ?? r["Distribution Photo"] ?? "",
+        status: "approved",
         deleted_at: null,
       }));
 
       const normStatements = (stmtRes.data || []).map((r: any, i: number) => ({
         ...r,
-        id: r.id ?? r['Statement ID'] ?? `stmt-${i}`,
-        statement_number: r.statement_number ?? r['Statement ID'] ?? '',
-        title: r.title ?? r['Title'] ?? '',
-        period_start: r.period_start ?? r['Period Start'] ?? '',
-        period_end: r.period_end ?? r['Period End'] ?? '',
-        file_url: r.file_url ?? r['Download URL'] ?? '',
-        status: 'approved',
+        id: r.id ?? r["Statement ID"] ?? `stmt-${i}`,
+        statement_number: r.statement_number ?? r["Statement ID"] ?? "",
+        title: r.title ?? r["Title"] ?? "",
+        period_start: r.period_start ?? r["Period Start"] ?? "",
+        period_end: r.period_end ?? r["Period End"] ?? "",
+        file_url: r.file_url ?? r["Download URL"] ?? "",
+        status: "approved",
         deleted_at: null,
       }));
 
@@ -242,16 +242,16 @@ export function HomePage() {
       setStatements(normStatements.filter(isPublicStatement));
       if (!orgRes.error && orgRes.data?.value) {
         try {
-          const parsed = typeof orgRes.data.value === 'string' ? JSON.parse(orgRes.data.value) : orgRes.data.value;
-          if (parsed && typeof parsed === 'object') setOrgSections(parsed);
+          const parsed = typeof orgRes.data.value === "string" ? JSON.parse(orgRes.data.value) : orgRes.data.value;
+          if (parsed && typeof parsed === "object") setOrgSections(parsed);
         } catch {
           // ignore malformed config JSON
         }
       }
       return;
     } catch (err) {
-      console.error('Public sync failed:', err);
-      setError('Unable to load latest approved records right now. Please refresh.');
+      console.error("Public sync failed:", err);
+      setError("Unable to load latest approved records right now. Please refresh.");
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -269,7 +269,7 @@ export function HomePage() {
       const receiptPath = row.receipt_url || row.receipt_image_url || row.receipt_path;
       if (receiptPath) {
         const u = await resolveStorageUrl(STORAGE_BUCKETS.AID_RECEIPTS, receiptPath);
-        if (u) results.push({ label: 'Receipt Proof', url: u });
+        if (u) results.push({ label: "Receipt Proof", url: u });
       }
       const photoCandidates = [
         ...(Array.isArray(row.photo_urls) ? row.photo_urls : []),
@@ -286,16 +286,16 @@ export function HomePage() {
     }
   };
 
-  const handleStatementPdf = async (st: any, mode: 'view' | 'download') => {
-    const id = String(st.id || st.statement_number || 'st');
+  const handleStatementPdf = async (st: any, mode: "view" | "download") => {
+    const id = String(st.id || st.statement_number || "st");
     const rawPath = st.file_url || st.pdf_url || st.statement_url || st.url;
-    if (!rawPath) { alert('No PDF file attached to this statement.'); return; }
+    if (!rawPath) { alert("No PDF file attached to this statement."); return; }
     setOpeningPdfId(id);
     try {
       const resolved = await resolveStorageUrl(STORAGE_BUCKETS.PUBLIC_STATEMENTS, rawPath);
-      if (!resolved) { alert('Unable to access this PDF right now.'); return; }
-      if (mode === 'view') window.open(resolved, '_blank', 'noopener,noreferrer');
-      else await forcePdfDownload(resolved, `${st.statement_number || st.title || 'statement'}.pdf`);
+      if (!resolved) { alert("Unable to access this PDF right now."); return; }
+      if (mode === "view") window.open(resolved, "_blank", "noopener,noreferrer");
+      else await forcePdfDownload(resolved, `${st.statement_number || st.title || "statement"}.pdf`);
     } finally {
       setOpeningPdfId(null);
     }
@@ -322,7 +322,7 @@ export function HomePage() {
   }, [donations, aid]);
 
   const availableMonths = useMemo(() => {
-    if (selectedYear === 'all') return [];
+    if (selectedYear === "all") return [];
     const yr = Number(selectedYear);
     const months = new Set<number>();
     const add = (raw?: string | null, y?: number | null, m?: number | null) => {
@@ -337,28 +337,28 @@ export function HomePage() {
   }, [donations, aid, selectedYear]);
 
   useEffect(() => {
-    if (selectedMonth !== 'all' && !availableMonths.includes(Number(selectedMonth))) setSelectedMonth('all');
+    if (selectedMonth !== "all" && !availableMonths.includes(Number(selectedMonth))) setSelectedMonth("all");
   }, [availableMonths, selectedMonth]);
 
-  const filterMode: ReportFilterMode = selectedYear === 'all' ? 'all' : selectedMonth === 'all' ? 'year' : 'month';
+  const filterMode: ReportFilterMode = selectedYear === "all" ? "all" : selectedMonth === "all" ? "year" : "month";
 
   const dataset = useMemo(() => buildFinancialReportDataset({
     donations, aid, openingBalanceMeta: openingBalance,
     filters: {
       mode: filterMode,
-      year: selectedYear === 'all' ? now.getFullYear() : Number(selectedYear),
-      month: selectedMonth === 'all' ? now.getMonth() + 1 : Number(selectedMonth),
+      year: selectedYear === "all" ? now.getFullYear() : Number(selectedYear),
+      month: selectedMonth === "all" ? now.getMonth() + 1 : Number(selectedMonth),
       anchorDate: now.toISOString().slice(0, 10),
-      startDate: '', endDate: '', paymentMethod: 'all', categoryId: 'all', search: '',
+      startDate: "", endDate: "", paymentMethod: "all", categoryId: "all", search: "",
     },
   }), [donations, aid, openingBalance, filterMode, selectedYear, selectedMonth]);
 
   const matchesFilter = (raw?: string | null, y?: number | null, m?: number | null) => {
-    if (selectedYear === 'all') return true;
+    if (selectedYear === "all") return true;
     const dt = raw ? new Date(raw) : null;
     const rowY = y ?? (dt && !Number.isNaN(dt.getTime()) ? dt.getFullYear() : NaN);
     if (rowY !== Number(selectedYear)) return false;
-    if (selectedMonth === 'all') return true;
+    if (selectedMonth === "all") return true;
     const rowM = m ?? (dt && !Number.isNaN(dt.getTime()) ? dt.getMonth() + 1 : NaN);
     return rowM === Number(selectedMonth);
   };
@@ -371,9 +371,8 @@ export function HomePage() {
     return Math.max(100, ...vals);
   }, [dataset]);
 
-  const periodLabel = selectedYear === 'all' ? 'All Time' : selectedMonth === 'all' ? `Year ${selectedYear}` : `${MONTHS[Number(selectedMonth) - 1]} ${selectedYear}`;
+  const periodLabel = selectedYear === "all" ? "All Time" : selectedMonth === "all" ? `Year ${selectedYear}` : `${MONTHS[Number(selectedMonth) - 1]} ${selectedYear}`;
 
-// ===== PART A ENDS HERE - IMMEDIATELY PASTE PART B WITHOUT ANY GAP OR NEW CONTENT =====
   if (loading) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-slate-50 via-white to-emerald-50 p-6">
@@ -410,7 +409,7 @@ export function HomePage() {
             </Link>
             <div className="flex items-center gap-2 shrink-0">
               <Button variant="outline" size="sm" onClick={() => void loadAll(true)} disabled={refreshing} className="border-slate-200 bg-white text-slate-700 hover:bg-slate-50">
-                <RefreshCw className={`h-3.5 w-3.5 sm:mr-1.5 ${refreshing ? 'animate-spin' : ''}`} />
+                <RefreshCw className={`h-3.5 w-3.5 sm:mr-1.5 ${refreshing ? "animate-spin" : ""}`} />
                 <span className="hidden sm:inline">Refresh</span>
               </Button>
               <Link to="/login" className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-700 text-white text-xs sm:text-sm font-semibold px-3 sm:px-4 py-2 hover:bg-emerald-800 transition-all shadow-sm hover:shadow-md">
@@ -420,12 +419,12 @@ export function HomePage() {
           </div>
         </div>
         <div className="border-t border-slate-100 bg-white/70">
-          <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-1.5 overflow-x-auto py-2" style={{ scrollbarWidth: 'none' }}>
+          <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-1.5 overflow-x-auto py-2" style={{ scrollbarWidth: "none" }}>
             {TABS.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
               return (
-                <Link key={tab.id} to={TAB_PATHS[tab.id]} className={`relative inline-flex items-center gap-2 whitespace-nowrap rounded-full px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold transition-all ${isActive ? 'bg-emerald-700 text-white shadow-md shadow-emerald-700/25' : 'text-slate-600 hover:bg-emerald-50 hover:text-emerald-800'}`}>
+                <Link key={tab.id} to={TAB_PATHS[tab.id]} className={`relative inline-flex items-center gap-2 whitespace-nowrap rounded-full px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold transition-all ${isActive ? "bg-emerald-700 text-white shadow-md shadow-emerald-700/25" : "text-slate-600 hover:bg-emerald-50 hover:text-emerald-800"}`}>
                   <Icon className="h-4 w-4 shrink-0" />{tab.label}
                   {isActive && <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 h-1 w-8 rounded-full bg-amber-400" />}
                 </Link>
@@ -442,17 +441,17 @@ export function HomePage() {
           </div>
         )}
 
-        {activeTab !== 'organization-info' && activeTab !== 'about' && activeTab !== 'contact' && (
+        {activeTab !== "organization-info" && activeTab !== "about" && activeTab !== "contact" && (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
               <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-2 shadow-sm">
                 <Calendar className="h-4 w-4 text-emerald-600" />
-                <select value={selectedYear} onChange={(e) => { setSelectedYear(e.target.value); setSelectedMonth('all'); }} className="text-xs sm:text-sm font-semibold text-slate-700 bg-transparent border-none focus:outline-none cursor-pointer pr-1">
+                <select value={selectedYear} onChange={(e) => { setSelectedYear(e.target.value); setSelectedMonth("all"); }} className="text-xs sm:text-sm font-semibold text-slate-700 bg-transparent border-none focus:outline-none cursor-pointer pr-1">
                   <option value="all">All Years</option>
                   {availableYears.map((y) => <option key={y} value={String(y)}>{y}</option>)}
                 </select>
               </div>
-              {selectedYear !== 'all' && availableMonths.length > 0 && (
+              {selectedYear !== "all" && availableMonths.length > 0 && (
                 <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-2 shadow-sm">
                   <span className="text-xs font-semibold text-slate-500">Month</span>
                   <select value={selectedMonth} onChange={(e) => setSelectedMonth(e.target.value)} className="text-xs sm:text-sm font-semibold text-slate-700 bg-transparent border-none focus:outline-none cursor-pointer pr-1">
@@ -468,7 +467,7 @@ export function HomePage() {
           </div>
         )}
 
-        {activeTab === 'about' && (
+        {activeTab === "about" && (
           <div className="space-y-6">
             <div className="relative overflow-hidden rounded-3xl border border-emerald-200/60 bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-700 p-6 sm:p-8 text-white shadow-lg">
               <div className="relative flex flex-col sm:flex-row sm:items-center gap-5">
@@ -514,10 +513,30 @@ export function HomePage() {
                 </p>
               </div>
             </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm">
+              <h3 className="text-sm font-bold text-slate-900 mb-4 flex items-center gap-2">
+                <RefreshCw className="h-4 w-4 text-emerald-600" /> Transparency Process
+              </h3>
+              <div className="grid gap-4 md:grid-cols-4">
+                {[
+                  { step: "1", title: "Donation Received", desc: "Funds received via bank, cash, or online with recorded reference." },
+                  { step: "2", title: "Verification", desc: "Each entry is verified and approved by the committee before publishing." },
+                  { step: "3", title: "Distribution", desc: "Welfare aid is distributed to verified families with photo proof." },
+                  { step: "4", title: "Public Reporting", desc: "All statements and reports are published publicly for donor review." },
+                ].map((s, i) => (
+                  <div key={i} className="flex flex-col gap-2 text-center">
+                    <div className="flex h-10 w-10 mx-auto items-center justify-center rounded-full bg-emerald-50 text-emerald-700 font-bold border border-emerald-200">{s.step}</div>
+                    <h4 className="text-sm font-bold text-slate-900">{s.title}</h4>
+                    <p className="text-xs text-slate-600 leading-relaxed">{s.desc}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         )}
 
-        {activeTab === 'contact' && (
+        {activeTab === "contact" && (
           <div className="space-y-6">
             <div className="relative overflow-hidden rounded-3xl border border-blue-200/60 bg-gradient-to-br from-emerald-700 via-teal-700 to-blue-700 p-6 sm:p-8 text-white shadow-lg">
               <div className="relative">
@@ -578,13 +597,25 @@ export function HomePage() {
                 </div>
               </div>
             </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h3 className="text-sm font-bold text-slate-900 mb-3">Quick Actions</h3>
+              <div className="flex gap-2">
+                <Link to="/login" className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 text-white font-semibold px-4 py-3 hover:bg-emerald-800 transition-colors">
+                  <ShieldCheck className="h-4 w-4" /> Staff Login
+                </Link>
+                <button type="button" onClick={() => void handleCopy("org-phone", "03401820187")} className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold px-4 py-3 hover:bg-slate-50 transition-colors">
+                  <Copy className="h-4 w-4" /> Copy Phone
+                </button>
+              </div>
+            </div>
           </div>
         )}
 
-        {activeTab === 'organization-info' && (
+        {activeTab === "organization-info" && (
           <div className="space-y-6">
             <div className="relative overflow-hidden rounded-3xl border border-emerald-200/60 bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-700 p-6 sm:p-8 text-white shadow-lg">
-              <div className="absolute inset-0 opacity-20" style={{ backgroundImage: 'radial-gradient(circle at 20% 50%, rgba(255,255,255,0.4) 0%, transparent 50%), radial-gradient(circle at 80% 80%, rgba(251,191,36,0.3) 0%, transparent 40%)' }} />
+              <div className="absolute inset-0 opacity-20" style={{ backgroundImage: "radial-gradient(circle at 20% 50%, rgba(255,255,255,0.4) 0%, transparent 50%), radial-gradient(circle at 80% 80%, rgba(251,191,36,0.3) 0%, transparent 40%)" }} />
               <div className="relative flex flex-col sm:flex-row sm:items-center gap-5">
                 <div className="relative shrink-0">
                   <img src="/logo.png" alt="Dast-e-Umeed Welfare" className="h-20 w-20 rounded-full object-cover border-4 border-white/40 bg-white shadow-xl" />
@@ -601,7 +632,7 @@ export function HomePage() {
             </div>
             <div className="grid gap-5 md:grid-cols-2">
               {orgSections.map((sec, idx) => {
-                const themeKey: SectionTheme = sec.theme && THEME_MAP[sec.theme] ? sec.theme : (['emerald', 'blue', 'purple', 'amber', 'rose'][idx % 5] as SectionTheme);
+                const themeKey: SectionTheme = sec.theme && THEME_MAP[sec.theme] ? sec.theme : (["emerald", "blue", "purple", "amber", "rose"][idx % 5] as SectionTheme);
                 const t = THEME_MAP[themeKey];
                 return (
                   <div key={sec.id} className={`flex flex-col overflow-hidden rounded-2xl border ${t.border} bg-white shadow-sm hover:shadow-md transition-shadow`}>
@@ -617,7 +648,7 @@ export function HomePage() {
                     </div>
                     <div className="flex-1 p-4 sm:p-5 space-y-2.5">
                       {sec.fields.map((f) => {
-                        const val = (f.value || '').trim();
+                        const val = (f.value || "").trim();
                         const linkable = val && isUrl(val);
                         return (
                           <div key={f.id} className="group flex flex-col gap-1 rounded-xl border border-slate-100 bg-slate-50/60 px-3.5 py-3 hover:bg-white hover:border-slate-200 transition-colors sm:flex-row sm:items-center sm:justify-between sm:gap-3">
@@ -649,7 +680,7 @@ export function HomePage() {
           </div>
         )}
 
-        {activeTab === 'donations' && (
+        {activeTab === "donations" && (
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div className="flex flex-row items-center justify-between gap-4 border-b border-slate-100 px-5 py-4">
               <div>
@@ -670,10 +701,10 @@ export function HomePage() {
                   ) : filteredDonations.map((d, idx) => (
                     <tr key={d.id || idx}>
                       <td className="text-slate-400 font-medium">{idx + 1}</td>
-                      <td className="font-mono text-xs text-slate-700">{d.donation_number || '-'}</td>
+                      <td className="font-mono text-xs text-slate-700">{d.donation_number || "-"}</td>
                       <td className="text-slate-700">{formatDate(d.received_date || d.date || d.created_at)}</td>
-                      <td className="capitalize text-slate-700">{d.payment_method || '-'}</td>
-                      <td className="font-mono text-xs text-slate-600">{d.reference_number || '-'}</td>
+                      <td className="capitalize text-slate-700">{d.payment_method || "-"}</td>
+                      <td className="font-mono text-xs text-slate-600">{d.reference_number || "-"}</td>
                       <td className="text-right font-bold text-emerald-700">{formatCurrency(Number(d.amount || 0))}</td>
                     </tr>
                   ))}
@@ -683,7 +714,7 @@ export function HomePage() {
           </div>
         )}
 
-        {activeTab === 'welfare-aid' && (
+        {activeTab === "welfare-aid" && (
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div className="flex flex-row items-center justify-between gap-4 border-b border-slate-100 px-5 py-4">
               <div>
@@ -704,10 +735,10 @@ export function HomePage() {
                   ) : filteredAid.map((a, idx) => (
                     <tr key={a.id || idx}>
                       <td className="text-slate-400 font-medium">{idx + 1}</td>
-                      <td className="font-mono text-xs text-slate-700">{a.aid_number || '-'}</td>
+                      <td className="font-mono text-xs text-slate-700">{a.aid_number || "-"}</td>
                       <td className="text-slate-700">{formatDate(a.date || a.distribution_date || a.created_at)}</td>
-                      <td className="max-w-xs truncate text-slate-700">{a.description || a.note || '-'}</td>
-                      <td className="text-slate-700">{a.delivery_person_name || a.delivery_person || a.distributed_by || '-'}</td>
+                      <td className="max-w-xs truncate text-slate-700">{a.description || a.note || "-"}</td>
+                      <td className="text-slate-700">{a.delivery_person_name || a.delivery_person || a.distributed_by || "-"}</td>
                       <td className="text-right font-bold text-rose-600">{formatCurrency(Number(a.amount || 0))}</td>
                       <td className="text-right">
                         <button type="button" onClick={() => void handleOpenProof(a)} className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 transition-colors">
@@ -722,7 +753,7 @@ export function HomePage() {
           </div>
         )}
 
-        {activeTab === 'statements' && (
+        {activeTab === "statements" && (
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div className="flex flex-row items-center justify-between gap-4 border-b border-slate-100 px-5 py-4">
               <div>
@@ -750,16 +781,16 @@ export function HomePage() {
                       return (
                         <tr key={rowId}>
                           <td className="text-slate-400 font-medium">{idx + 1}</td>
-                          <td className="font-mono text-xs text-slate-700">{st.statement_number || '-'}</td>
-                          <td className="font-semibold text-slate-900">{st.title || 'Public Statement'}</td>
-                          <td className="text-slate-700">{st.period_start ? formatDate(st.period_start) : '-'}{st.period_end ? ` - ${formatDate(st.period_end)}` : ''}</td>
+                          <td className="font-mono text-xs text-slate-700">{st.statement_number || "-"}</td>
+                          <td className="font-semibold text-slate-900">{st.title || "Public Statement"}</td>
+                          <td className="text-slate-700">{st.period_start ? formatDate(st.period_start) : "-"}{st.period_end ? ` - ${formatDate(st.period_end)}` : ""}</td>
                           <td className="text-right">
                             {hasFile ? (
                               <div className="inline-flex items-center gap-1.5">
-                                <button type="button" disabled={busy} onClick={() => void handleStatementPdf(st, 'view')} className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 transition-colors disabled:opacity-50">
+                                <button type="button" disabled={busy} onClick={() => void handleStatementPdf(st, "view")} className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 transition-colors disabled:opacity-50">
                                   <ExternalLink className="h-3.5 w-3.5" /> View
                                 </button>
-                                <button type="button" disabled={busy} onClick={() => void handleStatementPdf(st, 'download')} className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100 transition-colors disabled:opacity-50">
+                                <button type="button" disabled={busy} onClick={() => void handleStatementPdf(st, "download")} className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100 transition-colors disabled:opacity-50">
                                   <Download className="h-3.5 w-3.5" />
                                 </button>
                               </div>
@@ -777,8 +808,65 @@ export function HomePage() {
           </div>
         )}
 
-        {activeTab === 'summary' && (
+        {activeTab === "summary" && (
           <div className="space-y-6">
+            <section className="relative overflow-hidden rounded-3xl border border-emerald-200/60 bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-700 p-6 sm:p-8 text-white shadow-xl">
+              <div className="absolute inset-0 opacity-15" style={{ backgroundImage: "radial-gradient(circle at 10% 20%, rgba(255,255,255,0.4) 0%, transparent 40%), radial-gradient(circle at 90% 80%, rgba(251,191,36,0.35) 0%, transparent 40%)" }} />
+              <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                  <img src="/logo.png" alt="Dast-e-Umeed Welfare" className="h-24 w-24 rounded-full object-cover border-4 border-white/40 bg-white shadow-2xl shrink-0" />
+                  <div>
+                    <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-sm px-3 py-1 text-xs font-semibold text-white/90 mb-2">
+                      <ShieldCheck className="h-3.5 w-3.5" /> Verified Nonprofit
+                    </div>
+                    <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Dast-e-Umeed Welfare</h2>
+                    <p className="mt-2 text-sm text-emerald-50/95 max-w-md leading-relaxed">
+                      Community welfare organization serving Village Hund, Swabi, KPK. Every donation and aid distribution is publicly recorded for full transparency.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-3">
+                  <Link to="/donations" className="inline-flex items-center justify-center gap-2 rounded-xl bg-white text-emerald-800 font-semibold text-sm px-5 py-3 shadow-md hover:shadow-lg hover:bg-emerald-50 transition-all">
+                    <DollarSign className="h-4 w-4" /> View Donations
+                  </Link>
+                  <Link to="/contact" className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/10 backdrop-blur text-white font-semibold text-sm px-5 py-3 hover:bg-white/20 transition-all">
+                    <Phone className="h-4 w-4" /> Contact Us
+                  </Link>
+                </div>
+              </div>
+              <div className="mt-8 sm:mt-10 relative z-10 grid grid-cols-2 sm:grid-cols-4 gap-3 border border-white/20 bg-white/10 backdrop-blur-sm rounded-2xl p-4">
+                <div className="text-center">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-200">Total Donations</p>
+                  <p className="text-xl font-bold text-white">{formatCurrency(dataset.summary.totalDonations)}</p>
+                </div>
+                <div className="text-center">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-rose-200">Welfare Aid</p>
+                  <p className="text-xl font-bold text-white">{formatCurrency(dataset.summary.totalAid)}</p>
+                </div>
+                <div className="text-center">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-blue-200">Closing Balance</p>
+                  <p className="text-xl font-bold text-white">{formatCurrency(dataset.summary.closingBalance)}</p>
+                </div>
+                <div className="text-center">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-purple-200">Public Statements</p>
+                  <p className="text-xl font-bold text-white">{filteredStatements.length}</p>
+                </div>
+              </div>
+            </section>
+
+            <div className="flex flex-wrap justify-center gap-3 sm:gap-5">
+              {[
+                { label: "100% Transparent", icon: ShieldCheck, color: "text-emerald-600 bg-emerald-50 border-emerald-100" },
+                { label: "Verified Receipts", icon: FileText, color: "text-blue-600 bg-blue-50 border-blue-100" },
+                { label: "Public Audits", icon: PieChart, color: "text-purple-600 bg-purple-50 border-purple-100" },
+                { label: "Local Community", icon: MapPin, color: "text-amber-600 bg-amber-50 border-amber-100" },
+              ].map((badge, i) => (
+                <div key={i} className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold ${badge.color}`}>
+                  <badge.icon className="h-3.5 w-3.5" /> {badge.label}
+                </div>
+              ))}
+            </div>
+
             <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="group relative overflow-hidden rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-white p-5 shadow-sm hover:shadow-md transition-shadow">
                 <div className="absolute top-0 right-0 h-24 w-24 rounded-full bg-emerald-100/60 -mr-8 -mt-8 blur-2xl" />
@@ -829,6 +917,7 @@ export function HomePage() {
                 </div>
               </div>
             </section>
+
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
               <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <div className="flex items-center gap-2 border-b border-slate-100 px-5 py-4">
@@ -842,7 +931,7 @@ export function HomePage() {
                       {filteredDonations.slice(0, 5).map((d, i) => (
                         <tr key={d.id || i}>
                           <td className="text-slate-700">{formatDate(d.received_date || d.date || d.created_at)}</td>
-                          <td className="font-mono text-xs text-slate-600">{d.donation_number || '-'}</td>
+                          <td className="font-mono text-xs text-slate-600">{d.donation_number || "-"}</td>
                           <td className="text-right font-bold text-emerald-700">{formatCurrency(Number(d.amount || 0))}</td>
                         </tr>
                       ))}
@@ -863,7 +952,7 @@ export function HomePage() {
                       {filteredAid.slice(0, 5).map((a, i) => (
                         <tr key={a.id || i}>
                           <td className="text-slate-700">{formatDate(a.date || a.distribution_date || a.created_at)}</td>
-                          <td className="max-w-[180px] truncate text-slate-700">{a.description || a.note || '-'}</td>
+                          <td className="max-w-[180px] truncate text-slate-700">{a.description || a.note || "-"}</td>
                           <td className="text-right font-bold text-rose-600">{formatCurrency(Number(a.amount || 0))}</td>
                         </tr>
                       ))}
@@ -876,10 +965,10 @@ export function HomePage() {
           </div>
         )}
 
-        {activeTab === 'financial-reporting' && (
+        {activeTab === "financial-reporting" && (
           <div className="space-y-6">
             <div className="relative overflow-hidden rounded-3xl border border-emerald-200/60 bg-gradient-to-br from-emerald-700 via-emerald-600 to-teal-600 p-6 sm:p-7 text-white shadow-lg">
-              <div className="absolute inset-0 opacity-20" style={{ backgroundImage: 'radial-gradient(circle at 15% 40%, rgba(255,255,255,0.45) 0%, transparent 45%), radial-gradient(circle at 85% 75%, rgba(251,191,36,0.35) 0%, transparent 45%)' }} />
+              <div className="absolute inset-0 opacity-20" style={{ backgroundImage: "radial-gradient(circle at 15% 40%, rgba(255,255,255,0.45) 0%, transparent 45%), radial-gradient(circle at 85% 75%, rgba(251,191,36,0.35) 0%, transparent 45%)" }} />
               <div className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
                 <div>
                   <div className="inline-flex items-center gap-2 rounded-full bg-white/15 backdrop-blur px-3 py-1 text-xs font-semibold text-white/95 mb-2">
@@ -923,7 +1012,7 @@ export function HomePage() {
                           <div className="flex items-center justify-between text-xs">
                             <span className="font-semibold text-slate-700">{m.label}</span>
                             <span className="font-mono text-[11px] text-slate-500">
-                              <span className="text-emerald-700 font-bold">{formatCurrency(m.income)}</span>{' / '}
+                              <span className="text-emerald-700 font-bold">{formatCurrency(m.income)}</span>{" / "}
                               <span className="text-rose-600 font-bold">{formatCurrency(m.expense)}</span>
                             </span>
                           </div>
@@ -994,15 +1083,15 @@ export function HomePage() {
                 </div>
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1"><User className="h-3 w-3" /> Delivery Person</p>
-                  <p className="mt-0.5 font-semibold text-slate-900">{selectedAid.delivery_person_name || selectedAid.delivery_person || selectedAid.distributed_by || 'Not specified'}</p>
+                  <p className="mt-0.5 font-semibold text-slate-900">{selectedAid.delivery_person_name || selectedAid.delivery_person || selectedAid.distributed_by || "Not specified"}</p>
                 </div>
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Status</p>
-                  <p className="mt-0.5 font-semibold text-emerald-700 capitalize">{selectedAid.status || 'approved'}</p>
+                  <p className="mt-0.5 font-semibold text-emerald-700 capitalize">{selectedAid.status || "approved"}</p>
                 </div>
                 <div className="sm:col-span-2">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Description / Notes</p>
-                  <p className="mt-0.5 font-medium text-slate-900">{selectedAid.description || selectedAid.note || '-'}</p>
+                  <p className="mt-0.5 font-medium text-slate-900">{selectedAid.description || selectedAid.note || "-"}</p>
                 </div>
               </div>
               <div>
