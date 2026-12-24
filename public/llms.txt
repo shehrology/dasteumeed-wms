@@ -1,0 +1,12 @@
+﻿# Dast E Umeed Welfare
+
+> Dast E Umeed Welfare is a community welfare organization providing ration, food assistance, and transparent financial aid to deserving families in Swabi, Pakistan.
+
+## Key Pages
+- [Home](https://dasteumeedwelfare.pages.dev/): Overview of Dast E Umeed Welfare, mission, and public transparency records.
+- [Donations](https://dasteumeedwelfare.pages.dev/donations): Verified donation records and public financial transparency.
+
+## Focus Areas
+- Ration and food distribution for deserving families
+- Transparent donation tracking and official statements
+- Community welfare operations in Swabi, Khyber Pakhtunkhwa, Pakistan
