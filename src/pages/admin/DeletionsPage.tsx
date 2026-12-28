@@ -35,7 +35,7 @@ interface DeletionRecord {
   raw?: Record<string, unknown>;
 }
 
-const RETENTION_DAYS = 90; // 3 months
+const RETENTION_DAYS = 30; // 1 month
 
 const ENTITY_LABELS: Record<string, string> = {
   donation: 'Donation',
@@ -270,7 +270,7 @@ export function AdminDeletionsPage() {
             Deleted Records &amp; Retention
           </h1>
           <p className="text-sm text-gray-500 mt-0.5">
-            Admin-only 3-month (90-day) temporary retention vault for deleted records and attached files.
+            Admin-only 1-month (30-day) temporary retention vault for deleted records and attached files.
           </p>
         </div>
         <Button variant="outline" size="sm" onClick={() => void loadDeletions()} disabled={loading}>
@@ -285,7 +285,7 @@ export function AdminDeletionsPage() {
           <p className="font-semibold">Temporary Deletion vs. Legal Financial Archival</p>
           <p>
             Deleted records are immediately hidden from all dashboards and the public website, and retained here for{' '}
-            <strong>90 days (3 months)</strong>. Before permanently deleting financial or audit records, verify the
+            <strong>30 days (1 month)</strong>. Before permanently deleting financial or audit records, verify the
             organization&apos;s legal archival retention requirements.
           </p>
         </div>
