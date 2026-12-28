@@ -1,10 +1,10 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   Building2, DollarSign, HeartHandshake, FileText, PieChart, BarChart3,
   ExternalLink, Phone, RefreshCw, ShieldCheck, Calendar,
   Download, Copy, Check, Globe, Landmark, Share2, Eye, X, FileSpreadsheet,
-  User, TrendingUp, TrendingDown, Wallet, Sparkles, Mail, MapPin, Clock, Info, MessageCircle,
+  User, TrendingUp, TrendingDown, Wallet, Sparkles, Mail, MapPin, Clock, Info, MessageCircle, ChevronDown,
 } from "lucide-react";
 import { Button } from "../../components/ui/Button";
 import { formatCurrency, formatDate } from "../../lib/utils/helpers";
@@ -21,7 +21,7 @@ const TAB_PATHS: Record<PublicTab, string> = {
   "donations": "/donations",
   "welfare-aid": "/welfare-aid",
   "statements": "/statements",
-  "home": "/",
+  "home": "/home",
   "summary": "/summary",
   "financial-reporting": "/financial-reporting",
   "about": "/about",
@@ -38,6 +38,12 @@ const TABS: { id: PublicTab; label: string; icon: React.ComponentType<{ classNam
   { id: "summary", label: "Summary", icon: PieChart },
   { id: "financial-reporting", label: "Financial Reporting", icon: BarChart3 },
   { id: "contact", label: "Contact Us", icon: Phone },
+];
+
+const VERIFICATION_TABS: { id: PublicTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { id: "donations", label: "Donations", icon: DollarSign },
+  { id: "welfare-aid", label: "Welfare Aid", icon: HeartHandshake },
+  { id: "statements", label: "Statements", icon: FileText },
 ];
 
 const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
@@ -157,6 +163,7 @@ export function HomePage() {
   const location = useLocation();
   const pathToTab: Record<string, PublicTab> = {
     "/": "home",
+    "/home": "home",
     "/summary": "summary",
     "/organization-info": "organization-info",
     "/donations": "donations",
@@ -183,6 +190,23 @@ export function HomePage() {
   const [proofUrls, setProofUrls] = useState<{ label: string; url: string }[]>([]);
   const [proofLoading, setProofLoading] = useState(false);
   const [openingPdfId, setOpeningPdfId] = useState<string | null>(null);
+  const [verifyOpen, setVerifyOpen] = useState(false);
+  const verifyMenuRef = useRef<HTMLDivElement | null>(null);
+  const isVerificationActive = activeTab === "donations" || activeTab === "welfare-aid" || activeTab === "statements";
+
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (verifyMenuRef.current && !verifyMenuRef.current.contains(e.target as Node)) {
+        setVerifyOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onDocClick);
+    return () => document.removeEventListener("mousedown", onDocClick);
+  }, []);
+
+  useEffect(() => {
+    setVerifyOpen(false);
+  }, [location.pathname]);
 
   const loadAll = async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
@@ -421,15 +445,50 @@ export function HomePage() {
           </div>
         </div>
         <div className="border-t border-slate-100 bg-white/70">
-          <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-1.5 overflow-x-auto py-2" style={{ scrollbarWidth: "none" }}>
-            {TABS.map((tab) => {
+          <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-1.5 overflow-x-auto md:overflow-visible py-2" style={{ scrollbarWidth: "none" }}>
+            {TABS.filter((t) => t.id !== "donations" && t.id !== "welfare-aid" && t.id !== "statements").map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
               return (
-                <Link key={tab.id} to={TAB_PATHS[tab.id]} className={`relative inline-flex items-center gap-2 whitespace-nowrap rounded-full px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold transition-all ${isActive ? "bg-emerald-700 text-white shadow-md shadow-emerald-700/25" : "text-slate-600 hover:bg-emerald-50 hover:text-emerald-800"}`}>
-                  <Icon className="h-4 w-4 shrink-0" />{tab.label}
-                  {isActive && <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 h-1 w-8 rounded-full bg-amber-400" />}
-                </Link>
+                <React.Fragment key={tab.id}>
+                  <Link to={TAB_PATHS[tab.id]} className={`relative inline-flex items-center gap-2 whitespace-nowrap rounded-full px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold transition-all ${isActive ? "bg-emerald-700 text-white shadow-md shadow-emerald-700/25" : "text-slate-600 hover:bg-emerald-50 hover:text-emerald-800"}`}>
+                    <Icon className="h-4 w-4 shrink-0" />{tab.label}
+                    {isActive && <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 h-1 w-8 rounded-full bg-amber-400" />}
+                  </Link>
+                  {tab.id === "organization-info" && (
+                    <div ref={verifyMenuRef} className="relative">
+                      <button
+                        type="button"
+                        onClick={() => setVerifyOpen((v) => !v)}
+                        className={`relative inline-flex items-center gap-2 whitespace-nowrap rounded-full px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold transition-all ${isVerificationActive ? "bg-emerald-700 text-white shadow-md shadow-emerald-700/25" : "text-slate-600 hover:bg-emerald-50 hover:text-emerald-800"}`}
+                      >
+                        <ShieldCheck className="h-4 w-4 shrink-0" />
+                        Verification
+                        <ChevronDown className={`h-3.5 w-3.5 transition-transform ${verifyOpen ? "rotate-180" : ""}`} />
+                        {isVerificationActive && <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 h-1 w-8 rounded-full bg-amber-400" />}
+                      </button>
+                      {verifyOpen && (
+                        <div className="absolute left-0 top-full mt-2 w-52 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl z-50">
+                          {VERIFICATION_TABS.map((vt) => {
+                            const VIcon = vt.icon;
+                            const vActive = activeTab === vt.id;
+                            return (
+                              <Link
+                                key={vt.id}
+                                to={TAB_PATHS[vt.id]}
+                                onClick={() => setVerifyOpen(false)}
+                                className={`flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold transition-colors ${vActive ? "bg-emerald-50 text-emerald-800" : "text-slate-700 hover:bg-slate-50 hover:text-emerald-700"}`}
+                              >
+                                <VIcon className="h-4 w-4 shrink-0" />
+                                {vt.label}
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </React.Fragment>
               );
             })}
           </nav>

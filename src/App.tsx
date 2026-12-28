@@ -273,6 +273,7 @@ function AppRoutes() {
     <UndoProvider>
       <Routes>
         <Route path="/" element={<HomePage />} />
+        <Route path="/home" element={<HomePage />} />
         <Route path="/summary" element={<HomePage />} />
         <Route path="/organization-info" element={<HomePage />} />
         <Route path="/about" element={<HomePage />} />
