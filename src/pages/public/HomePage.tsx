@@ -30,13 +30,13 @@ const TAB_PATHS: Record<PublicTab, string> = {
 
 const TABS: { id: PublicTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: "home", label: "Home", icon: Globe },
-  { id: "about", label: "About Us", icon: Info },
-  { id: "organization-info", label: "Organization Info", icon: Building2 },
+  { id: "summary", label: "Summary", icon: PieChart },
   { id: "donations", label: "Donations", icon: DollarSign },
   { id: "welfare-aid", label: "Welfare Aid", icon: HeartHandshake },
   { id: "statements", label: "Statements", icon: FileText },
-  { id: "summary", label: "Summary", icon: PieChart },
   { id: "financial-reporting", label: "Financial Reporting", icon: BarChart3 },
+  { id: "organization-info", label: "Organization Info", icon: Building2 },
+  { id: "about", label: "About Us", icon: Info },
   { id: "contact", label: "Contact Us", icon: Phone },
 ];
 
@@ -455,7 +455,7 @@ export function HomePage() {
                     <Icon className="h-4 w-4 shrink-0" />{tab.label}
                     {isActive && <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 h-1 w-8 rounded-full bg-amber-400" />}
                   </Link>
-                  {tab.id === "organization-info" && (
+                  {tab.id === "summary" && (
                     <div ref={verifyMenuRef} className="relative">
                       <button
                         type="button"
