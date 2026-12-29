@@ -810,7 +810,7 @@ export function HomePage() {
                       const isFirst = idx === 0;
                       const isLast = idx === arr.length - 1;
                       return (
-                        <div key={bearer.name} className="relative flex flex-col items-center lg:px-2">
+                        <div key={bearer.name} className="relative flex flex-col items-center">
                           {/* Desktop self-aligning horizontal + vertical connector */}
                           <div className="hidden lg:flex relative w-full h-7 items-end justify-center">
                             {!isFirst && (
@@ -823,6 +823,7 @@ export function HomePage() {
                           </div>
 
                           {/* Card */}
+                          <div className="w-full h-full lg:px-2">
                           <div className="flex w-full h-full flex-col items-center text-center rounded-2xl border border-slate-200 bg-white p-5 shadow-sm hover:shadow-md hover:border-amber-400/70 hover:-translate-y-0.5 transition-all duration-300">
                             <div className="h-0.5 w-8 rounded-full bg-amber-400 mb-3" />
                             <h4 className="text-base font-bold text-emerald-950 leading-snug">
@@ -834,6 +835,7 @@ export function HomePage() {
                             <p className="mt-2.5 text-xs text-slate-600 leading-relaxed">
                               {bearer.desc}
                             </p>
+                          </div>
                           </div>
                         </div>
                       );
