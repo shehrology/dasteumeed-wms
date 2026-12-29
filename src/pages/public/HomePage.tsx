@@ -738,6 +738,180 @@ export function HomePage() {
                 );
               })}
             </div>
+
+            {/* Organizational Chart - Appended at bottom of Organization Info */}
+            <div className="pt-4 border-t border-emerald-200/70">
+              <div className="overflow-hidden rounded-3xl border border-emerald-200 bg-white shadow-sm">
+                <div className="h-1.5 w-full bg-gradient-to-r from-emerald-700 via-amber-400 to-emerald-700" />
+                <div className="bg-gradient-to-b from-emerald-50/80 to-white px-5 py-7 sm:px-8 sm:py-9">
+                  <div className="text-center mb-8">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/80 bg-amber-50 px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-800">
+                      <ShieldCheck className="h-3.5 w-3.5 text-amber-600" /> Governance &amp; Leadership
+                    </span>
+                    <h2 className="mt-3 text-2xl sm:text-3xl font-extrabold tracking-tight text-emerald-900">
+                      Organizational Chart
+                    </h2>
+                    <p className="mt-1.5 text-xs sm:text-sm text-slate-600 max-w-2xl mx-auto">
+                      Official management hierarchy and volunteer structure of DAST-E-UMEED WELFARE.
+                    </p>
+                  </div>
+
+                  {/* Level 1: Organization Name */}
+                  <div className="flex flex-col items-center">
+                    <div className="w-full max-w-md rounded-2xl border-2 border-amber-400 bg-gradient-to-br from-emerald-800 via-emerald-700 to-teal-700 px-6 py-4 text-center text-white shadow-md">
+                      <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-300">Level 1 • Organization</p>
+                      <h3 className="mt-1 text-lg sm:text-xl font-extrabold tracking-wide">DAST-E-UMEED WELFARE</h3>
+                    </div>
+
+                    {/* Connector */}
+                    <div className="h-7 w-0.5 bg-emerald-300" />
+
+                    {/* Level 2: President */}
+                    <div className="w-full max-w-lg rounded-2xl border-2 border-emerald-600 bg-gradient-to-br from-emerald-50 via-white to-amber-50/40 p-5 sm:p-6 text-center shadow-md hover:shadow-lg transition-shadow">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-700 px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                        President
+                      </span>
+                      <h4 className="mt-2.5 text-xl sm:text-2xl font-extrabold text-emerald-950">Komail Ali Khan</h4>
+                      <p className="text-xs font-semibold uppercase tracking-wider text-amber-700 mt-0.5">Head of Organization</p>
+                      <p className="mt-2.5 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                        The President is the head of the organization and supervises all organizational activities, decisions, planning, and welfare operations.
+                      </p>
+                    </div>
+
+                    {/* Connector */}
+                    <div className="h-7 w-0.5 bg-emerald-300" />
+
+                    {/* Level 3: Chairman Committee */}
+                    <div className="w-full max-w-lg rounded-2xl border border-amber-300 bg-white p-5 text-center shadow-sm hover:shadow-md transition-shadow">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 border border-amber-300 px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-900">
+                        Chairman Committee
+                      </span>
+                      <h4 className="mt-2 text-lg sm:text-xl font-bold text-slate-900">Shayan Ali Khan</h4>
+                      <p className="mt-2 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                        The Chairman Committee is personally selected by the President. This position assists the President in organizing, managing, and supervising ration distribution activities and related field operations.
+                      </p>
+                    </div>
+
+                    {/* Connector to Office Bearers */}
+                    <div className="h-7 w-0.5 bg-emerald-300" />
+                    <div className="hidden lg:block w-3/4 h-0.5 bg-emerald-300" />
+                  </div>
+
+                  {/* Level 4: Office Bearers */}
+                  <div className="mt-4 lg:mt-0">
+                    <div className="text-center lg:hidden mb-3">
+                      <span className="inline-block rounded-full bg-emerald-100 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-800">
+                        Office Bearers Under the President
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:pt-5">
+                      {[
+                        {
+                          name: "Hasnain",
+                          role: "Finance Officer",
+                          items: [
+                            "Maintains financial records.",
+                            "Ensures financial transparency and accountability.",
+                          ],
+                        },
+                        {
+                          name: "Danyal Siraj",
+                          role: "Information Secretary",
+                          items: [
+                            "Handles official information and announcements.",
+                            "Communicates important updates to members.",
+                            "Manages meeting information and organizational correspondence.",
+                          ],
+                        },
+                        {
+                          name: "Hammad Azhar",
+                          role: "Social Media Manager",
+                          items: [
+                            "Manages the organization's social media platforms.",
+                            "Creates and publishes posts and videos.",
+                            "Promotes welfare activities and organizational updates.",
+                          ],
+                        },
+                        {
+                          name: "Faisal Khan",
+                          role: "Advisor",
+                          items: [
+                            "Provides advice and guidance to the President.",
+                            "Offers suggestions regarding organizational matters.",
+                            "Assists the President in planning and important decisions.",
+                          ],
+                        },
+                      ].map((bearer, idx) => (
+                        <div key={idx} className="relative flex flex-col rounded-2xl border border-emerald-200 bg-white p-4 sm:p-5 shadow-sm hover:shadow-md hover:border-emerald-300 transition-all">
+                          <div className="hidden lg:block absolute -top-5 left-1/2 -translate-x-1/2 h-5 w-0.5 bg-emerald-300" />
+                          <div className="h-1 w-10 rounded-full bg-amber-400 mb-3" />
+                          <span className="inline-flex w-fit items-center rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-800">
+                            {bearer.role}
+                          </span>
+                          <h4 className="mt-2 text-base sm:text-lg font-bold text-slate-900">{bearer.name}</h4>
+                          <ul className="mt-2.5 space-y-1.5 text-xs text-slate-600 leading-relaxed flex-1">
+                            {bearer.items.map((item, i) => (
+                              <li key={i} className="flex items-start gap-2">
+                                <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0" />
+                                <span>{item}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Connector to General Members */}
+                  <div className="flex flex-col items-center my-6">
+                    <div className="h-7 w-0.5 bg-emerald-300" />
+                    <span className="rounded-full border border-emerald-300 bg-emerald-700 px-4 py-1 text-[11px] font-bold uppercase tracking-wider text-white shadow-sm">
+                      Level 5 • General Members
+                    </span>
+                  </div>
+
+                  {/* Level 5: General Members */}
+                  <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 sm:p-6">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                      {[
+                        "Tabassam Ji",
+                        "Ahmar Noor",
+                        "Danyal Khan",
+                        "Shehryar Khan",
+                        "Shahbaz Yousafzai",
+                      ].map((member, idx) => (
+                        <div key={idx} className="flex flex-col items-center justify-center rounded-xl border border-emerald-200/80 bg-white px-3 py-3.5 text-center shadow-sm hover:shadow-md hover:border-amber-300 transition-all">
+                          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-100 text-xs font-extrabold text-emerald-800 border border-emerald-200">
+                            {idx + 1}
+                          </span>
+                          <p className="mt-2 text-sm font-bold text-slate-900">{member}</p>
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700 mt-0.5">General Member</p>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="mt-5 rounded-xl border border-amber-200/80 bg-white px-4 py-4 sm:px-5">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-amber-800 mb-2">
+                        General Member Responsibilities
+                      </p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm text-slate-600">
+                        {[
+                          "Participate in welfare activities.",
+                          "Support ration distribution operations.",
+                          "Cooperate with the organization in community service.",
+                          "Assist in identifying and supporting deserving families.",
+                        ].map((resp, i) => (
+                          <div key={i} className="flex items-start gap-2">
+                            <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-amber-500 shrink-0" />
+                            <span>{resp}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         )}
 
