@@ -4,20 +4,11 @@ const SCRIPT_URL =
   "https://script.google.com/macros/s/AKfycbzovzJuVQmePvyNcHUwP0WGhOVj8Zp3j-Apuc5SuoCAVj0Kcn247w0LontQ8lIu9p3q/exec";
 
 const SUPPORT_OPTIONS = [
-  "Ration Distribution / راشن کی تقسیم",
   "Financial Support / مالی تعاون",
   "Suggestions & Guidance / مشورے اور رہنمائی",
   "Social Media Promotion / سوشل میڈیا پر تشہیر",
   "Donor Connections / ڈونرز سے رابطہ",
-  "Organizational Activities / تنظیمی سرگرمیاں",
   "Other / دیگر",
-];
-
-const AVAILABILITY_OPTIONS = [
-  "Weekly / ہفتہ وار",
-  "Monthly / ماہانہ",
-  "Occasionally / کبھی کبھار",
-  "Whenever Needed / ضرورت کے وقت",
 ];
 
 export default function MembershipForm() {
@@ -26,10 +17,8 @@ export default function MembershipForm() {
   const [whatsapp, setWhatsapp] = useState("");
   const [email, setEmail] = useState("");
   const [city, setCity] = useState("Swabi");
-  const [occupation, setOccupation] = useState("");
   const [category, setCategory] = useState("");
   const [supportAreas, setSupportAreas] = useState<string[]>([]);
-  const [availability, setAvailability] = useState("");
   const [whatsappGroup, setWhatsappGroup] = useState("");
   const [suggestions, setSuggestions] = useState("");
   const [confirmMembership, setConfirmMembership] = useState(false);
@@ -57,10 +46,6 @@ export default function MembershipForm() {
       setError("Please select at least one way you would like to support.");
       return;
     }
-    if (!availability) {
-      setError("Please select your time availability.");
-      return;
-    }
     if (!whatsappGroup) {
       setError("Please select whether you want to join WhatsApp group discussions.");
       return;
@@ -82,10 +67,10 @@ export default function MembershipForm() {
           whatsapp: whatsapp.trim(),
           email: email.trim(),
           city: city.trim(),
-          occupation: occupation.trim(),
+          occupation: "",
           category,
           supportAreas,
-          availability,
+          availability: "",
           whatsappGroup,
           suggestions: suggestions.trim(),
           confirmMembership,
@@ -106,10 +91,8 @@ export default function MembershipForm() {
     setWhatsapp("");
     setEmail("");
     setCity("Swabi");
-    setOccupation("");
     setCategory("");
     setSupportAreas([]);
-    setAvailability("");
     setWhatsappGroup("");
     setSuggestions("");
     setConfirmMembership(false);
@@ -151,11 +134,11 @@ export default function MembershipForm() {
       onSubmit={handleSubmit}
       className="w-full space-y-6 rounded-3xl border border-emerald-100 bg-white p-5 sm:p-8 shadow-sm"
     >
-      {/* Section A: Personal Information */}
+      {/* Personal Information */}
       <div className="space-y-4">
         <div className="border-b border-emerald-100 pb-2">
           <h3 className="text-lg font-bold text-emerald-900">
-            Section A: Personal Information / ذاتی معلومات
+            Personal Information / ذاتی معلومات
           </h3>
           <p className="text-xs text-gray-500">
             Fields marked with <span className="text-red-600">*</span> are required.
@@ -231,28 +214,14 @@ export default function MembershipForm() {
               className="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100"
             />
           </div>
-
-          <div>
-            <label className="mb-1 block text-sm font-medium text-gray-800">
-              Occupation / پیشہ <span className="text-red-600">*</span>
-            </label>
-            <input
-              type="text"
-              required
-              value={occupation}
-              onChange={(e) => setOccupation(e.target.value)}
-              placeholder="e.g. Student, Teacher, Business"
-              className="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100"
-            />
-          </div>
         </div>
       </div>
 
-      {/* Section B: Membership Selection */}
+      {/* Membership Selection */}
       <div className="space-y-3">
         <div className="border-b border-emerald-100 pb-2">
           <h3 className="text-lg font-bold text-emerald-900">
-            Section B: Membership Selection / ممبرشپ کا انتخاب <span className="text-red-600">*</span>
+            Membership Selection / ممبرشپ کا انتخاب <span className="text-red-600">*</span>
           </h3>
         </div>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -312,11 +281,11 @@ export default function MembershipForm() {
         </div>
       </div>
 
-      {/* Section C: Participation & Support */}
+      {/* Participation & Support */}
       <div className="space-y-4">
         <div className="border-b border-emerald-100 pb-2">
           <h3 className="text-lg font-bold text-emerald-900">
-            Section C: Participation &amp; Support / تعاون اور شرکت
+            Participation &amp; Support / تعاون اور شرکت
           </h3>
         </div>
 
@@ -347,68 +316,37 @@ export default function MembershipForm() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div>
-            <label className="mb-2 block text-sm font-medium text-gray-800">
-              How much time can you give? / آپ کتنا وقت دے سکتے ہیں؟{" "}
-              <span className="text-red-600">*</span>
-            </label>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {AVAILABILITY_OPTIONS.map((opt) => (
-                <label
-                  key={opt}
-                  className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm transition ${
-                    availability === opt
-                      ? "border-emerald-600 bg-emerald-50 font-medium text-emerald-900"
-                      : "border-gray-200 text-gray-700 hover:border-emerald-300"
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="availability"
-                    value={opt}
-                    checked={availability === opt}
-                    onChange={(e) => setAvailability(e.target.value)}
-                    className="h-4 w-4 text-emerald-700 focus:ring-emerald-600"
-                  />
-                  <span>{opt}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <label className="mb-2 block text-sm font-medium text-gray-800">
-              WhatsApp Group Discussions? / واٹس ایپ گروپ میں شرکت؟{" "}
-              <span className="text-red-600">*</span>
-            </label>
-            <div className="grid grid-cols-2 gap-2">
-              {["Yes / جی ہاں", "No / نہیں"].map((opt) => (
-                <label
-                  key={opt}
-                  className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2.5 text-sm transition ${
-                    whatsappGroup === opt
-                      ? "border-emerald-600 bg-emerald-50 font-medium text-emerald-900"
-                      : "border-gray-200 text-gray-700 hover:border-emerald-300"
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="whatsappGroup"
-                    value={opt}
-                    checked={whatsappGroup === opt}
-                    onChange={(e) => setWhatsappGroup(e.target.value)}
-                    className="h-4 w-4 text-emerald-700 focus:ring-emerald-600"
-                  />
-                  <span>{opt}</span>
-                </label>
-              ))}
-            </div>
+        <div>
+          <label className="mb-2 block text-sm font-medium text-gray-800">
+            WhatsApp Group Discussions? / واٹس ایپ گروپ میں شرکت؟{" "}
+            <span className="text-red-600">*</span>
+          </label>
+          <div className="grid grid-cols-2 gap-2 sm:max-w-md">
+            {["Yes / جی ہاں", "No / نہیں"].map((opt) => (
+              <label
+                key={opt}
+                className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2.5 text-sm transition ${
+                  whatsappGroup === opt
+                    ? "border-emerald-600 bg-emerald-50 font-medium text-emerald-900"
+                    : "border-gray-200 text-gray-700 hover:border-emerald-300"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="whatsappGroup"
+                  value={opt}
+                  checked={whatsappGroup === opt}
+                  onChange={(e) => setWhatsappGroup(e.target.value)}
+                  className="h-4 w-4 text-emerald-700 focus:ring-emerald-600"
+                />
+                <span>{opt}</span>
+              </label>
+            ))}
           </div>
         </div>
       </div>
 
-      {/* Section D: Suggestions */}
+      {/* Suggestions */}
       <div className="space-y-2">
         <label className="block text-sm font-medium text-gray-800">
           Do you have any suggestions or ideas for Dast-e-Umeed? / دستِ امید کے لیے کوئی مشورہ؟
@@ -423,7 +361,7 @@ export default function MembershipForm() {
         />
       </div>
 
-      {/* Section E: Confirmations */}
+      {/* Confirmations */}
       <div className="space-y-3 rounded-2xl border border-emerald-100 bg-emerald-50/50 p-4">
         <label className="flex cursor-pointer items-start gap-3 text-sm text-gray-800">
           <input
