@@ -435,7 +435,7 @@ export function HomePage() {
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-emerald-50/30 text-slate-900 flex flex-col">
       <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/85 backdrop-blur-md shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-[1600px] 2xl:max-w-[94%] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12">
           <div className="h-16 flex items-center justify-between gap-4">
             <Link to="/" className="flex items-center gap-3 min-w-0 group">
               <div className="relative shrink-0">
@@ -461,7 +461,7 @@ export function HomePage() {
           </div>
         </div>
         <div className="border-t border-slate-100 bg-white/70">
-          <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-1.5 overflow-x-auto md:overflow-visible py-2" style={{ scrollbarWidth: "none" }}>
+          <nav className="max-w-[1600px] 2xl:max-w-[94%] mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 flex items-center gap-1.5 overflow-x-auto md:overflow-visible py-2" style={{ scrollbarWidth: "none" }}>
             {TABS.filter((t) => t.id !== "donations" && t.id !== "welfare-aid" && t.id !== "statements").map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
@@ -511,7 +511,7 @@ export function HomePage() {
         </div>
       </header>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+      <main className="flex-1 max-w-[1600px] 2xl:max-w-[94%] w-full mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 py-6 sm:py-8 space-y-6">
         {error && (
           <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 shadow-sm">
             <ShieldCheck className="h-5 w-5 shrink-0 mt-0.5" /><div className="flex-1">{error}</div>
@@ -1214,7 +1214,7 @@ export function HomePage() {
         </div>
       )}
 
-      <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pb-6">
+      <div className="max-w-[1600px] 2xl:max-w-[94%] w-full mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 pb-6">
         <AppFooter />
       </div>
     </div>
