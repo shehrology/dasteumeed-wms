@@ -740,14 +740,15 @@ export function HomePage() {
             </div>
 
             {/* Organizational Chart - Appended at bottom of Organization Info */}
-            <div className="pt-6 border-t border-slate-200/80">
-              <div className="overflow-hidden rounded-3xl border border-emerald-200/70 bg-white shadow-sm">
-                <div className="h-1.5 w-full bg-gradient-to-r from-emerald-900 via-amber-400 to-emerald-900" />
-                <div className="bg-gradient-to-b from-emerald-50/40 via-white to-white px-5 py-8 sm:px-8 sm:py-10">
+            <div className="pt-8 border-t border-slate-200/80">
+              <div className="overflow-hidden rounded-3xl border border-emerald-900/10 bg-white shadow-sm">
+                {/* Top accent bar */}
+                <div className="h-1.5 w-full bg-gradient-to-r from-emerald-950 via-amber-400 to-emerald-950" />
 
-                  {/* Branded Header */}
+                <div className="px-4 py-8 sm:px-8 sm:py-12">
+                  {/* Top: Organization Name + President */}
                   <div className="flex flex-col items-center">
-                    <div className="inline-flex flex-col items-center rounded-2xl bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-800 px-8 py-4 text-center shadow-lg border border-amber-400/40">
+                    <div className="inline-flex flex-col items-center rounded-2xl bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-800 px-8 py-4 text-center shadow-md border border-amber-400/50">
                       <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-amber-300">
                         Organizational Chart
                       </span>
@@ -756,16 +757,16 @@ export function HomePage() {
                       </h2>
                     </div>
 
-                    {/* Connector */}
-                    <div className="h-7 w-0.5 bg-gradient-to-b from-amber-400 to-emerald-300" />
+                    {/* Vertical line: Organization -> President */}
+                    <div className="h-7 w-[2px] bg-emerald-800/35" />
 
-                    {/* President Card (Most Prominent) */}
-                    <div className="w-full max-w-md rounded-2xl border border-emerald-700/20 bg-white p-6 sm:p-7 text-center shadow-lg ring-1 ring-amber-400/30 hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300">
-                      <div className="mx-auto mb-3 h-1 w-14 rounded-full bg-gradient-to-r from-emerald-700 via-amber-400 to-emerald-700" />
+                    {/* President Card */}
+                    <div className="w-full max-w-md rounded-2xl border border-emerald-800/15 bg-gradient-to-b from-emerald-50/40 via-white to-white p-6 sm:p-7 text-center shadow-md ring-1 ring-amber-400/35 hover:shadow-lg transition-shadow duration-300">
+                      <div className="mx-auto mb-3 h-0.5 w-14 rounded-full bg-gradient-to-r from-emerald-800 via-amber-400 to-emerald-800" />
                       <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-emerald-950">
                         Komail Ali Khan
                       </h3>
-                      <p className="mt-1 text-xs font-bold uppercase tracking-[0.18em] text-amber-700">
+                      <p className="mt-1 text-xs font-bold uppercase tracking-[0.2em] text-amber-700">
                         President
                       </p>
                       <p className="mt-3 text-sm text-slate-600 leading-relaxed">
@@ -773,88 +774,100 @@ export function HomePage() {
                       </p>
                     </div>
 
-                    {/* Connector to 5 Office Bearers */}
-                    <div className="h-7 w-0.5 bg-emerald-300" />
-                    <div className="hidden lg:block w-[82%] h-0.5 bg-emerald-300" />
+                    {/* Single vertical stem: President -> Horizontal branch (Desktop) */}
+                    <div className="hidden lg:block h-7 w-[2px] bg-emerald-800/35" />
                   </div>
 
-                  {/* All 5 Office Bearers in One Row (Desktop) */}
-                  <div className="mt-4 lg:mt-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 lg:pt-5">
+                  {/* Office Bearers: 5 Equal Columns with Self-Aligning CSS Branch Connectors */}
+                  <div className="mt-6 lg:mt-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 lg:gap-0">
                     {[
-                      {
-                        name: "Shayan Ali Khan",
-                        role: "Chairman Committee",
-                        desc: "Assists the President in managing and supervising ration distribution activities.",
-                      },
                       {
                         name: "Hasnain",
                         role: "Finance Officer",
-                        desc: "Manages financial records, income, and expenses.",
+                        desc: "Manages financial records and expenses.",
                       },
                       {
                         name: "Danyal Siraj",
                         role: "Information Secretary",
-                        desc: "Handles official announcements, communication, and meeting updates.",
+                        desc: "Handles official announcements and communication.",
                       },
                       {
                         name: "Hammad Azhar",
                         role: "Social Media Manager",
-                        desc: "Manages social media and promotes organizational activities.",
+                        desc: "Manages social media and promotes welfare activities.",
                       },
                       {
                         name: "Faisal Khan",
                         role: "Advisor",
-                        desc: "Provides guidance and advice to the President on organizational matters.",
+                        desc: "Provides guidance and advice to the President.",
                       },
-                    ].map((bearer, idx) => (
-                      <div
-                        key={idx}
-                        className="relative flex flex-col items-center text-center rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm hover:shadow-md hover:border-emerald-300 hover:-translate-y-0.5 transition-all duration-300"
-                      >
-                        <div className="hidden lg:block absolute -top-5 left-1/2 -translate-x-1/2 h-5 w-0.5 bg-emerald-300" />
-                        <div className="h-0.5 w-8 rounded-full bg-amber-400 mb-3" />
-                        <h4 className="text-base font-bold text-slate-900 leading-snug">
-                          {bearer.name}
-                        </h4>
-                        <p className="mt-1 text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-                          {bearer.role}
-                        </p>
-                        <p className="mt-2.5 text-xs text-slate-600 leading-relaxed">
-                          {bearer.desc}
-                        </p>
-                      </div>
-                    ))}
+                      {
+                        name: "Shayan Ali Khan",
+                        role: "Chairman Committee",
+                        desc: "Assists the President in managing and supervising ration distribution.",
+                      },
+                    ].map((bearer, idx, arr) => {
+                      const isFirst = idx === 0;
+                      const isLast = idx === arr.length - 1;
+                      return (
+                        <div key={bearer.name} className="relative flex flex-col items-center lg:px-2">
+                          {/* Desktop self-aligning horizontal + vertical connector */}
+                          <div className="hidden lg:flex relative w-full h-7 items-end justify-center">
+                            {!isFirst && (
+                              <span className="absolute top-0 left-0 w-1/2 h-[2px] bg-emerald-800/35" />
+                            )}
+                            {!isLast && (
+                              <span className="absolute top-0 right-0 w-1/2 h-[2px] bg-emerald-800/35" />
+                            )}
+                            <span className="w-[2px] h-full bg-emerald-800/35" />
+                          </div>
+
+                          {/* Card */}
+                          <div className="flex w-full h-full flex-col items-center text-center rounded-2xl border border-slate-200 bg-white p-5 shadow-sm hover:shadow-md hover:border-amber-400/70 hover:-translate-y-0.5 transition-all duration-300">
+                            <div className="h-0.5 w-8 rounded-full bg-amber-400 mb-3" />
+                            <h4 className="text-base font-bold text-emerald-950 leading-snug">
+                              {bearer.name}
+                            </h4>
+                            <p className="mt-1 text-[11px] font-bold uppercase tracking-wider text-emerald-800">
+                              {bearer.role}
+                            </p>
+                            <p className="mt-2.5 text-xs text-slate-600 leading-relaxed">
+                              {bearer.desc}
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
 
-                  {/* Connector to General Members */}
-                  <div className="flex flex-col items-center my-7">
-                    <div className="h-6 w-0.5 bg-emerald-300" />
-                    <span className="rounded-full border border-emerald-200 bg-emerald-50 px-5 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-emerald-900">
-                      General Members
-                    </span>
-                  </div>
+                  {/* Separate Section: General Members (No connecting lines) */}
+                  <div className="mt-10 pt-8 border-t border-slate-200/80">
+                    <div className="text-center mb-5">
+                      <span className="inline-flex items-center rounded-full border border-amber-300/70 bg-emerald-950 px-5 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300">
+                        General Members
+                      </span>
+                    </div>
 
-                  {/* General Members (Names & Designation Only) */}
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
-                    {[
-                      "Tabassam Ji",
-                      "Ahmar Noor",
-                      "Danyal Khan",
-                      "Shehryar Khan",
-                      "Shahbaz Yousafzai",
-                    ].map((member, idx) => (
-                      <div
-                        key={idx}
-                        className="flex flex-col items-center justify-center rounded-2xl border border-slate-200/80 bg-slate-50/50 px-3 py-4 text-center hover:bg-white hover:border-amber-300 hover:shadow-sm transition-all duration-200"
-                      >
-                        <p className="text-sm font-bold text-slate-900">{member}</p>
-                        <p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-700">
-                          General Member
-                        </p>
-                      </div>
-                    ))}
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+                      {[
+                        "Tabassam Ji",
+                        "Ahmar Noor",
+                        "Danyal Khan",
+                        "Shehryar Khan",
+                        "Shahbaz Yousafzai",
+                      ].map((member) => (
+                        <div
+                          key={member}
+                          className="flex flex-col items-center justify-center rounded-2xl border border-slate-200/90 bg-slate-50/70 px-3 py-4 text-center hover:bg-white hover:border-amber-400/60 hover:shadow-sm transition-all duration-200"
+                        >
+                          <p className="text-sm font-bold text-emerald-950">{member}</p>
+                          <p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-700">
+                            General Member
+                          </p>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-
                 </div>
               </div>
             </div>
