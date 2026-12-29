@@ -636,11 +636,11 @@ export function HomePage() {
                 </a>
               </div>
             </div>
-            <div className="overflow-hidden rounded-3xl border border-emerald-100 bg-white shadow-sm">
+            <div className="w-full">
               <iframe
                 src="https://docs.google.com/forms/d/e/1FAIpQLSelbLO4k7IOEaT60l1wdo-aYJ2dnN_6Qbg3an9swZ-89Wp7_w/viewform?embedded=true"
                 title="DAST-E-UMEED WELFARE – Membership Registration Form"
-                className="w-full min-h-[2543px] border-0"
+                className="w-full h-[2900px] border-0"
                 loading="lazy"
               >
                 Loading…
