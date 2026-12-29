@@ -17,12 +17,13 @@ import {
   ExternalLink,
   Copy,
   Check,
-  ShieldCheck,
+  ShieldCheck, ArrowUp, ArrowDown, Users,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase/client';
 import { useAuth } from '../contexts/AuthContext';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
+import { OrganizationalChart, type OrgChartCategory, type OrgChartMember } from '../components/organization/OrganizationalChart';
 
 export type SectionTheme = 'emerald' | 'blue' | 'purple' | 'amber' | 'rose';
 export type SectionIcon = 'building' | 'contact' | 'social' | 'bank' | 'document' | 'globe';
@@ -176,7 +177,182 @@ export function OrganizationInfoPage() {
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [draftSection, setDraftSection] = useState<OrgSection | null>(null);
+const [draftSection, setDraftSection] = useState<OrgSection | null>(null);
+
+  // Section B: Organizational Chart State
+  const [chartMembers, setChartMembers] = useState<OrgChartMember[]>([]);
+  const [chartLoading, setChartLoading] = useState(true);
+  const [chartSaving, setChartSaving] = useState(false);
+  const [editingMemberId, setEditingMemberId] = useState<string | null>(null);
+  const [memberForm, setMemberForm] = useState<{
+    full_name: string;
+    designation: string;
+    description: string;
+    category: OrgChartCategory;
+    display_order: number;
+    is_active: boolean;
+  }>({
+    full_name: '',
+    designation: '',
+    description: '',
+    category: 'office_bearer',
+    display_order: 1,
+    is_active: true,
+  });
+
+  const loadChartMembers = async () => {
+    try {
+      let query = supabase
+        .from('organizational_chart')
+        .select('*')
+        .order('category', { ascending: true })
+        .order('display_order', { ascending: true })
+        .order('created_at', { ascending: true });
+      if (!isAdmin) {
+        query = query.eq('is_active', true);
+      }
+      const { data, error } = await query;
+      if (!error && Array.isArray(data)) {
+        setChartMembers(data as OrgChartMember[]);
+      }
+    } catch (err) {
+      console.error('Failed to load organizational chart members:', err);
+    } finally {
+      setChartLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadChartMembers();
+    const channel = supabase
+      .channel('org-chart-admin-sync')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'organizational_chart' },
+        () => { void loadChartMembers(); }
+      )
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [isAdmin]);
+
+  const resetMemberForm = () => {
+    setEditingMemberId(null);
+    setMemberForm({
+      full_name: '',
+      designation: '',
+      description: '',
+      category: 'office_bearer',
+      display_order: chartMembers.filter((m) => m.category === 'office_bearer').length + 1,
+      is_active: true,
+    });
+  };
+
+  const handleSaveMember = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isAdmin) return;
+    if (!memberForm.full_name.trim() || !memberForm.designation.trim()) {
+      showToast('error', 'Full Name and Designation are required.');
+      return;
+    }
+    setChartSaving(true);
+    try {
+      const payload = {
+        full_name: memberForm.full_name.trim(),
+        designation: memberForm.designation.trim(),
+        description: memberForm.description.trim(),
+        category: memberForm.category,
+        display_order: Number(memberForm.display_order) || 1,
+        is_active: memberForm.is_active,
+        updated_at: new Date().toISOString(),
+      };
+      if (editingMemberId) {
+        const { error } = await supabase.from('organizational_chart').update(payload).eq('id', editingMemberId);
+        if (error) throw error;
+        showToast('success', 'Member updated and synchronized everywhere.');
+      } else {
+        const { error } = await supabase.from('organizational_chart').insert(payload);
+        if (error) throw error;
+        showToast('success', 'New member added and synchronized everywhere.');
+      }
+      resetMemberForm();
+      await loadChartMembers();
+    } catch (err: any) {
+      showToast('error', err?.message || 'Failed to save member.');
+    } finally {
+      setChartSaving(false);
+    }
+  };
+
+  const handleEditMember = (m: OrgChartMember) => {
+    if (!isAdmin) return;
+    setEditingMemberId(m.id);
+    setMemberForm({
+      full_name: m.full_name,
+      designation: m.designation,
+      description: m.description || '',
+      category: m.category,
+      display_order: m.display_order,
+      is_active: m.is_active,
+    });
+  };
+
+  const handleDeleteMember = async (m: OrgChartMember) => {
+    if (!isAdmin) return;
+    if (!confirm(`Remove "${m.full_name}" (${m.designation}) from the Organizational Chart?`)) return;
+    setChartSaving(true);
+    try {
+      const { error } = await supabase.from('organizational_chart').delete().eq('id', m.id);
+      if (error) throw error;
+      showToast('success', 'Member removed from Organizational Chart.');
+      if (editingMemberId === m.id) resetMemberForm();
+      await loadChartMembers();
+    } catch (err: any) {
+      showToast('error', err?.message || 'Failed to remove member.');
+    } finally {
+      setChartSaving(false);
+    }
+  };
+
+  const handleToggleActive = async (m: OrgChartMember) => {
+    if (!isAdmin) return;
+    setChartSaving(true);
+    try {
+      const { error } = await supabase
+        .from('organizational_chart')
+        .update({ is_active: !m.is_active, updated_at: new Date().toISOString() })
+        .eq('id', m.id);
+      if (error) throw error;
+      showToast('success', `Member ${!m.is_active ? 'activated' : 'deactivated'}.`);
+      await loadChartMembers();
+    } catch (err: any) {
+      showToast('error', err?.message || 'Failed to update status.');
+    } finally {
+      setChartSaving(false);
+    }
+  };
+
+  const handleMoveOrder = async (m: OrgChartMember, dir: 'up' | 'down') => {
+    if (!isAdmin) return;
+    const sameCat = chartMembers
+      .filter((x) => x.category === m.category)
+      .sort((a, b) => a.display_order - b.display_order);
+    const idx = sameCat.findIndex((x) => x.id === m.id);
+    const swapIdx = dir === 'up' ? idx - 1 : idx + 1;
+    if (idx < 0 || swapIdx < 0 || swapIdx >= sameCat.length) return;
+    const other = sameCat[swapIdx];
+    setChartSaving(true);
+    try {
+      await Promise.all([
+        supabase.from('organizational_chart').update({ display_order: other.display_order }).eq('id', m.id),
+        supabase.from('organizational_chart').update({ display_order: m.display_order }).eq('id', other.id),
+      ]);
+      await loadChartMembers();
+    } catch (err: any) {
+      showToast('error', err?.message || 'Failed to reorder.');
+    } finally {
+      setChartSaving(false);
+    }
+  };
 
   const showToast = (type: 'success' | 'error', text: string) => {
     setFeedback({ type, text });
@@ -218,7 +394,29 @@ export function OrganizationInfoPage() {
         if (active) setLoading(false);
       }
     })();
-    return () => { active = false; };
+const channel = supabase
+      .channel('org-info-staff-sync')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'config_settings', filter: `category=eq.${SETTING_CATEGORY}` },
+        async () => {
+          const { data } = await supabase
+            .from('config_settings')
+            .select('value')
+            .eq('category', SETTING_CATEGORY)
+            .eq('key', SETTING_KEY)
+            .maybeSingle();
+          if (active && data?.value) {
+            const parsed = typeof data.value === 'string' ? JSON.parse(data.value) : data.value;
+            if (Array.isArray(parsed) && parsed.length > 0) setSections(parsed as OrgSection[]);
+          }
+        }
+      )
+      .subscribe();
+    return () => {
+      active = false;
+      void supabase.removeChannel(channel);
+    };
   }, []);
 
   const persistSections = async (next: OrgSection[]) => {
@@ -627,6 +825,218 @@ export function OrganizationInfoPage() {
           })}
         </div>
       )}
+
+      {/* SECTION B: Centralized Organizational Chart */}
+      <div className="pt-6 border-t border-gray-200 space-y-6">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
+              <Users className="h-5 w-5 text-emerald-700" /> Organizational Chart
+            </h2>
+            <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
+              {isAdmin
+                ? 'Add, edit, remove, or reorder members. All changes sync live across every dashboard and the public website.'
+                : 'Live organizational hierarchy (view-only access).'}
+            </p>
+          </div>
+          {!isAdmin && (
+            <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-gray-100 border border-gray-200 px-3 py-1 text-xs font-semibold text-gray-700">
+              <Lock className="h-3.5 w-3.5" /> View Only
+            </span>
+          )}
+        </div>
+
+        {isAdmin && (
+          <div className="grid gap-6 lg:grid-cols-3">
+            {/* Add / Edit Form */}
+            <Card className="border-emerald-200/80 shadow-sm lg:col-span-1">
+              <CardHeader className="border-b border-gray-100 bg-emerald-50/40 pb-3">
+                <CardTitle className="text-base font-bold text-gray-900">
+                  {editingMemberId ? 'Edit Member' : 'Add New Member'}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-4">
+                <form onSubmit={(e) => void handleSaveMember(e)} className="space-y-3">
+                  <div>
+                    <label className="text-xs font-semibold text-gray-700">Full Name *</label>
+                    <input
+                      value={memberForm.full_name}
+                      onChange={(e) => setMemberForm({ ...memberForm, full_name: e.target.value })}
+                      placeholder="e.g., Ali Khan"
+                      className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-gray-700">Designation *</label>
+                    <input
+                      value={memberForm.designation}
+                      onChange={(e) => setMemberForm({ ...memberForm, designation: e.target.value })}
+                      placeholder="e.g., Finance Officer"
+                      className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+                      required
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-xs font-semibold text-gray-700">Category</label>
+                      <select
+                        value={memberForm.category}
+                        onChange={(e) => setMemberForm({ ...memberForm, category: e.target.value as OrgChartCategory })}
+                        className="mt-1 w-full rounded-lg border border-gray-300 px-2.5 py-2 text-xs focus:border-emerald-500 focus:outline-none bg-white"
+                      >
+                        <option value="president">President</option>
+                        <option value="office_bearer">Office Bearer</option>
+                        <option value="general_member">General Member</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-gray-700">Display Order</label>
+                      <input
+                        type="number"
+                        min={1}
+                        value={memberForm.display_order}
+                        onChange={(e) => setMemberForm({ ...memberForm, display_order: Number(e.target.value) })}
+                        className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-gray-700">Short Description / Responsibilities</label>
+                    <textarea
+                      rows={2}
+                      value={memberForm.description}
+                      onChange={(e) => setMemberForm({ ...memberForm, description: e.target.value })}
+                      placeholder="Optional short responsibility..."
+                      className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+                    />
+                  </div>
+                  <label className="flex items-center gap-2 text-xs font-medium text-gray-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={memberForm.is_active}
+                      onChange={(e) => setMemberForm({ ...memberForm, is_active: e.target.checked })}
+                      className="rounded border-gray-300 text-emerald-600 focus:ring-emerald-500"
+                    />
+                    Active (visible on dashboards &amp; public website)
+                  </label>
+                  <div className="flex gap-2 pt-1">
+                    <Button type="submit" disabled={chartSaving} className="flex-1 bg-emerald-700 hover:bg-emerald-800 text-white">
+                      <Save className="mr-1.5 h-4 w-4" />
+                      {editingMemberId ? 'Update Member' : 'Save Member'}
+                    </Button>
+                    {editingMemberId && (
+                      <Button type="button" variant="outline" onClick={resetMemberForm} disabled={chartSaving}>
+                        <X className="h-4 w-4" />
+                      </Button>
+                    )}
+                  </div>
+                </form>
+              </CardContent>
+            </Card>
+
+            {/* Members Management Table */}
+            <Card className="border-gray-200 shadow-sm lg:col-span-2 overflow-hidden">
+              <CardHeader className="border-b border-gray-100 bg-gray-50/70 pb-3">
+                <CardTitle className="text-base font-bold text-gray-900">
+                  Manage Members ({chartMembers.length})
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-0 overflow-x-auto">
+                {chartLoading ? (
+                  <div className="p-8 text-center text-sm text-gray-500">Loading chart members...</div>
+                ) : (
+                  <table className="min-w-[600px] w-full divide-y divide-gray-200 text-sm">
+                    <thead className="bg-gray-50 text-left text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+                      <tr>
+                        <th className="px-4 py-2.5">Name &amp; Designation</th>
+                        <th className="px-4 py-2.5">Category</th>
+                        <th className="px-4 py-2.5 text-center">Order</th>
+                        <th className="px-4 py-2.5 text-center">Status</th>
+                        <th className="px-4 py-2.5 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100 bg-white">
+                      {chartMembers.map((m) => (
+                        <tr key={m.id} className={!m.is_active ? 'opacity-55 bg-gray-50/60' : ''}>
+                          <td className="px-4 py-2.5">
+                            <p className="font-semibold text-gray-900">{m.full_name}</p>
+                            <p className="text-xs text-emerald-700 font-medium">{m.designation}</p>
+                          </td>
+                          <td className="px-4 py-2.5 text-xs capitalize text-gray-600">
+                            {m.category.replace('_', ' ')}
+                          </td>
+                          <td className="px-4 py-2.5 text-center">
+                            <div className="inline-flex items-center gap-1">
+                              <button
+                                type="button"
+                                disabled={chartSaving}
+                                onClick={() => void handleMoveOrder(m, 'up')}
+                                className="rounded border border-gray-200 p-1 hover:bg-gray-100"
+                                title="Move up"
+                              >
+                                <ArrowUp className="h-3 w-3" />
+                              </button>
+                              <span className="w-5 text-xs font-mono font-semibold">{m.display_order}</span>
+                              <button
+                                type="button"
+                                disabled={chartSaving}
+                                onClick={() => void handleMoveOrder(m, 'down')}
+                                className="rounded border border-gray-200 p-1 hover:bg-gray-100"
+                                title="Move down"
+                              >
+                                <ArrowDown className="h-3 w-3" />
+                              </button>
+                            </div>
+                          </td>
+                          <td className="px-4 py-2.5 text-center">
+                            <button
+                              type="button"
+                              disabled={chartSaving}
+                              onClick={() => void handleToggleActive(m)}
+                              className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                                m.is_active
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : 'bg-gray-200 text-gray-700'
+                              }`}
+                            >
+                              {m.is_active ? 'Active' : 'Inactive'}
+                            </button>
+                          </td>
+                          <td className="px-4 py-2.5 text-right">
+                            <div className="inline-flex items-center gap-1.5">
+                              <Button variant="outline" size="sm" onClick={() => handleEditMember(m)} title="Edit">
+                                <Pencil className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => void handleDeleteMember(m)}
+                                className="text-red-600 hover:bg-red-50"
+                                title="Delete"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        {/* Live Chart Preview (Exact same component as Public Website) */}
+        <div className="space-y-2">
+          <p className="text-xs font-bold uppercase tracking-wider text-gray-500">
+            {isAdmin ? 'Live Public Preview' : 'Organizational Hierarchy'}
+          </p>
+          <OrganizationalChart members={chartMembers} />
+        </div>
+      </div>
     </div>
   );
 }
