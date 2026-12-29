@@ -842,32 +842,50 @@ export function HomePage() {
                     })}
                   </div>
 
-                  {/* Separate Section: General Members (No connecting lines) */}
+                  {/* Separate Section: General Members with Self-Aligning Connectors */}
                   <div className="mt-10 pt-8 border-t border-slate-200/80">
-                    <div className="text-center mb-5">
+                    <div className="flex flex-col items-center">
                       <span className="inline-flex items-center rounded-full border border-amber-300/70 bg-emerald-950 px-5 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300">
                         General Members
                       </span>
+                      {/* Single vertical stem: Badge -> Horizontal branch (Desktop) */}
+                      <div className="hidden lg:block h-6 w-[2px] bg-emerald-800/35" />
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+                    <div className="mt-5 lg:mt-0 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 lg:gap-0">
                       {[
                         "Tabassam Ji",
                         "Ahmar Noor",
                         "Danyal Khan",
                         "Shehryar Khan",
                         "Shahbaz Yousafzai",
-                      ].map((member) => (
-                        <div
-                          key={member}
-                          className="flex flex-col items-center justify-center rounded-2xl border border-slate-200/90 bg-slate-50/70 px-3 py-4 text-center hover:bg-white hover:border-amber-400/60 hover:shadow-sm transition-all duration-200"
-                        >
-                          <p className="text-sm font-bold text-emerald-950">{member}</p>
-                          <p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-700">
-                            General Member
-                          </p>
-                        </div>
-                      ))}
+                      ].map((member, idx, arr) => {
+                        const isFirst = idx === 0;
+                        const isLast = idx === arr.length - 1;
+                        return (
+                          <div key={member} className="relative flex flex-col items-center">
+                            {/* Desktop self-aligning continuous horizontal + vertical connector */}
+                            <div className="hidden lg:flex relative w-full h-6 items-end justify-center">
+                              {!isFirst && (
+                                <span className="absolute top-0 left-0 w-1/2 h-[2px] bg-emerald-800/35" />
+                              )}
+                              {!isLast && (
+                                <span className="absolute top-0 right-0 w-1/2 h-[2px] bg-emerald-800/35" />
+                              )}
+                              <span className="w-[2px] h-full bg-emerald-800/35" />
+                            </div>
+
+                            <div className="w-full h-full lg:px-2">
+                              <div className="flex h-full flex-col items-center justify-center rounded-2xl border border-slate-200/90 bg-slate-50/70 px-3 py-4 text-center hover:bg-white hover:border-amber-400/60 hover:shadow-sm transition-all duration-200">
+                                <p className="text-sm font-bold text-emerald-950">{member}</p>
+                                <p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-700">
+                                  General Member
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
