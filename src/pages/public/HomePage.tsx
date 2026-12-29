@@ -15,7 +15,7 @@ import { buildFinancialReportDataset, type ReportFilterMode } from "../../lib/ut
 import { generateFinancialAuditPdf } from "../../lib/utils/financialAuditPdf";
 import { exportFinancialAuditExcel } from "../../lib/utils/financialAuditExcel";
 
-type PublicTab = "home" | "about" | "organization-info" | "donations" | "welfare-aid" | "statements" | "summary" | "financial-reporting" | "contact";
+type PublicTab = "home" | "about" | "organization-info" | "donations" | "welfare-aid" | "statements" | "summary" | "financial-reporting" | "join-us" | "contact";
 
 const TAB_PATHS: Record<PublicTab, string> = {
   "organization-info": "/organization-info",
@@ -26,6 +26,7 @@ const TAB_PATHS: Record<PublicTab, string> = {
   "summary": "/summary",
   "financial-reporting": "/financial-reporting",
   "about": "/about",
+  "join-us": "/join-us",
   "contact": "/contact",
 };
 
@@ -38,6 +39,7 @@ const TABS: { id: PublicTab; label: string; icon: React.ComponentType<{ classNam
   { id: "financial-reporting", label: "Financial Reporting", icon: BarChart3 },
   { id: "organization-info", label: "Organization Info", icon: Building2 },
   { id: "about", label: "About Us", icon: Info },
+  { id: "join-us", label: "Join Us", icon: Info },
   { id: "contact", label: "Contact Us", icon: Phone },
 ];
 
@@ -172,6 +174,7 @@ export function HomePage() {
     "/statements": "statements",
     "/financial-reporting": "financial-reporting",
     "/about": "about",
+    "/join-us": "join-us",
     "/contact": "contact",
   };
   const activeTab: PublicTab = pathToTab[location.pathname] || "home";
@@ -518,7 +521,7 @@ export function HomePage() {
           </div>
         )}
 
-        {activeTab !== "organization-info" && activeTab !== "about" && activeTab !== "contact" && (
+        {activeTab !== "organization-info" && activeTab !== "about" && activeTab !== "contact" && activeTab !== "join-us" && (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
               <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-2 shadow-sm">
@@ -609,6 +612,39 @@ export function HomePage() {
                   </div>
                 ))}
               </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === "join-us" && (
+          <div className="space-y-6">
+            <div className="relative overflow-hidden rounded-3xl border border-emerald-200/60 bg-gradient-to-br from-emerald-700 via-teal-700 to-emerald-800 p-6 sm:p-8 text-white shadow-lg">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Join Us</h2>
+                  <p className="mt-1.5 text-sm text-emerald-50/95 max-w-2xl">
+                    Register as a Volunteer or Supporting Member using our official Dast-e-Umeed Welfare membership form below.
+                  </p>
+                </div>
+                <a
+                  href="https://docs.google.com/forms/d/e/1FAIpQLSelbLO4k7IOEaT60l1wdo-aYJ2dnN_6Qbg3an9swZ-89Wp7_w/viewform"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex w-fit items-center justify-center rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-emerald-800 shadow hover:bg-emerald-50 transition-all"
+                >
+                  Open Form in New Tab
+                </a>
+              </div>
+            </div>
+            <div className="overflow-hidden rounded-3xl border border-emerald-100 bg-white shadow-sm">
+              <iframe
+                src="https://docs.google.com/forms/d/e/1FAIpQLSelbLO4k7IOEaT60l1wdo-aYJ2dnN_6Qbg3an9swZ-89Wp7_w/viewform?embedded=true"
+                title="DAST-E-UMEED WELFARE – Membership Registration Form"
+                className="w-full min-h-[2543px] border-0"
+                loading="lazy"
+              >
+                Loading…
+              </iframe>
             </div>
           </div>
         )}
