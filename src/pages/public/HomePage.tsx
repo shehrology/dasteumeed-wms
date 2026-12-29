@@ -9,6 +9,7 @@ import {
 import { Button } from "../../components/ui/Button";
 import { formatCurrency, formatDate } from "../../lib/utils/helpers";
 import { AppFooter } from "../../components/layout/AppFooter";
+import { OrganizationalChart } from "../../components/organization/OrganizationalChart";
 import { STORAGE_BUCKETS, supabasePublic } from "../../lib/supabase/client";
 import { buildFinancialReportDataset, type ReportFilterMode } from "../../lib/utils/financialReportEngine";
 import { generateFinancialAuditPdf } from "../../lib/utils/financialAuditPdf";
@@ -269,7 +270,7 @@ export function HomePage() {
       if (!orgRes.error && orgRes.data?.value) {
         try {
           const parsed = typeof orgRes.data.value === "string" ? JSON.parse(orgRes.data.value) : orgRes.data.value;
-          if (parsed && typeof parsed === "object") setOrgSections(parsed);
+          if (Array.isArray(parsed) && parsed.length > 0) setOrgSections(parsed as OrgSection[]);
         } catch {
           // ignore malformed config JSON
         }
@@ -284,7 +285,22 @@ export function HomePage() {
     }
   };
 
-  useEffect(() => { void loadAll(false); }, []);
+  useEffect(() => {
+    void loadAll(false);
+    const channel = supabasePublic
+      .channel("org-info-public-sync")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "config_settings", filter: "category=eq.organization_info" },
+        () => {
+          void loadAll(false);
+        }
+      )
+      .subscribe();
+    return () => {
+      void supabasePublic.removeChannel(channel);
+    };
+  }, []);
 
   const handleOpenProof = async (row: any) => {
     setSelectedAid(row);
@@ -739,157 +755,9 @@ export function HomePage() {
               })}
             </div>
 
-            {/* Organizational Chart - Appended at bottom of Organization Info */}
+            {/* Organizational Chart - Centralized Database-Driven Component */}
             <div className="pt-8 border-t border-slate-200/80">
-              <div className="overflow-hidden rounded-3xl border border-emerald-900/10 bg-white shadow-sm">
-                {/* Top accent bar */}
-                <div className="h-1.5 w-full bg-gradient-to-r from-emerald-950 via-amber-400 to-emerald-950" />
-
-                <div className="px-4 py-8 sm:px-8 sm:py-12">
-                  {/* Top: Organization Name + President */}
-                  <div className="flex flex-col items-center">
-                    <div className="inline-flex flex-col items-center rounded-2xl bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-800 px-8 py-4 text-center shadow-md border border-amber-400/50">
-                      <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-amber-300">
-                        Organizational Chart
-                      </span>
-                      <h2 className="mt-1 text-xl sm:text-2xl font-extrabold tracking-wide text-white">
-                        DAST-E-UMEED WELFARE
-                      </h2>
-                    </div>
-
-                    {/* Vertical line: Organization -> President */}
-                    <div className="h-7 w-[2px] bg-emerald-800/35" />
-
-                    {/* President Card */}
-                    <div className="w-full max-w-md rounded-2xl border border-emerald-800/15 bg-gradient-to-b from-emerald-50/40 via-white to-white p-6 sm:p-7 text-center shadow-md ring-1 ring-amber-400/35 hover:shadow-lg transition-shadow duration-300">
-                      <div className="mx-auto mb-3 h-0.5 w-14 rounded-full bg-gradient-to-r from-emerald-800 via-amber-400 to-emerald-800" />
-                      <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-emerald-950">
-                        Komail Ali Khan
-                      </h3>
-                      <p className="mt-1 text-xs font-bold uppercase tracking-[0.2em] text-amber-700">
-                        President
-                      </p>
-                      <p className="mt-3 text-sm text-slate-600 leading-relaxed">
-                        Leads the organization and supervises all welfare activities and decisions.
-                      </p>
-                    </div>
-
-                    {/* Single vertical stem: President -> Horizontal branch (Desktop) */}
-                    <div className="hidden lg:block h-7 w-[2px] bg-emerald-800/35" />
-                  </div>
-
-                  {/* Office Bearers: 5 Equal Columns with Self-Aligning CSS Branch Connectors */}
-                  <div className="mt-6 lg:mt-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 lg:gap-0">
-                    {[
-                      {
-                        name: "Hasnain",
-                        role: "Finance Officer",
-                        desc: "Manages financial records and expenses.",
-                      },
-                      {
-                        name: "Danyal Siraj",
-                        role: "Information Secretary",
-                        desc: "Handles official announcements and communication.",
-                      },
-                      {
-                        name: "Hammad Azhar",
-                        role: "Social Media Manager",
-                        desc: "Manages social media and promotes welfare activities.",
-                      },
-                      {
-                        name: "Faisal Khan",
-                        role: "Advisor",
-                        desc: "Provides guidance and advice to the President.",
-                      },
-                      {
-                        name: "Shayan Ali Khan",
-                        role: "Chairman Committee",
-                        desc: "Assists the President in managing and supervising ration distribution.",
-                      },
-                    ].map((bearer, idx, arr) => {
-                      const isFirst = idx === 0;
-                      const isLast = idx === arr.length - 1;
-                      return (
-                        <div key={bearer.name} className="relative flex flex-col items-center">
-                          {/* Desktop self-aligning horizontal + vertical connector */}
-                          <div className="hidden lg:flex relative w-full h-7 items-end justify-center">
-                            {!isFirst && (
-                              <span className="absolute top-0 left-0 w-1/2 h-[2px] bg-emerald-800/35" />
-                            )}
-                            {!isLast && (
-                              <span className="absolute top-0 right-0 w-1/2 h-[2px] bg-emerald-800/35" />
-                            )}
-                            <span className="w-[2px] h-full bg-emerald-800/35" />
-                          </div>
-
-                          {/* Card */}
-                          <div className="w-full h-full lg:px-2">
-                          <div className="flex w-full h-full flex-col items-center text-center rounded-2xl border border-slate-200 bg-white p-5 shadow-sm hover:shadow-md hover:border-amber-400/70 hover:-translate-y-0.5 transition-all duration-300">
-                            <div className="h-0.5 w-8 rounded-full bg-amber-400 mb-3" />
-                            <h4 className="text-base font-bold text-emerald-950 leading-snug">
-                              {bearer.name}
-                            </h4>
-                            <p className="mt-1 text-[11px] font-bold uppercase tracking-wider text-emerald-800">
-                              {bearer.role}
-                            </p>
-                            <p className="mt-2.5 text-xs text-slate-600 leading-relaxed">
-                              {bearer.desc}
-                            </p>
-                          </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {/* Separate Section: General Members with Self-Aligning Connectors */}
-                  <div className="mt-10 pt-8 border-t border-slate-200/80">
-                    <div className="flex flex-col items-center">
-                      <span className="inline-flex items-center rounded-full border border-amber-300/70 bg-emerald-950 px-5 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-amber-300">
-                        General Members
-                      </span>
-                      {/* Single vertical stem: Badge -> Horizontal branch (Desktop) */}
-                      <div className="hidden lg:block h-6 w-[2px] bg-emerald-800/35" />
-                    </div>
-
-                    <div className="mt-5 lg:mt-0 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 lg:gap-0">
-                      {[
-                        "Tabassam Ji",
-                        "Ahmar Noor",
-                        "Danyal Khan",
-                        "Shehryar Khan",
-                        "Shahbaz Yousafzai",
-                      ].map((member, idx, arr) => {
-                        const isFirst = idx === 0;
-                        const isLast = idx === arr.length - 1;
-                        return (
-                          <div key={member} className="relative flex flex-col items-center">
-                            {/* Desktop self-aligning continuous horizontal + vertical connector */}
-                            <div className="hidden lg:flex relative w-full h-6 items-end justify-center">
-                              {!isFirst && (
-                                <span className="absolute top-0 left-0 w-1/2 h-[2px] bg-emerald-800/35" />
-                              )}
-                              {!isLast && (
-                                <span className="absolute top-0 right-0 w-1/2 h-[2px] bg-emerald-800/35" />
-                              )}
-                              <span className="w-[2px] h-full bg-emerald-800/35" />
-                            </div>
-
-                            <div className="w-full h-full lg:px-2">
-                              <div className="flex h-full flex-col items-center justify-center rounded-2xl border border-slate-200/90 bg-slate-50/70 px-3 py-4 text-center hover:bg-white hover:border-amber-400/60 hover:shadow-sm transition-all duration-200">
-                                <p className="text-sm font-bold text-emerald-950">{member}</p>
-                                <p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-700">
-                                  General Member
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <OrganizationalChart usePublicClient />
             </div>
           </div>
         )}
