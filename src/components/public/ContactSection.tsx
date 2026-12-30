@@ -8,19 +8,21 @@ import {
   Send,
   CheckCircle2,
   AlertCircle,
+  Instagram,
+  Youtube,
+  Facebook,
 } from "lucide-react";
 
 const CONTACT_SCRIPT_URL =
   "https://script.google.com/macros/s/AKfycbyE_6gRPKlSAlQT0muF3HswYzUa64zlN6iwjN24UYYqQaM8EPJEqf3arLkwTQr0uVqm9g/exec";
 const MAPS_DIRECTIONS_URL = "https://maps.app.goo.gl/dXMssZNfm2ckLDuS6";
 const MAPS_EMBED_URL =
-  "https://maps.google.com/maps?q=Village%20Hund,%20Swabi,%20KPK,%20Pakistan&t=&z=14&ie=UTF8&iwloc=&output=embed";
+  "https://maps.google.com/maps?q=Village%20Hund,%20Swabi,%20KPK,%20Pakistan&t=&z=16&ie=UTF8&iwloc=&output=embed";
 
 export default function ContactSection() {
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
-  const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
   const [website, setWebsite] = useState(""); // Honeypot spam trap
 
@@ -29,7 +31,7 @@ export default function ContactSection() {
   const [error, setError] = useState("");
 
   const validate = () => {
-    if (!fullName.trim() || !phone.trim() || !email.trim() || !subject.trim() || !message.trim()) {
+    if (!fullName.trim() || !phone.trim() || !email.trim() || !message.trim()) {
       return "Please fill in all required fields.";
     }
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -65,7 +67,7 @@ export default function ContactSection() {
           fullName: fullName.trim(),
           phone: phone.trim(),
           email: email.trim(),
-          subject: subject.trim(),
+          subject: "Website Contact Message",
           message: message.trim(),
           website,
         }),
@@ -81,7 +83,6 @@ export default function ContactSection() {
         setFullName("");
         setPhone("");
         setEmail("");
-        setSubject("");
         setMessage("");
       } else {
         setError(data.message || "Could not send your message. Please try again.");
@@ -173,7 +174,7 @@ export default function ContactSection() {
         </a>
       </div>
 
-      {/* Form + Map Grid */}
+      {/* Form + Follow Us Grid */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Contact Form */}
         <form
@@ -247,24 +248,10 @@ export default function ContactSection() {
 
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-800">
-              Subject <span className="text-red-600">*</span>
-            </label>
-            <input
-              type="text"
-              required
-              value={subject}
-              onChange={(e) => setSubject(e.target.value)}
-              placeholder="How can we help you?"
-              className="w-full rounded-xl border border-gray-300 px-3.5 py-2.5 text-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100"
-            />
-          </div>
-
-          <div>
-            <label className="mb-1 block text-sm font-medium text-gray-800">
               Message <span className="text-red-600">*</span>
             </label>
             <textarea
-              rows={4}
+              rows={5}
               required
               value={message}
               onChange={(e) => setMessage(e.target.value)}
@@ -300,95 +287,146 @@ export default function ContactSection() {
           </button>
         </form>
 
-        {/* Office Location & Map */}
-        <div className="flex flex-col overflow-hidden rounded-3xl border border-emerald-100 bg-white shadow-sm">
-          <div className="flex flex-col gap-3 border-b border-emerald-100 p-6 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h3 className="text-xl font-bold text-gray-900">Office Location</h3>
-              <p className="mt-1 text-sm text-gray-600">Village Hund, Swabi, KPK, Pakistan</p>
+        {/* Social Media Follow Cards */}
+        <div className="flex flex-col justify-between rounded-3xl border border-emerald-100 bg-white p-6 sm:p-8 shadow-sm">
+          <div>
+            <div className="border-b border-emerald-100 pb-3">
+              <h3 className="text-xl font-bold text-gray-900">Follow Us on Social Media</h3>
+              <p className="mt-1 text-xs text-gray-500">
+                Stay updated with our latest ration drives, reports, and welfare activities.
+              </p>
             </div>
-            <a
-              href={MAPS_DIRECTIONS_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex w-fit items-center gap-2 rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-600"
-            >
-              <ExternalLink className="h-4 w-4" />
-              Get Directions
-            </a>
+
+            <div className="mt-5 space-y-3">
+              {/* WhatsApp Channel */}
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-100 bg-emerald-50/40 p-4 transition hover:border-emerald-300">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
+                    <MessageCircle className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <h4 className="font-bold text-gray-900 truncate">WhatsApp Channel</h4>
+                    <p className="text-xs text-gray-600 truncate">Dast-e-Umeed Official Updates</p>
+                  </div>
+                </div>
+                <a
+                  href="https://whatsapp.com/channel/0029Vb9GXX50AgW47WRWBb0p"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="shrink-0 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+                >
+                  Follow
+                </a>
+              </div>
+
+              {/* Instagram */}
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-pink-100 bg-pink-50/40 p-4 transition hover:border-pink-300">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 text-white shadow-sm">
+                    <Instagram className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <h4 className="font-bold text-gray-900 truncate">Instagram</h4>
+                    <p className="text-xs text-gray-600 truncate">@dasteumeedofficial</p>
+                  </div>
+                </div>
+                <a
+                  href="https://www.instagram.com/dasteumeedofficial"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="shrink-0 rounded-xl bg-pink-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-pink-700"
+                >
+                  Follow
+                </a>
+              </div>
+
+              {/* YouTube */}
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-red-100 bg-red-50/40 p-4 transition hover:border-red-300">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-600 text-white shadow-sm">
+                    <Youtube className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <h4 className="font-bold text-gray-900 truncate">YouTube</h4>
+                    <p className="text-xs text-gray-600 truncate">@DastEUmeedOfficial</p>
+                  </div>
+                </div>
+                <a
+                  href="https://www.youtube.com/@DastEUmeedOfficial"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="shrink-0 rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-red-700"
+                >
+                  Subscribe
+                </a>
+              </div>
+
+              {/* Facebook */}
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-blue-100 bg-blue-50/40 p-4 transition hover:border-blue-300">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
+                    <Facebook className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <h4 className="font-bold text-gray-900 truncate">Facebook</h4>
+                    <p className="text-xs text-gray-600 truncate">@dasteumeedofficial</p>
+                  </div>
+                </div>
+                <a
+                  href="https://www.facebook.com/dasteumeedofficial/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="shrink-0 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700"
+                >
+                  Follow
+                </a>
+              </div>
+            </div>
           </div>
-          <div className="relative min-h-[340px] flex-1 bg-gray-100">
-            <iframe
-              src={MAPS_EMBED_URL}
-              title="Dast-e-Umeed Welfare Office Location"
-              className="h-full min-h-[340px] w-full border-0"
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              allowFullScreen
-            />
+
+          <div className="mt-5 flex flex-wrap gap-2 border-t border-gray-100 pt-4">
+            <a
+              href="tel:+923401820187"
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/50 px-3 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-700 hover:text-white"
+            >
+              <Phone className="h-3.5 w-3.5" /> Call Now
+            </a>
+            <a
+              href="mailto:dasteumeedofficial@gmail.com"
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-amber-200 bg-amber-50/50 px-3 py-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-600 hover:text-white"
+            >
+              <Mail className="h-3.5 w-3.5" /> Email Us
+            </a>
           </div>
         </div>
       </div>
 
-      {/* Connect With Us */}
-      <div className="rounded-3xl border border-emerald-100 bg-emerald-50/50 p-6 sm:p-8 text-center">
-        <h3 className="text-lg font-bold text-emerald-900">Connect With Us</h3>
-        <p className="mx-auto mt-1 max-w-xl text-sm text-gray-600">
-          Reach out directly through our verified official communication channels.
-        </p>
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+      {/* Full-Width Office Location & Zoomed Google Map */}
+      <div className="overflow-hidden rounded-3xl border border-emerald-100 bg-white shadow-sm">
+        <div className="flex flex-col gap-3 border-b border-emerald-100 p-6 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h3 className="text-xl font-bold text-gray-900">Office Location</h3>
+            <p className="mt-1 text-sm text-gray-600">Village Hund, Swabi, KPK, Pakistan</p>
+          </div>
           <a
-            href="tel:+923401820187"
-            className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-2 text-sm font-medium text-emerald-800 shadow-sm transition hover:bg-emerald-700 hover:text-white"
-          >
-            <Phone className="h-4 w-4" /> Call Now
-          </a>
-          <a
-            href="https://wa.me/923401820187"
+            href={MAPS_DIRECTIONS_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-2 text-sm font-medium text-emerald-800 shadow-sm transition hover:bg-emerald-700 hover:text-white"
+            className="inline-flex w-fit items-center gap-2 rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-600"
           >
-            <MessageCircle className="h-4 w-4" /> WhatsApp
+            <ExternalLink className="h-4 w-4" />
+            Get Directions
           </a>
-          <a
-            href="mailto:dasteumeedofficial@gmail.com"
-            className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-2 text-sm font-medium text-emerald-800 shadow-sm transition hover:bg-emerald-700 hover:text-white"
-          >
-            <Mail className="h-4 w-4" /> Email
-          </a>
-          <a
-            href="https://whatsapp.com/channel/0029Vb9GXX50AgW47WRWBb0p"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-2 text-sm font-medium text-emerald-800 shadow-sm transition hover:bg-emerald-700 hover:text-white"
-          >
-            <MessageCircle className="h-4 w-4" /> WhatsApp Channel: Dast-e-Umeed
-          </a>
-          <a
-            href="https://www.facebook.com/dasteumeedofficial/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-2 text-sm font-medium text-emerald-800 shadow-sm transition hover:bg-blue-700 hover:text-white"
-          >
-            <ExternalLink className="h-4 w-4" /> Facebook
-          </a>
-          <a
-            href="https://www.instagram.com/dasteumeedofficial"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-2 text-sm font-medium text-emerald-800 shadow-sm transition hover:bg-pink-600 hover:text-white"
-          >
-            <ExternalLink className="h-4 w-4" /> Instagram
-          </a>
-          <a
-            href="https://www.youtube.com/@DastEUmeedOfficial"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-2 text-sm font-medium text-emerald-800 shadow-sm transition hover:bg-red-600 hover:text-white"
-          >
-            <ExternalLink className="h-4 w-4" /> YouTube
-          </a>
+        </div>
+        <div className="relative h-[400px] w-full bg-gray-100">
+          <iframe
+            src={MAPS_EMBED_URL}
+            title="Dast-e-Umeed Welfare Office Location"
+            className="h-full w-full border-0"
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+            allowFullScreen
+          />
         </div>
       </div>
     </div>
