@@ -24,15 +24,17 @@ export function LoginPage() {
   const [resending, setResending] = useState(false);
   const [resendCooldown, setResendCooldown] = useState(0);
 
+  // Live countdown timer for Resend Code button
   useEffect(() => {
     if (resendCooldown <= 0) return;
     const timer = window.setTimeout(() => {
       setResendCooldown((prev) => {
-        if (prev <= 1) {
+        const next = prev - 1;
+        if (next <= 0) {
           setError((cur) => (cur.includes('Please wait') ? '' : cur));
           return 0;
         }
-        return prev - 1;
+        return next;
       });
     }, 1000);
     return () => window.clearTimeout(timer);
@@ -46,13 +48,15 @@ export function LoginPage() {
         const ctx = (fnError as { context?: Response }).context;
         if (ctx) {
           if (ctx.status === 429) {
-            msg = 'Please wait 60 seconds before requesting a new verification code.';
+            msg = 'Please wait 15 seconds before requesting a new code.';
           }
           const body = await ctx.clone().json();
           if (body?.error) {
             msg = body.error;
             const waitMatch = String(body.error).match(/(\d+)\s*seconds?/i);
-            if (waitMatch) setResendCooldown(Number(waitMatch[1]));
+            if (waitMatch) {
+              setResendCooldown(Number(waitMatch[1]));
+            }
           }
         }
       } catch {
@@ -61,7 +65,12 @@ export function LoginPage() {
       throw new Error(msg);
     }
     if ((data as { error?: string } | null)?.error) {
-      throw new Error((data as { error: string }).error);
+      const errMsg = (data as { error: string }).error;
+      const waitMatch = String(errMsg).match(/(\d+)\s*seconds?/i);
+      if (waitMatch) {
+        setResendCooldown(Number(waitMatch[1]));
+      }
+      throw new Error(errMsg);
     }
     setResendCooldown(15);
   };
@@ -81,7 +90,8 @@ export function LoginPage() {
       }
 
       // Check if 2FA is enabled on this profile
-      const { data: { session: s } } = await supabase.auth.getSession(); const user = s?.user ?? null;
+      const { data: { session: s } } = await supabase.auth.getSession();
+      const user = s?.user ?? null;
       if (user) {
         const { data: prof } = await supabase
           .from('profiles')
@@ -130,7 +140,8 @@ export function LoginPage() {
       if ((data as { error?: string } | null)?.error) {
         throw new Error((data as { error: string }).error);
       }
-      const { data: { session: vs } } = await supabase.auth.getSession(); const vu = vs?.user ?? null;
+      const { data: { session: vs } } = await supabase.auth.getSession();
+      const vu = vs?.user ?? null;
       if (vu) sessionStorage.setItem('deu_2fa_verified', vu.id);
       navigate('/dashboard', { replace: true });
     } catch (err) {
@@ -141,6 +152,7 @@ export function LoginPage() {
   };
 
   const handleResendOtp = async () => {
+    if (resendCooldown > 0 || resending) return;
     setError('');
     setInfo('');
     setResending(true);
@@ -155,10 +167,11 @@ export function LoginPage() {
   };
 
   const handleCancelOtp = async () => {
-    sessionStorage.removeItem('deu_2fa_verified');
+    try { sessionStorage.removeItem('deu_2fa_verified'); } catch {}
     await signOut();
     setOtpStep(false);
     setOtpCode('');
+    setResendCooldown(0);
     setError('');
     setInfo('');
   };
@@ -197,7 +210,9 @@ export function LoginPage() {
 
                 {error && (
                   <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm" role="alert">
-                    {error}
+                    {resendCooldown > 0 && error.includes('Please wait')
+                      ? `Please wait ${resendCooldown} seconds before requesting a new code.`
+                      : error}
                   </div>
                 )}
                 {info && (
