@@ -16,6 +16,8 @@ import { generateFinancialAuditPdf } from "../../lib/utils/financialAuditPdf";
 import { exportFinancialAuditExcel } from "../../lib/utils/financialAuditExcel";
 import MembershipForm from "../../components/public/MembershipForm";
 import ContactSection from "../../components/public/ContactSection";
+import SocialMediaSection from "../../components/public/SocialMediaSection";
+import FloatingWhatsApp from "../../components/public/FloatingWhatsApp";
 
 type PublicTab = "home" | "about" | "organization-info" | "donations" | "welfare-aid" | "statements" | "summary" | "financial-reporting" | "join-us" | "contact";
 
