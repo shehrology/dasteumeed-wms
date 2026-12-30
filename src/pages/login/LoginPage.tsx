@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase/client';
@@ -22,6 +22,21 @@ export function LoginPage() {
   const [otpStep, setOtpStep] = useState(false);
   const [otpCode, setOtpCode] = useState('');
   const [resending, setResending] = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = window.setTimeout(() => {
+      setResendCooldown((prev) => {
+        if (prev <= 1) {
+          setError((cur) => (cur.includes('Please wait') ? '' : cur));
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [resendCooldown]);
 
   const sendOtpEmail = async () => {
     const { data, error: fnError } = await supabase.functions.invoke('send-2fa-otp');
@@ -34,7 +49,11 @@ export function LoginPage() {
             msg = 'Please wait 60 seconds before requesting a new verification code.';
           }
           const body = await ctx.clone().json();
-          if (body?.error) msg = body.error;
+          if (body?.error) {
+            msg = body.error;
+            const waitMatch = String(body.error).match(/(\d+)\s*seconds?/i);
+            if (waitMatch) setResendCooldown(Number(waitMatch[1]));
+          }
         }
       } catch {
         // Keep fallback message
@@ -44,6 +63,7 @@ export function LoginPage() {
     if ((data as { error?: string } | null)?.error) {
       throw new Error((data as { error: string }).error);
     }
+    setResendCooldown(15);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -222,12 +242,12 @@ export function LoginPage() {
                   </button>
                   <button
                     type="button"
-                    disabled={resending}
+                    disabled={resending || resendCooldown > 0}
                     onClick={() => void handleResendOtp()}
-                    className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:text-emerald-800 disabled:opacity-50"
+                    className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:text-emerald-800 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <RefreshCw className={cn('h-3.5 w-3.5', resending && 'animate-spin')} />
-                    Resend Code
+                    {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend Code'}
                   </button>
                 </div>
               </form>
