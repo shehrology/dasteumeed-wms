@@ -40,6 +40,7 @@ export function LoginPage() {
     setLoading(true);
 
     try {
+      try { sessionStorage.removeItem('deu_2fa_verified'); } catch {}
       const { error: signInError } = await signIn(email, password);
       if (signInError) {
         setError(signInError.message);
@@ -47,7 +48,7 @@ export function LoginPage() {
       }
 
       // Check if 2FA is enabled on this profile
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { session: s } } = await supabase.auth.getSession(); const user = s?.user ?? null;
       if (user) {
         const { data: prof } = await supabase
           .from('profiles')
@@ -96,7 +97,7 @@ export function LoginPage() {
       if ((data as { error?: string } | null)?.error) {
         throw new Error((data as { error: string }).error);
       }
-      const { data: { user: vu } } = await supabase.auth.getUser();
+      const { data: { session: vs } } = await supabase.auth.getSession(); const vu = vs?.user ?? null;
       if (vu) sessionStorage.setItem('deu_2fa_verified', vu.id);
       navigate('/dashboard', { replace: true });
     } catch (err) {

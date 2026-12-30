@@ -48,6 +48,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       // Ignore remote logout errors so local state still clears cleanly
     }
+    try { sessionStorage.removeItem('deu_2fa_verified'); } catch {}
     clearLocalActivity();
     currentUserIdRef.current = null;
     setSession(null);
@@ -148,11 +149,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(nextUser);
     if (nextUser) {
       markLocalActivity();
-      try {
-        await supabase.rpc('touch_user_activity', { p_is_login: true });
-      } catch {
-        // Non-blocking activity timestamp update
-      }
+      void supabase.rpc('touch_user_activity', { p_is_login: true }).then(() => {}, () => {});
       await fetchProfile(nextUser.id);
     }
     return { error: null };
