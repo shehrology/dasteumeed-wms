@@ -26,7 +26,20 @@ export function LoginPage() {
   const sendOtpEmail = async () => {
     const { data, error: fnError } = await supabase.functions.invoke('send-2fa-otp');
     if (fnError) {
-      throw new Error(fnError.message || 'Failed to send verification code.');
+      let msg = fnError.message || 'Failed to send verification code.';
+      try {
+        const ctx = (fnError as { context?: Response }).context;
+        if (ctx) {
+          if (ctx.status === 429) {
+            msg = 'Please wait 60 seconds before requesting a new verification code.';
+          }
+          const body = await ctx.clone().json();
+          if (body?.error) msg = body.error;
+        }
+      } catch {
+        // Keep fallback message
+      }
+      throw new Error(msg);
     }
     if ((data as { error?: string } | null)?.error) {
       throw new Error((data as { error: string }).error);
