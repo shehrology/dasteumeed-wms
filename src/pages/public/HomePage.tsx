@@ -15,6 +15,7 @@ import { buildFinancialReportDataset, type ReportFilterMode } from "../../lib/ut
 import { generateFinancialAuditPdf } from "../../lib/utils/financialAuditPdf";
 import { exportFinancialAuditExcel } from "../../lib/utils/financialAuditExcel";
 import MembershipForm from "../../components/public/MembershipForm";
+import ContactSection from "../../components/public/ContactSection";
 
 type PublicTab = "home" | "about" | "organization-info" | "donations" | "welfare-aid" | "statements" | "summary" | "financial-reporting" | "join-us" | "contact";
 
@@ -642,79 +643,7 @@ export function HomePage() {
         )}
 
         {activeTab === "contact" && (
-          <div className="space-y-6">
-            <div className="relative overflow-hidden rounded-3xl border border-blue-200/60 bg-gradient-to-br from-emerald-700 via-teal-700 to-blue-700 p-6 sm:p-8 text-white shadow-lg">
-              <div className="relative">
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur px-3 py-1 text-xs font-semibold text-white/90 mb-2">
-                  <Phone className="h-3.5 w-3.5" /> Get in Touch
-                </div>
-                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Contact Us</h2>
-                <p className="mt-1.5 text-sm text-emerald-50/95 max-w-2xl">
-                  Reach out to Dast-e-Umeed Welfare for donations, volunteer opportunities, beneficiary verification, or general inquiries.
-                </p>
-              </div>
-            </div>
-
-            <div className="grid gap-5 md:grid-cols-2">
-              <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
-                <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
-                    <Phone className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Phone / WhatsApp</p>
-                    <a href="https://wa.me/923401820187" target="_blank" rel="noopener noreferrer" className="text-base font-bold text-emerald-700 hover:underline inline-flex items-center gap-1.5 mt-0.5">
-                      03401820187 <MessageCircle className="h-4 w-4" />
-                    </a>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700">
-                    <Mail className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Official Email</p>
-                    <a href="mailto:dasteumeedofficial@gmail.com" className="text-base font-bold text-blue-700 hover:underline break-all mt-0.5 block">
-                      dasteumeedofficial@gmail.com
-                    </a>
-                  </div>
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
-                <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
-                    <MapPin className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Office Address</p>
-                    <p className="text-base font-bold text-slate-900 mt-0.5">Village Hund, Swabi, KPK, Pakistan</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-100 text-purple-700">
-                    <Clock className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Office Hours</p>
-                    <p className="text-base font-bold text-slate-900 mt-0.5">Mon - Sat, 9:00 AM - 5:00 PM</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-              <h3 className="text-sm font-bold text-slate-900 mb-3">Quick Actions</h3>
-              <div className="flex gap-2">
-                <Link to="/login" className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 text-white font-semibold px-4 py-3 hover:bg-emerald-800 transition-colors">
-                  <ShieldCheck className="h-4 w-4" /> Staff Login
-                </Link>
-                <button type="button" onClick={() => void handleCopy("org-phone", "03401820187")} className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold px-4 py-3 hover:bg-slate-50 transition-colors">
-                  <Copy className="h-4 w-4" /> Copy Phone
-                </button>
-              </div>
-            </div>
-          </div>
+          <ContactSection />
         )}
 
         {activeTab === "organization-info" && (
