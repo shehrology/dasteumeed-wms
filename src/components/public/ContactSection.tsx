@@ -17,7 +17,7 @@ const MAPS_DIRECTIONS_URL = "https://maps.app.goo.gl/dXMssZNfm2ckLDuS6";
 const MAPS_EMBED_URL =
   "https://maps.google.com/maps?q=Village%20Hund,%20Swabi,%20KPK,%20Pakistan&t=&z=16&ie=UTF8&iwloc=&output=embed";
 
-const OFFICE_ADDRESS = "Village Hund, Tehsil Chota Lahor, District Swabi, Pakistan";
+const OFFICE_ADDRESS = "Village Hund, District Swabi, Khyber Pakhtunkhwa, Pakistan";
 
 function WhatsAppIcon() {
   return (
@@ -190,9 +190,7 @@ export default function ContactSection() {
           </span>
           <h2 className="mt-3 text-2xl sm:text-4xl font-bold tracking-tight">Contact Us</h2>
           <p className="mt-3 text-sm sm:text-base leading-relaxed text-emerald-50/95">
-            Have a question, need assistance, or want to learn more about our welfare initiatives?
-            We would love to hear from you. Contact Dast-e-Umeed Welfare Association and our team
-            will be happy to assist you.
+            Have a question or need assistance? Reach out to Dast-e-Umeed Welfare and our team will be happy to help.
           </p>
         </div>
       </div>
