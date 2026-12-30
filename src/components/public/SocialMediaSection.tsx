@@ -85,13 +85,13 @@ const SOCIAL_CARDS: SocialCard[] = [
   },
   {
     name: "TikTok",
-    handle: "Official Link Soon",
+    handle: "@dasteumeedofficial",
     description: "Short videos highlighting our ongoing welfare initiatives and impact.",
-    url: null, // Verified TikTok URL not yet provided
-    cta: "Coming Soon",
+    url: "https://www.tiktok.com/@dasteumeedofficial",
+    cta: "Follow Us",
     icon: <TikTokIcon />,
     iconBg: "bg-gray-900 text-white",
-    btnClass: "bg-gray-100 text-gray-500 cursor-not-allowed",
+    btnClass: "bg-gray-900 hover:bg-black text-white",
   },
 ];
 

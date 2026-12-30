@@ -51,6 +51,14 @@ function FacebookIcon() {
   );
 }
 
+function TikTokIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-6 w-6 fill-current" aria-hidden="true">
+      <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1.04-.1Z" />
+    </svg>
+  );
+}
+
 export default function ContactSection() {
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
@@ -447,6 +455,27 @@ export default function ContactSection() {
                   target="_blank"
                   rel="noopener noreferrer"
                   className="shrink-0 rounded-xl bg-[#1877F2] px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700"
+                >
+                  Follow
+                </a>
+              </div>
+
+              {/* TikTok */}
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-gray-50/70 p-4 transition hover:border-gray-400">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gray-900 text-white shadow-sm">
+                    <TikTokIcon />
+                  </div>
+                  <div className="min-w-0">
+                    <h4 className="font-bold text-gray-900 truncate">TikTok</h4>
+                    <p className="text-xs text-gray-600 truncate">@dasteumeedofficial</p>
+                  </div>
+                </div>
+                <a
+                  href="https://www.tiktok.com/@dasteumeedofficial"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="shrink-0 rounded-xl bg-gray-900 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-black"
                 >
                   Follow
                 </a>

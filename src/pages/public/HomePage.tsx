@@ -1173,6 +1173,13 @@ export function HomePage() {
         </div>
       )}
 
+            {activeTab === "home" && (
+        <div className="max-w-[1600px] 2xl:max-w-[94%] w-full mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 pb-6">
+          <SocialMediaSection />
+        </div>
+      )}
+      <FloatingWhatsApp />
+
       <div className="max-w-[1600px] 2xl:max-w-[94%] w-full mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 pb-6">
         <AppFooter />
       </div>
