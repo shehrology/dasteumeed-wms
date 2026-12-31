@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { getAuditLogs } from '../../lib/supabase/queries';
+import { supabase } from '../../lib/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
@@ -9,35 +10,45 @@ import { formatDateTime, formatNumber } from '../../lib/utils/helpers';
 import { ChevronLeft, ChevronRight, Eye, X, RefreshCw, ArrowRight, Shield, FileText } from 'lucide-react';
 
 const ACTION_LABELS: Record<string, string> = {
-  create_donation: 'Created Donation',
-  update_donation: 'Updated Donation',
+  create_donation: 'Added Donation',
+  update_donation: 'Edited Donation',
   approve_donation: 'Approved Donation',
   reject_donation: 'Rejected Donation',
   request_correction_donation: 'Requested Correction (Donation)',
   update_donation_status: 'Changed Donation Status',
   delete_donation: 'Deleted Donation',
-  create_aid: 'Created Welfare Aid',
-  update_aid: 'Updated Welfare Aid',
+  create_aid: 'Added Welfare Aid',
+  update_aid: 'Edited Welfare Aid',
   approve_aid: 'Approved Welfare Aid',
   reject_aid: 'Rejected Welfare Aid',
   request_correction_aid: 'Requested Correction (Aid)',
   update_aid_status: 'Changed Aid Status',
   delete_aid: 'Deleted Welfare Aid',
   upload_statement: 'Uploaded Statement',
-  update_statement: 'Updated Statement',
+  create_statement: 'Uploaded Statement',
+  update_statement: 'Edited Statement',
   approve_statement: 'Approved Statement',
   reject_statement: 'Rejected Statement',
   request_correction_statement: 'Requested Correction (Statement)',
   update_statement_status: 'Changed Statement Status',
   delete_statement: 'Deleted Statement',
-  create_profile: 'Created User Profile',
+  create_member: 'Added Member',
+  update_member: 'Edited Member',
+  delete_member: 'Deleted Member',
+  create_category: 'Added Category',
+  update_category: 'Edited Category',
+  delete_category: 'Deleted Category',
+  create_setting: 'Added Setting',
+  update_setting: 'Updated Setting',
+  delete_setting: 'Deleted Setting',
+  create_profile: 'Created User Account',
   update_profile: 'Updated User Profile',
-  delete_profile: 'Deleted User Profile',
+  delete_profile: 'Deleted User Account',
   password_reset_link_sent: 'Sent Password Reset Link',
   submit_for_approval: 'Submitted for Approval',
   resubmit_after_correction: 'Resubmitted After Correction',
-  login: 'User Login',
-  logout: 'User Logout',
+  login: 'User Logged In',
+  logout: 'User Logged Out',
 };
 
 const ENTITY_LABELS: Record<string, string> = {
@@ -51,7 +62,7 @@ const ENTITY_LABELS: Record<string, string> = {
   config_settings: 'System Setting',
   expense_categories: 'Expense Category',
   beneficiaries: 'Beneficiary',
-  members: 'Member / Delivery',
+  members: 'Member',
   monthly_closings: 'Monthly Closing',
   reconciliations: 'Reconciliation',
 };
@@ -66,38 +77,48 @@ const FIELD_LABELS: Record<string, string> = {
   account_status: 'Account Status',
   two_factor_enabled: '2FA Security',
   last_login_at: 'Last Login',
-  last_active_at: 'Last Active',
-  amount: 'Amount (PKR)',
+  amount: 'Amount',
   donor_name: 'Donor Name',
+  donation_number: 'Donation #',
+  aid_number: 'Aid #',
+  statement_number: 'Statement #',
   beneficiary_name: 'Beneficiary',
+  received_date: 'Received Date',
   donation_date: 'Donation Date',
   distribution_date: 'Distribution Date',
+  date: 'Date',
+  period_start: 'Period Start',
+  period_end: 'Period End',
+  title: 'Title',
   description: 'Description',
   notes: 'Notes',
   reason: 'Reason',
   rejection_reason: 'Rejection Reason',
   correction_notes: 'Correction Notes',
-  receipt_url: 'Receipt',
-  proof_url: 'Proof Photo',
-  statement_month: 'Month',
-  statement_year: 'Year',
+  payment_method: 'Payment Method',
+  reference_number: 'Reference #',
   category: 'Category',
-  delivery: 'Delivery',
+  name: 'Name',
 };
 
 const IGNORED_FIELDS = new Set([
   'id',
   'created_at',
   'updated_at',
+  'last_active_at',
   'last_seen_at',
   'password_hash',
+  'created_by',
+  'approved_by',
+  'uploaded_by',
+  'approved_at',
 ]);
+
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/;
 
 function humanize(str?: string | null): string {
   if (!str) return '-';
-  return str
-    .replace(/_/g, ' ')
-    .replace(/\b\w/g, (c) => c.toUpperCase());
+  return str.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 function getActionLabel(action: string): string {
@@ -113,11 +134,24 @@ function getFieldLabel(key: string): string {
   return FIELD_LABELS[key] || humanize(key);
 }
 
-function formatVal(val: unknown): string {
+function formatVal(val: unknown, fieldKey?: string): string {
   if (val === null || val === undefined || val === '') return 'Empty';
   if (typeof val === 'boolean') return val ? 'Enabled' : 'Disabled';
-  if (typeof val === 'number') return val.toLocaleString('en-PK');
+  if (typeof val === 'number') {
+    if (fieldKey === 'amount') return `PKR ${val.toLocaleString('en-PK')}`;
+    return val.toLocaleString('en-PK');
+  }
   if (typeof val === 'string') {
+    if (ISO_DATE_RE.test(val)) {
+      try {
+        return formatDateTime(val);
+      } catch {
+        return val;
+      }
+    }
+    if (fieldKey === 'amount' && !Number.isNaN(Number(val))) {
+      return `PKR ${Number(val).toLocaleString('en-PK')}`;
+    }
     if (val.length > 60) return val.slice(0, 57) + '...';
     return val;
   }
@@ -154,7 +188,6 @@ interface DiffItem {
   label: string;
   before?: unknown;
   after?: unknown;
-  isNew?: boolean;
 }
 
 function extractDiffs(log: AuditLog & { details?: Record<string, unknown> | null }): DiffItem[] {
@@ -176,14 +209,20 @@ function extractDiffs(log: AuditLog & { details?: Record<string, unknown> | null
       }
     });
   } else if (newObj) {
-    Object.keys(newObj).forEach((key) => {
+    // Priority fields first for Create / Upload
+    const priority = ['donation_number', 'aid_number', 'statement_number', 'donor_name', 'beneficiary_name', 'title', 'full_name', 'name', 'amount', 'status', 'payment_method', 'description'];
+    const orderedKeys = [...priority.filter((k) => k in newObj), ...Object.keys(newObj).filter((k) => !priority.includes(k))];
+    orderedKeys.forEach((key) => {
       if (IGNORED_FIELDS.has(key)) return;
       if (newObj[key] !== null && newObj[key] !== undefined && newObj[key] !== '') {
-        diffs.push({ field: key, label: getFieldLabel(key), after: newObj[key], isNew: true });
+        diffs.push({ field: key, label: getFieldLabel(key), after: newObj[key] });
       }
     });
   } else if (oldObj) {
-    Object.keys(oldObj).forEach((key) => {
+    // Priority fields first for Delete
+    const priority = ['donation_number', 'aid_number', 'statement_number', 'donor_name', 'beneficiary_name', 'title', 'full_name', 'name', 'amount', 'status', 'description'];
+    const orderedKeys = [...priority.filter((k) => k in oldObj), ...Object.keys(oldObj).filter((k) => !priority.includes(k))];
+    orderedKeys.forEach((key) => {
       if (IGNORED_FIELDS.has(key)) return;
       if (oldObj[key] !== null && oldObj[key] !== undefined && oldObj[key] !== '') {
         diffs.push({ field: key, label: getFieldLabel(key), before: oldObj[key] });
@@ -196,7 +235,7 @@ function extractDiffs(log: AuditLog & { details?: Record<string, unknown> | null
     if (extra) {
       Object.keys(extra).forEach((key) => {
         if (IGNORED_FIELDS.has(key)) return;
-        diffs.push({ field: key, label: getFieldLabel(key), after: extra[key], isNew: true });
+        diffs.push({ field: key, label: getFieldLabel(key), after: extra[key] });
       });
     }
   }
@@ -207,14 +246,19 @@ function extractDiffs(log: AuditLog & { details?: Record<string, unknown> | null
 function buildSummary(log: AuditLog & { details?: Record<string, unknown> | null }): string {
   const diffs = extractDiffs(log);
   if (diffs.length > 0) {
+    // If only last_login_at changed, show clean login message
+    if (diffs.length === 1 && diffs[0].field === 'last_login_at') {
+      return `Logged in at ${formatVal(diffs[0].after, 'last_login_at')}`;
+    }
+
     const top = diffs.slice(0, 2).map((d) => {
       if (d.before !== undefined && d.after !== undefined) {
-        return `${d.label}: ${formatVal(d.before)} -> ${formatVal(d.after)}`;
+        return `${d.label}: ${formatVal(d.before, d.field)} -> ${formatVal(d.after, d.field)}`;
       }
       if (d.after !== undefined) {
-        return `${d.label}: ${formatVal(d.after)}`;
+        return `${d.label}: ${formatVal(d.after, d.field)}`;
       }
-      return `${d.label}: ${formatVal(d.before)}`;
+      return `Deleted ${d.label}: ${formatVal(d.before, d.field)}`;
     });
     const more = diffs.length > 2 ? ` (+${diffs.length - 2} more)` : '';
     return top.join(' | ') + more;
@@ -223,24 +267,47 @@ function buildSummary(log: AuditLog & { details?: Record<string, unknown> | null
   if (log.entity_type && log.entity_id) {
     return `${getEntityLabel(log.entity_type)} (${log.entity_id.slice(0, 8)}...)`;
   }
-  return 'No field changes recorded';
+  return 'Activity recorded';
 }
 
 export function SystemAuditLogs() {
   const [data, setData] = useState<(AuditLog & { details?: Record<string, unknown> | null })[]>([]);
+  const [allUsers, setAllUsers] = useState<{ value: string; label: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
   const [pageSize, setPageSize] = useState(50);
 
-  const [search, setSearch] = useState('');
   const [userFilter, setUserFilter] = useState('');
   const [actionFilter, setActionFilter] = useState('');
   const [entityFilter, setEntityFilter] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [selectedLog, setSelectedLog] = useState<(AuditLog & { details?: Record<string, unknown> | null }) | null>(null);
+
+  // Load ALL users from profiles so every existing & future user appears in dropdown
+  useEffect(() => {
+    const loadAllUsers = async () => {
+      try {
+        const { data: profiles } = await supabase
+          .from('profiles')
+          .select('id, full_name, role')
+          .order('full_name', { ascending: true });
+        if (profiles) {
+          setAllUsers(
+            profiles.map((p: { id: string; full_name: string | null; role: string | null }) => ({
+              value: p.id,
+              label: `${p.full_name || 'Unnamed User'}${p.role ? ` (${humanize(p.role)})` : ''}`,
+            }))
+          );
+        }
+      } catch (err) {
+        console.error('Failed to load users for audit filter:', err);
+      }
+    };
+    void loadAllUsers();
+  }, []);
 
   const fetchData = async () => {
     setLoading(true);
@@ -269,62 +336,45 @@ export function SystemAuditLogs() {
     void fetchData();
   }, [page, pageSize, userFilter, actionFilter, dateFrom, dateTo]);
 
-  const uniqueUsers = useMemo(() => {
+  // Combine standard + dynamic actions from DB so future actions auto-appear
+  const actionOptions = useMemo(() => {
     const map = new Map<string, string>();
+    Object.entries(ACTION_LABELS).forEach(([k, v]) => map.set(k, v));
     data.forEach((l) => {
-      if (l.user_id && l.user_profile?.full_name) {
-        map.set(l.user_id, l.user_profile.full_name);
+      if (l.action && !map.has(l.action)) map.set(l.action, getActionLabel(l.action));
+    });
+    return Array.from(map.entries())
+      .map(([value, label]) => ({ value, label }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, [data]);
+
+  // Combine standard + dynamic entities from DB
+  const entityOptions = useMemo(() => {
+    const map = new Map<string, string>([
+      ['donations', 'Donation'],
+      ['welfare_aid', 'Welfare Aid'],
+      ['statements', 'Statement'],
+      ['profiles', 'User Profile'],
+      ['members', 'Member'],
+      ['expense_categories', 'Expense Category'],
+      ['config_settings', 'System Setting'],
+    ]);
+    data.forEach((l) => {
+      if (l.entity_type && !map.has(l.entity_type)) {
+        map.set(l.entity_type, getEntityLabel(l.entity_type));
       }
     });
-    return Array.from(map.entries()).map(([value, label]) => ({ value, label }));
-  }, [data]);
-
-  const uniqueActions = useMemo(() => {
-    const set = new Set<string>();
-    data.forEach((l) => set.add(l.action));
-    return Array.from(set).sort().map((value) => ({ value, label: getActionLabel(value) }));
-  }, [data]);
-
-  const uniqueEntities = useMemo(() => {
-    const set = new Set<string>();
-    data.forEach((l) => {
-      if (l.entity_type) set.add(l.entity_type);
-    });
-    return Array.from(set).sort().map((value) => ({ value, label: getEntityLabel(value) }));
+    return Array.from(map.entries())
+      .map(([value, label]) => ({ value, label }))
+      .sort((a, b) => a.label.localeCompare(b.label));
   }, [data]);
 
   const filteredData = useMemo(() => {
-    let result = data;
-    if (entityFilter) {
-      result = result.filter((l) => l.entity_type === entityFilter);
-    }
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      result = result.filter((l) => {
-        const hay = [
-          l.user_profile?.full_name,
-          l.user_role,
-          l.action,
-          getActionLabel(l.action),
-          l.entity_type,
-          getEntityLabel(l.entity_type),
-          l.entity_id,
-          buildSummary(l),
-          JSON.stringify(l.old_values || ''),
-          JSON.stringify(l.new_values || ''),
-          JSON.stringify(l.metadata || ''),
-        ]
-          .filter(Boolean)
-          .join(' ')
-          .toLowerCase();
-        return hay.includes(q);
-      });
-    }
-    return result;
-  }, [data, entityFilter, search]);
+    if (!entityFilter) return data;
+    return data.filter((l) => l.entity_type === entityFilter);
+  }, [data, entityFilter]);
 
   const resetFilters = () => {
-    setSearch('');
     setUserFilter('');
     setActionFilter('');
     setEntityFilter('');
@@ -357,22 +407,14 @@ export function SystemAuditLogs() {
         </div>
       </div>
 
-      {/* Filters */}
+      {/* Filters (No Search Box) */}
       <Card>
         <CardContent className="py-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
-            <div className="lg:col-span-2">
-              <Input
-                label="Search"
-                placeholder="Search user, action, field, value..."
-                value={search}
-                onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-              />
-            </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             <div>
               <Select
                 label="User"
-                options={[{ value: '', label: 'All Users' }, ...uniqueUsers]}
+                options={[{ value: '', label: 'All Users' }, ...allUsers]}
                 value={userFilter}
                 onChange={(e) => { setUserFilter(e.target.value); setPage(1); }}
               />
@@ -380,7 +422,7 @@ export function SystemAuditLogs() {
             <div>
               <Select
                 label="Action"
-                options={[{ value: '', label: 'All Actions' }, ...uniqueActions]}
+                options={[{ value: '', label: 'All Actions' }, ...actionOptions]}
                 value={actionFilter}
                 onChange={(e) => { setActionFilter(e.target.value); setPage(1); }}
               />
@@ -388,20 +430,22 @@ export function SystemAuditLogs() {
             <div>
               <Select
                 label="Entity"
-                options={[{ value: '', label: 'All Entities' }, ...uniqueEntities]}
+                options={[{ value: '', label: 'All Entities' }, ...entityOptions]}
                 value={entityFilter}
                 onChange={(e) => { setEntityFilter(e.target.value); setPage(1); }}
               />
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div>
               <Input
-                label="From"
+                label="Date From"
                 type="date"
                 value={dateFrom}
                 onChange={(e) => { setDateFrom(e.target.value); setPage(1); }}
               />
+            </div>
+            <div>
               <Input
-                label="To"
+                label="Date To"
                 type="date"
                 value={dateTo}
                 onChange={(e) => { setDateTo(e.target.value); setPage(1); }}
@@ -476,7 +520,7 @@ export function SystemAuditLogs() {
                         <td className="px-3 py-3 text-xs font-medium text-gray-700 whitespace-nowrap">
                           {getEntityLabel(log.entity_type)}
                         </td>
-                        <td className="px-3 py-3 text-xs text-gray-600 max-w-md truncate" title={summary}>
+                        <td className="px-3 py-3 text-xs text-gray-700 max-w-md truncate" title={summary}>
                           {summary}
                         </td>
                         <td className="px-3 py-3 text-right whitespace-nowrap">
@@ -559,7 +603,6 @@ export function SystemAuditLogs() {
             </div>
 
             <div className="p-6 space-y-5">
-              {/* Meta grid */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                 <div className="rounded-xl bg-gray-50 p-3 border border-gray-100">
                   <div className="text-gray-500">Performed By</div>
@@ -593,7 +636,6 @@ export function SystemAuditLogs() {
                 </div>
               )}
 
-              {/* Diffs Table */}
               <div>
                 <h4 className="text-sm font-bold text-gray-900 mb-2">Changes / Activity Details</h4>
                 {(() => {
@@ -621,13 +663,13 @@ export function SystemAuditLogs() {
                             <tr key={d.field}>
                               <td className="px-3 py-2 font-semibold text-gray-800 whitespace-nowrap">{d.label}</td>
                               <td className="px-3 py-2 text-red-700 bg-red-50/40 break-all">
-                                {d.before !== undefined ? formatVal(d.before) : '-'}
+                                {d.before !== undefined ? formatVal(d.before, d.field) : '-'}
                               </td>
                               <td className="px-2 py-2 text-center text-gray-400">
                                 <ArrowRight className="h-3.5 w-3.5 inline" />
                               </td>
                               <td className="px-3 py-2 text-emerald-800 bg-emerald-50/40 break-all font-medium">
-                                {d.after !== undefined ? formatVal(d.after) : '-'}
+                                {d.after !== undefined ? formatVal(d.after, d.field) : '-'}
                               </td>
                             </tr>
                           ))}
