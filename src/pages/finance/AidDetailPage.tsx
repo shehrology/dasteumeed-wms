@@ -13,7 +13,7 @@ import {
 import { createSignedUrl, STORAGE_BUCKETS, supabase } from '../../lib/supabase/client';
 import { Button } from '../../components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
-import { Badge } from '../../components/ui/Badge';
+import { Badge, UserRoleBadge } from '../../components/ui/Badge';
 import { WelfareAid } from '../../types';
 import { formatCurrency, formatDate, formatPaymentMethod } from '../../lib/utils/helpers';
 import { ArrowLeft, ExternalLink, Download } from 'lucide-react';
@@ -502,13 +502,13 @@ setMatchedBeneficiary(byId || foundBen);
 
           <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 text-sm text-gray-700 space-y-2">
             <p className="font-semibold text-gray-900">Submission Information & Approval History</p>
-            <p><span className="text-gray-500">Submitted by:</span> {submittedByLabel} ({formatRoleLabel(aid.created_by_profile?.role || 'finance')}) on {formatDisplayDate(aid.created_at)}</p>
-            {aid.approved_at && <p><span className="text-gray-500">Reviewed / Approved by:</span> {aid.approved_by_profile?.full_name || 'President'} ({formatRoleLabel(aid.approved_by_profile?.role || 'president')}) on {formatDisplayDate(aid.approved_at)}</p>}
+            <p><span className="text-gray-500">Submitted by:</span> <UserRoleBadge name={submittedByLabel} role={aid.created_by_profile?.role || 'finance'} showRole /> on {formatDisplayDate(aid.created_at)}</p>
+            {aid.approved_at && <p><span className="text-gray-500">Reviewed / Approved by:</span> <UserRoleBadge name={aid.approved_by_profile?.full_name || 'President'} role={aid.approved_by_profile?.role || 'president'} showRole /> on {formatDisplayDate(aid.approved_at)}</p>}
             {approvalHistory.length > 0 && (
               <div className="pt-2 border-t border-gray-200 space-y-1">
                 {approvalHistory.map(item => (
                   <div key={item.id} className="text-xs text-gray-600">
-                    <span className="font-medium text-gray-800">{item.action}</span> by {item.actor_name} ({item.actor_role}) on {formatDate(item.created_at)}
+                    <span className="font-medium text-gray-800">{item.action}</span> by <UserRoleBadge name={item.actor_name} role={item.actor_role} showRole /> on {formatDate(item.created_at)}
                     {item.reason ? ` � ${item.reason}` : ''}
                   </div>
                 ))}
