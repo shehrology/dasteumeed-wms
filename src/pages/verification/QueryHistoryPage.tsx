@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { RoleBadge, UserRoleBadge } from '../../components/ui/Badge';
 import {
   addQueryResponse,
   getQueryResponses,
@@ -265,7 +266,7 @@ export function VerificationQueryHistoryPage({ activeOnly = false }: { activeOnl
                     {q.last_responded_at ? new Date(q.last_responded_at).toLocaleDateString() : '—'}
                   </td>
                   <td className="px-4 py-3 text-xs font-semibold uppercase text-gray-600 whitespace-nowrap">
-                    {q.last_responded_by_role || '—'}
+                    {q.last_responded_by_role ? <RoleBadge role={q.last_responded_by_role} /> : '—'}
                   </td>
                   <td className="px-4 py-3 whitespace-nowrap">
                     <span
@@ -365,12 +366,7 @@ export function VerificationQueryHistoryPage({ activeOnly = false }: { activeOnl
                       }`}
                     >
                       <div className="flex items-center gap-2 text-xs">
-                        <span className="font-semibold text-gray-900">
-                          {(r as any).responder_name || (isVerification ? 'Verification' : r.author_role)}
-                        </span>
-                        <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${roleBadge}`}>
-                          {r.author_role}
-                        </span>
+                        <UserRoleBadge name={(r as any).responder_name || (isVerification ? "Verification" : r.author_role)} role={r.author_role} showRole />
                         <span className="text-gray-400">
                           {new Date(r.created_at).toLocaleString()}
                         </span>

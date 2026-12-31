@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ExternalLink, FileText, Image as ImageIcon } from 'lucide-react';
+import { UserRoleBadge } from '../ui/Badge';
 import { supabase, STORAGE_BUCKETS, createSignedUrl } from '../../lib/supabase/client';
 import { getWelfareAidLinkedMembers } from '../../lib/supabase/queries';
 import {
@@ -459,10 +460,7 @@ export function StaffQueryPanel() {
                   responses.map((r) => (
                     <div key={r.id} className="rounded-lg bg-gray-50 border border-gray-200 p-3 text-xs">
                       <div className="flex items-center justify-between gap-2 text-[11px] text-gray-500 mb-1">
-                        <span className="font-semibold text-gray-800">
-                          {(r as any).responder_name || (r as any).author_name || r.author_role}{' '}
-                          <span className="uppercase text-[10px] text-gray-500">({r.author_role})</span>
-                        </span>
+                        <UserRoleBadge name={(r as any).responder_name || (r as any).author_name || r.author_role} role={r.author_role} showRole />
                         <span>{formatDateTime(r.created_at)}</span>
                       </div>
                       <p className="text-sm text-gray-800">{r.message}</p>

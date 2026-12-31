@@ -6,7 +6,7 @@ import type { Profile, UserRole, AccountStatus } from '../../types';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
-import { RoleBadge } from '../../components/ui/Badge';
+import { RoleBadge, UserRoleBadge } from '../../components/ui/Badge';
 import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
 import { isValidMobile } from '../../lib/utils/helpers';
 import { UserPlus, ShieldCheck, Ban, CheckCircle2 , Trash2} from 'lucide-react';
@@ -283,7 +283,7 @@ export function AdminUsersPage() {
                 <tr key={p.id}>
                     <td>{__i + 1}</td>
                   <td className="py-3 pr-4">
-                    <div className="font-medium text-gray-900">{p.full_name}</div>
+                    <div className="mb-0.5"><UserRoleBadge name={p.full_name} role={p.role} /></div>
                     <div className="text-xs text-gray-500">{p.email}</div>
                   </td>
                   <td className="py-3 pr-4">

@@ -5,7 +5,7 @@ import { updateProfile } from '../lib/supabase/queries';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
-import { RoleBadge } from '../components/ui/Badge';
+import { RoleBadge, UserRoleBadge } from '../components/ui/Badge';
 import {
   PasswordRequirements,
   DEFAULT_PASSWORD_POLICY,
@@ -278,7 +278,7 @@ export function ProfilePage() {
               </div>
             )}
             <div>
-              <CardTitle className="text-base">{profile?.full_name || 'User Profile'}</CardTitle>
+              <CardTitle className="text-base"><UserRoleBadge name={profile?.full_name || "User Profile"} role={profile?.role} className="text-sm px-3 py-1" /></CardTitle>
               <div className="flex flex-wrap items-center gap-2 mt-1">
                 <span className="text-xs text-gray-500">{profile?.email || user?.email}</span>
                 {profile?.role && <RoleBadge role={profile.role} />}

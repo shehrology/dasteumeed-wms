@@ -17,6 +17,7 @@ import { supabase } from '../lib/supabase/client';
 import { useAuth } from '../contexts/AuthContext';
 import { Button } from '../components/ui/Button';
 import { Card, CardContent } from '../components/ui/Card';
+import { getRoleBadgeClasses } from '../lib/utils/roleColors';
 
 interface HistoryRow {
   id: string | number;
@@ -374,7 +375,7 @@ export function NotificationHistory() {
                                   {style.label}
                                 </span>
                                 {sender && (
-                                  <span className="rounded-full border border-purple-200 bg-purple-50 px-2 py-0.5 text-[11px] font-medium text-purple-700">
+                                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${getRoleBadgeClasses(r.metadata?.sender_role || sender)}`}>
                                     {sender}
                                   </span>
                                 )}

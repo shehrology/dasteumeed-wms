@@ -1,6 +1,6 @@
 import React from 'react';
-import { cn } from '../../lib/utils/helpers';
-import { getStatusBadgeClass, getStatusLabel } from '../../lib/utils/helpers';
+import { cn, getStatusBadgeClass, getStatusLabel } from '../../lib/utils/helpers';
+import { getRoleBadgeClasses, getRoleDisplayName } from '../../lib/utils/roleColors';
 
 interface BadgeProps {
   status?: 'pending' | 'approved' | 'rejected' | 'correction_requested' | 'deleted';
@@ -11,7 +11,6 @@ interface BadgeProps {
 export const Badge = ({ status, children, className }: BadgeProps) => {
   const content = children || (status ? getStatusLabel(status) : '');
   const statusClass = status ? getStatusBadgeClass(status) : '';
-
   return (
     <span className={cn('inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium', statusClass, className)}>
       {content}
@@ -19,27 +18,32 @@ export const Badge = ({ status, children, className }: BadgeProps) => {
   );
 };
 
-// Role badge
 interface RoleBadgeProps {
-  role: 'admin' | 'finance' | 'president' | 'verification';
+  role?: string | null;
+  label?: string;
   className?: string;
 }
 
-export const RoleBadge = ({ role, className }: RoleBadgeProps) => {
-  const labels: Record<string, string> = {
-    admin: 'Administrator',
-    finance: 'Finance Officer',
-    president: 'President',
-  };
-  const classes: Record<string, string> = {
-    admin: 'bg-purple-100 text-purple-800',
-    finance: 'bg-blue-100 text-blue-800',
-    president: 'bg-green-100 text-green-800',
-  };
+export const RoleBadge = ({ role, label, className }: RoleBadgeProps) => (
+  <span className={cn('inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap', getRoleBadgeClasses(role), className)}>
+    {label || getRoleDisplayName(role)}
+  </span>
+);
 
+interface UserRoleBadgeProps {
+  name?: string | null;
+  role?: string | null;
+  showRole?: boolean;
+  className?: string;
+}
+
+export const UserRoleBadge = ({ name, role, showRole = false, className }: UserRoleBadgeProps) => {
+  const displayName = (name || '').trim() || getRoleDisplayName(role);
+  const roleLabel = role ? getRoleDisplayName(role) : '';
+  const suffix = showRole && roleLabel && displayName.toLowerCase() !== roleLabel.toLowerCase() ? ` (${roleLabel})` : '';
   return (
-    <span className={cn('inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium', classes[role], className)}>
-      {labels[role]}
+    <span className={cn('inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold max-w-full truncate', getRoleBadgeClasses(role), className)} title={`${displayName}${suffix}`}>
+      <span className="truncate">{displayName}{suffix}</span>
     </span>
   );
 };

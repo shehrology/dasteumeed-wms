@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { Select } from '../ui/Select';
+import { RoleBadge, UserRoleBadge } from '../ui/Badge';
 import { AuditLog } from '../../types';
 import { formatDateTime, formatNumber } from '../../lib/utils/helpers';
 import { ChevronLeft, ChevronRight, Eye, X, RefreshCw, ArrowRight, Shield, FileText } from 'lucide-react';
@@ -540,13 +541,9 @@ export function SystemAuditLogs() {
                         <td className="px-3 py-3 text-xs text-gray-700 whitespace-nowrap">
                           {formatDateTime(log.created_at)}
                         </td>
-                        <td className="px-3 py-3 font-medium text-gray-900 whitespace-nowrap">
-                          {log.user_profile?.full_name || 'System'}
-                        </td>
+                        <td className="px-3 py-3 whitespace-nowrap"><UserRoleBadge name={log.user_profile?.full_name || "System"} role={log.user_role} /></td>
                         <td className="px-3 py-3 whitespace-nowrap">
-                          <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${getRoleBadgeClass(log.user_role)}`}>
-                            {log.user_role || 'system'}
-                          </span>
+                          <RoleBadge role={log.user_role} />
                         </td>
                         <td className="px-3 py-3 whitespace-nowrap">
                           <span className={`inline-flex rounded-md border px-2 py-0.5 text-xs font-medium ${getActionBadgeClass(effAction.badgeKey)}`}>
@@ -661,15 +658,11 @@ export function SystemAuditLogs() {
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                   <div className="rounded-xl bg-gray-50 p-3 border border-gray-100">
                     <div className="text-gray-500">Performed By</div>
-                    <div className="font-semibold text-gray-900 mt-0.5">
-                      {selectedLog.user_profile?.full_name || 'System'}
-                    </div>
+                    <div className="mt-1"><UserRoleBadge name={selectedLog.user_profile?.full_name || "System"} role={selectedLog.user_role} /></div>
                   </div>
                   <div className="rounded-xl bg-gray-50 p-3 border border-gray-100">
                     <div className="text-gray-500">Role</div>
-                    <div className="font-semibold text-gray-900 capitalize mt-0.5">
-                      {selectedLog.user_role || 'system'}
-                    </div>
+                    <div className="mt-1"><RoleBadge role={selectedLog.user_role} /></div>
                   </div>
                   <div className="rounded-xl bg-gray-50 p-3 border border-gray-100">
                     <div className="text-gray-500">Action</div>

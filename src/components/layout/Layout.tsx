@@ -8,6 +8,8 @@ import { STORAGE_BUCKETS } from '../../lib/supabase/client';
 import { Button } from '../ui/Button';
 import { OrgLogo } from '../ui/OrgLogo';
 import { cn, getInitials } from '../../lib/utils/helpers';
+import { getRoleBadgeClasses } from '../../lib/utils/roleColors';
+import { UserRoleBadge } from '../ui/Badge';
 import { AppFooter } from './AppFooter';
 import {
   LayoutDashboard,
@@ -338,7 +340,7 @@ const formatNotifSender = (n: any) => {
                 {getInitials(profile?.full_name || '')}
               </div>)}
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-gray-900 truncate">{profile?.full_name}</p>
+                <div className="mb-0.5"><UserRoleBadge name={profile?.full_name} role={profile?.role} /></div>
                 <p className="text-xs text-gray-500 truncate">{profile?.email}</p>
               </div>
             </div>
@@ -408,7 +410,7 @@ const formatNotifSender = (n: any) => {
                               className={cn('px-4 py-3.5 transition flex flex-col gap-2', financeBlocked ? 'cursor-default bg-gray-50/70 opacity-75' : 'cursor-pointer hover:bg-emerald-50/40')}
                             >
                               <div className="flex items-center justify-between gap-2">
-                                <span className="inline-flex items-center rounded-full bg-purple-100 px-2.5 py-0.5 text-[11px] font-semibold text-purple-800 border border-purple-200 truncate">{formatNotifSender(n)}</span>
+                                <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold truncate", getRoleBadgeClasses(n?.sender_role || n?.metadata?.sender_role || n?.metadata?.actor_role || formatNotifSender(n)))}>{formatNotifSender(n)}</span>
                                 <span className="shrink-0 text-[11px] text-gray-500">{formatNotifTimestamp(n?.created_at)}</span>
                               </div>
                               <div className="flex items-start justify-between gap-2">
@@ -468,7 +470,7 @@ const formatNotifSender = (n: any) => {
                       {getInitials(profile?.full_name || '')}
                     </div>
                   )}
-                  <span className="hidden sm:block text-sm font-medium text-gray-700">{profile?.full_name}</span>
+                  <span className="hidden sm:inline-flex"><UserRoleBadge name={profile?.full_name} role={profile?.role} /></span>
                   <ChevronDown className="h-4 w-4 text-gray-500" />
                 </button>
 
@@ -477,7 +479,7 @@ const formatNotifSender = (n: any) => {
                     <div className="fixed inset-0 z-40" onClick={() => setUserMenuOpen(false)} aria-hidden="true" />
                     <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
                       <div className="px-4 py-2 border-b border-gray-100">
-                        <p className="text-sm font-medium text-gray-900">{profile?.full_name}</p>
+                        <div className="mb-1"><UserRoleBadge name={profile?.full_name} role={profile?.role} showRole /></div>
                         <p className="text-xs text-gray-500">{profile?.email}</p>
                       </div>
                       <Link
