@@ -26,14 +26,7 @@ import {
 import { cn } from '../../lib/utils/helpers';
 import { AdminUsersPage } from './UsersPage';
 
-type SettingsTab = 'payment' | 'app' | 'security' | 'users';
 
-const TABS: { id: SettingsTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-  { id: 'payment', label: 'Payments & Categories', icon: CreditCard },
-  { id: 'app', label: 'Application Settings', icon: Sliders },
-  { id: 'security', label: 'Security & Access', icon: Shield },
-  { id: 'users', label: 'User Management', icon: Users },
-];
 
 interface ExpenseCategory {
   id: string;
@@ -48,7 +41,6 @@ export function AdminSettingsPage() {
   const [loading, setLoading] = useState(true);
   const [showMessage, setShowMessage] = useState<'success' | 'error' | null>(null);
   const [messageText, setMessageText] = useState<string>('');
-  const [activeSection, setActiveSection] = useState<SettingsTab>('payment');
   const [categories, setCategories] = useState<ExpenseCategory[]>([]);
   const [catLoading, setCatLoading] = useState(true);
   const [catName, setCatName] = useState('');
@@ -164,31 +156,11 @@ export function AdminSettingsPage() {
 
       {/* Responsive Tab Bar (PC & Mobile friendly) */}
       <div className="overflow-x-auto pb-1">
-        <div className="inline-flex w-full sm:w-auto gap-1 rounded-xl border border-gray-200 bg-gray-50 p-1">
-          {TABS.map(({ id, label, icon: Icon }) => {
-            const isActive = activeSection === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setActiveSection(id)}
-                className={cn(
-                  'inline-flex flex-1 sm:flex-none items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium transition-all cursor-pointer',
-                  isActive
-                    ? 'bg-white text-emerald-700 shadow-sm ring-1 ring-gray-200'
-                    : 'text-gray-600 hover:bg-white/60 hover:text-gray-900'
-                )}
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                <span>{label}</span>
-              </button>
-            );
-          })}
-        </div>
+        
       </div>
 
       {/* Tab 1: Payment Methods */}
-      {activeSection === 'payment' && (() => {
+      {(() => {
         const donationMethods = paymentMethods.filter((c) => c.category === 'donation_payment_method');
         const aidMethods = paymentMethods.filter((c) => c.category === 'aid_payment_method');
 
@@ -667,7 +639,7 @@ export function AdminSettingsPage() {
       })()}
 
       {/* Tab 2: Application Settings */}
-      {activeSection === 'app' && (
+      {(
         <Card className="border-gray-200 shadow-sm">
           <CardHeader className="border-b border-gray-100 pb-4">
             <div className="flex items-center gap-2.5">
@@ -743,7 +715,7 @@ export function AdminSettingsPage() {
       )}
 
       {/* Tab 3: Security & Access */}
-      {activeSection === 'security' && (
+      {(
         <Card className="border-gray-200 shadow-sm">
           <CardHeader className="border-b border-gray-100 pb-4">
             <div className="flex items-center gap-2.5">
@@ -830,7 +802,7 @@ export function AdminSettingsPage() {
       )}
 
       {/* Tab 4: Merged User Management */}
-      {activeSection === 'users' && (
+      {(
         <div className="rounded-xl border border-gray-200 bg-white p-4 sm:p-6 shadow-sm">
           <AdminUsersPage />
         </div>
