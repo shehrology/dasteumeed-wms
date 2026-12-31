@@ -6,6 +6,7 @@ import { useAuth } from './contexts/AuthContext';
 import { UndoProvider } from './contexts/UndoContext';
 import { UndoToast } from './components/ui/UndoToast';
 import { LoginPage } from './pages/login/LoginPage';
+import { ResetPasswordPage } from './pages/login/ResetPasswordPage';
 import { HomePage } from './pages/public/HomePage';
 import { ProfilePage } from './pages/ProfilePage';
 import { NotificationHistory } from './pages/NotificationHistory';
@@ -286,6 +287,7 @@ function AppRoutes() {
           path="/login"
           element={user && rolePath && !is2FAPending(user, profile) ? <Navigate to={rolePath} replace /> : <LoginPage />}
         />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/dashboard" element={<DashboardRedirect />} />
         <Route path="/admin/*" element={<AdminRoutes />} />
         <Route path="/finance/*" element={<FinanceRoutes />} />
