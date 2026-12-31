@@ -116,9 +116,30 @@ const IGNORED_FIELDS = new Set([
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/;
 
+type ExtendedAuditLog = AuditLog & { details?: Record<string, unknown> | null };
+
 function humanize(str?: string | null): string {
   if (!str) return '-';
   return str.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function formatDateTimeWithSeconds(iso: string): string {
+  try {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return iso;
+    return d.toLocaleString('en-US', {
+      timeZone: 'Asia/Karachi',
+      month: 'short',
+      day: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true,
+    });
+  } catch {
+    return iso;
+  }
 }
 
 function getActionLabel(action: string): string {
@@ -134,7 +155,7 @@ function getFieldLabel(key: string): string {
   return FIELD_LABELS[key] || humanize(key);
 }
 
-function formatVal(val: unknown, fieldKey?: string): string {
+function formatVal(val: unknown, fieldKey?: string, includeSeconds = false): string {
   if (val === null || val === undefined || val === '') return 'Empty';
   if (typeof val === 'boolean') return val ? 'Enabled' : 'Disabled';
   if (typeof val === 'number') {
@@ -143,21 +164,17 @@ function formatVal(val: unknown, fieldKey?: string): string {
   }
   if (typeof val === 'string') {
     if (ISO_DATE_RE.test(val)) {
-      try {
-        return formatDateTime(val);
-      } catch {
-        return val;
-      }
+      return includeSeconds ? formatDateTimeWithSeconds(val) : formatDateTime(val);
     }
     if (fieldKey === 'amount' && !Number.isNaN(Number(val))) {
       return `PKR ${Number(val).toLocaleString('en-PK')}`;
     }
-    if (val.length > 60) return val.slice(0, 57) + '...';
+    if (!includeSeconds && val.length > 60) return val.slice(0, 57) + '...';
     return val;
   }
   try {
     const s = JSON.stringify(val);
-    return s.length > 60 ? s.slice(0, 57) + '...' : s;
+    return !includeSeconds && s.length > 60 ? s.slice(0, 57) + '...' : s;
   } catch {
     return String(val);
   }
@@ -190,7 +207,7 @@ interface DiffItem {
   after?: unknown;
 }
 
-function extractDiffs(log: AuditLog & { details?: Record<string, unknown> | null }): DiffItem[] {
+function extractDiffs(log: ExtendedAuditLog): DiffItem[] {
   const oldObj = (log.old_values && typeof log.old_values === 'object' ? log.old_values : null) as Record<string, unknown> | null;
   const newObj = (log.new_values && typeof log.new_values === 'object' ? log.new_values : null) as Record<string, unknown> | null;
   const metaObj = (log.metadata && typeof log.metadata === 'object' ? log.metadata : null) as Record<string, unknown> | null;
@@ -209,7 +226,6 @@ function extractDiffs(log: AuditLog & { details?: Record<string, unknown> | null
       }
     });
   } else if (newObj) {
-    // Priority fields first for Create / Upload
     const priority = ['donation_number', 'aid_number', 'statement_number', 'donor_name', 'beneficiary_name', 'title', 'full_name', 'name', 'amount', 'status', 'payment_method', 'description'];
     const orderedKeys = [...priority.filter((k) => k in newObj), ...Object.keys(newObj).filter((k) => !priority.includes(k))];
     orderedKeys.forEach((key) => {
@@ -219,7 +235,6 @@ function extractDiffs(log: AuditLog & { details?: Record<string, unknown> | null
       }
     });
   } else if (oldObj) {
-    // Priority fields first for Delete
     const priority = ['donation_number', 'aid_number', 'statement_number', 'donor_name', 'beneficiary_name', 'title', 'full_name', 'name', 'amount', 'status', 'description'];
     const orderedKeys = [...priority.filter((k) => k in oldObj), ...Object.keys(oldObj).filter((k) => !priority.includes(k))];
     orderedKeys.forEach((key) => {
@@ -243,12 +258,35 @@ function extractDiffs(log: AuditLog & { details?: Record<string, unknown> | null
   return diffs;
 }
 
-function buildSummary(log: AuditLog & { details?: Record<string, unknown> | null }): string {
+function getEffectiveAction(log: ExtendedAuditLog): { label: string; badgeKey: string } {
+  const diffs = extractDiffs(log);
+  if (log.action === 'update_profile' && diffs.length === 1) {
+    if (diffs[0].field === 'last_login_at') {
+      return { label: 'User Logged In', badgeKey: 'login' };
+    }
+    if (diffs[0].field === 'two_factor_enabled') {
+      return { label: 'Updated 2FA Security', badgeKey: '2fa' };
+    }
+  }
+  return { label: getActionLabel(log.action), badgeKey: log.action };
+}
+
+function getTargetLabel(log: ExtendedAuditLog): string | null {
+  const src = (log.new_values || log.old_values) as Record<string, unknown> | null;
+  if (!src) return null;
+  const candidateKeys = ['donation_number', 'aid_number', 'statement_number', 'full_name', 'donor_name', 'beneficiary_name', 'title', 'name', 'email'];
+  for (const k of candidateKeys) {
+    const v = src[k];
+    if (typeof v === 'string' && v.trim()) return v.trim();
+  }
+  return null;
+}
+
+function buildSummary(log: ExtendedAuditLog): string {
   const diffs = extractDiffs(log);
   if (diffs.length > 0) {
-    // If only last_login_at changed, show clean login message
     if (diffs.length === 1 && diffs[0].field === 'last_login_at') {
-      return `Logged in at ${formatVal(diffs[0].after, 'last_login_at')}`;
+      return `Logged in at ${formatVal(diffs[0].after, 'last_login_at', true)}`;
     }
 
     const top = diffs.slice(0, 2).map((d) => {
@@ -271,7 +309,7 @@ function buildSummary(log: AuditLog & { details?: Record<string, unknown> | null
 }
 
 export function SystemAuditLogs() {
-  const [data, setData] = useState<(AuditLog & { details?: Record<string, unknown> | null })[]>([]);
+  const [data, setData] = useState<ExtendedAuditLog[]>([]);
   const [allUsers, setAllUsers] = useState<{ value: string; label: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
@@ -284,9 +322,8 @@ export function SystemAuditLogs() {
   const [entityFilter, setEntityFilter] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
-  const [selectedLog, setSelectedLog] = useState<(AuditLog & { details?: Record<string, unknown> | null }) | null>(null);
+  const [selectedLog, setSelectedLog] = useState<ExtendedAuditLog | null>(null);
 
-  // Load ALL users from profiles so every existing & future user appears in dropdown
   useEffect(() => {
     const loadAllUsers = async () => {
       try {
@@ -322,7 +359,7 @@ export function SystemAuditLogs() {
         month: null,
         year: null,
       });
-      setData(response.data as (AuditLog & { details?: Record<string, unknown> | null })[]);
+      setData(response.data as ExtendedAuditLog[]);
       setTotalPages(Math.max(1, response.total_pages));
       setTotalCount(response.count);
     } catch (err) {
@@ -336,7 +373,6 @@ export function SystemAuditLogs() {
     void fetchData();
   }, [page, pageSize, userFilter, actionFilter, dateFrom, dateTo]);
 
-  // Combine standard + dynamic actions from DB so future actions auto-appear
   const actionOptions = useMemo(() => {
     const map = new Map<string, string>();
     Object.entries(ACTION_LABELS).forEach(([k, v]) => map.set(k, v));
@@ -348,7 +384,6 @@ export function SystemAuditLogs() {
       .sort((a, b) => a.label.localeCompare(b.label));
   }, [data]);
 
-  // Combine standard + dynamic entities from DB
   const entityOptions = useMemo(() => {
     const map = new Map<string, string>([
       ['donations', 'Donation'],
@@ -407,7 +442,7 @@ export function SystemAuditLogs() {
         </div>
       </div>
 
-      {/* Filters (No Search Box) */}
+      {/* Filters */}
       <Card>
         <CardContent className="py-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
@@ -494,6 +529,7 @@ export function SystemAuditLogs() {
                   filteredData.map((log, idx) => {
                     const serial = (page - 1) * pageSize + idx + 1;
                     const summary = buildSummary(log);
+                    const effAction = getEffectiveAction(log);
                     return (
                       <tr
                         key={log.id}
@@ -513,8 +549,8 @@ export function SystemAuditLogs() {
                           </span>
                         </td>
                         <td className="px-3 py-3 whitespace-nowrap">
-                          <span className={`inline-flex rounded-md border px-2 py-0.5 text-xs font-medium ${getActionBadgeClass(log.action)}`}>
-                            {getActionLabel(log.action)}
+                          <span className={`inline-flex rounded-md border px-2 py-0.5 text-xs font-medium ${getActionBadgeClass(effAction.badgeKey)}`}>
+                            {effAction.label}
                           </span>
                         </td>
                         <td className="px-3 py-3 text-xs font-medium text-gray-700 whitespace-nowrap">
@@ -574,121 +610,171 @@ export function SystemAuditLogs() {
       </Card>
 
       {/* Details Modal */}
-      {selectedLog && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-          onClick={() => setSelectedLog(null)}
-        >
+      {selectedLog && (() => {
+        const effAction = getEffectiveAction(selectedLog);
+        const diffs = extractDiffs(selectedLog);
+        const targetLabel = getTargetLabel(selectedLog);
+        const hasBefore = diffs.some((d) => d.before !== undefined);
+        const hasAfter = diffs.some((d) => d.after !== undefined);
+        const isUpdate = hasBefore && hasAfter;
+        const isDeleteOnly = hasBefore && !hasAfter;
+
+        return (
           <div
-            className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white shadow-2xl border border-gray-200"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+            onClick={() => setSelectedLog(null)}
           >
-            <div className="flex items-center justify-between border-b border-gray-100 bg-emerald-50/70 px-6 py-4">
-              <div>
-                <h3 className="text-lg font-bold text-emerald-950 flex items-center gap-2">
-                  <FileText className="h-5 w-5 text-emerald-700" />
-                  Audit Log Details
-                </h3>
-                <p className="text-xs text-gray-600 mt-0.5">
-                  {formatDateTime(selectedLog.created_at)}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedLog(null)}
-                className="rounded-lg p-1.5 text-gray-500 hover:bg-white hover:text-gray-900"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <div className="p-6 space-y-5">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                <div className="rounded-xl bg-gray-50 p-3 border border-gray-100">
-                  <div className="text-gray-500">Performed By</div>
-                  <div className="font-semibold text-gray-900 mt-0.5">
-                    {selectedLog.user_profile?.full_name || 'System'}
-                  </div>
+            <div
+              className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white shadow-2xl border border-gray-200"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between border-b border-gray-100 bg-emerald-50/70 px-6 py-4">
+                <div>
+                  <h3 className="text-lg font-bold text-emerald-950 flex items-center gap-2">
+                    <FileText className="h-5 w-5 text-emerald-700" />
+                    Audit Log Details
+                  </h3>
+                  <p className="text-xs text-gray-600 mt-0.5">
+                    {formatDateTimeWithSeconds(selectedLog.created_at)}
+                  </p>
                 </div>
-                <div className="rounded-xl bg-gray-50 p-3 border border-gray-100">
-                  <div className="text-gray-500">Role</div>
-                  <div className="font-semibold text-gray-900 capitalize mt-0.5">
-                    {selectedLog.user_role || 'system'}
-                  </div>
-                </div>
-                <div className="rounded-xl bg-gray-50 p-3 border border-gray-100">
-                  <div className="text-gray-500">Action</div>
-                  <div className="font-semibold text-emerald-800 mt-0.5">
-                    {getActionLabel(selectedLog.action)}
-                  </div>
-                </div>
-                <div className="rounded-xl bg-gray-50 p-3 border border-gray-100">
-                  <div className="text-gray-500">Entity</div>
-                  <div className="font-semibold text-gray-900 mt-0.5">
-                    {getEntityLabel(selectedLog.entity_type)}
-                  </div>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedLog(null)}
+                  className="rounded-lg p-1.5 text-gray-500 hover:bg-white hover:text-gray-900"
+                >
+                  <X className="h-5 w-5" />
+                </button>
               </div>
 
-              {selectedLog.entity_id && (
-                <div className="text-xs text-gray-600 bg-gray-50 rounded-lg px-3 py-2 border border-gray-100 break-all">
-                  <span className="font-semibold text-gray-700">Record ID:</span> {selectedLog.entity_id}
+              <div className="p-6 space-y-5">
+                {/* Human-readable Summary Banner */}
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 px-4 py-3 text-xs text-emerald-950">
+                  <span className="font-bold">{selectedLog.user_profile?.full_name || 'System'}</span>{' '}
+                  <span className="text-emerald-700 capitalize">({selectedLog.user_role || 'system'})</span>{' '}
+                  performed <span className="font-semibold">{effAction.label}</span> on{' '}
+                  <span className="font-semibold">{getEntityLabel(selectedLog.entity_type)}</span>
+                  {targetLabel ? <> — <span className="font-semibold">{targetLabel}</span></> : null}.
                 </div>
-              )}
 
-              <div>
-                <h4 className="text-sm font-bold text-gray-900 mb-2">Changes / Activity Details</h4>
-                {(() => {
-                  const diffs = extractDiffs(selectedLog);
-                  if (diffs.length === 0) {
-                    return (
-                      <div className="rounded-xl border border-dashed border-gray-200 bg-gray-50 p-4 text-center text-xs text-gray-500">
-                        No detailed field changes were recorded for this action.
+                {/* Meta Grid */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                  <div className="rounded-xl bg-gray-50 p-3 border border-gray-100">
+                    <div className="text-gray-500">Performed By</div>
+                    <div className="font-semibold text-gray-900 mt-0.5">
+                      {selectedLog.user_profile?.full_name || 'System'}
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-gray-50 p-3 border border-gray-100">
+                    <div className="text-gray-500">Role</div>
+                    <div className="font-semibold text-gray-900 capitalize mt-0.5">
+                      {selectedLog.user_role || 'system'}
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-gray-50 p-3 border border-gray-100">
+                    <div className="text-gray-500">Action</div>
+                    <div className="font-semibold text-emerald-800 mt-0.5">
+                      {effAction.label}
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-gray-50 p-3 border border-gray-100">
+                    <div className="text-gray-500">Entity</div>
+                    <div className="font-semibold text-gray-900 mt-0.5">
+                      {getEntityLabel(selectedLog.entity_type)}
+                    </div>
+                  </div>
+                </div>
+
+                {(targetLabel || selectedLog.entity_id) && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-600 bg-gray-50 rounded-lg px-3.5 py-2.5 border border-gray-100">
+                    {targetLabel && (
+                      <div>
+                        <span className="font-semibold text-gray-700">Target Record:</span>{' '}
+                        <span className="font-medium text-gray-900">{targetLabel}</span>
                       </div>
-                    );
-                  }
-                  return (
+                    )}
+                    {selectedLog.entity_id && (
+                      <div className="text-[11px] text-gray-500 font-mono break-all">
+                        ID: {selectedLog.entity_id}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Adaptive Details Table */}
+                <div>
+                  <h4 className="text-sm font-bold text-gray-900 mb-2">
+                    {isUpdate ? 'Field Changes (Before vs After)' : isDeleteOnly ? 'Deleted Record Details' : 'Recorded Activity Details'}
+                  </h4>
+                  {diffs.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-gray-200 bg-gray-50 p-4 text-center text-xs text-gray-500">
+                      No detailed field changes were recorded for this action.
+                    </div>
+                  ) : isUpdate ? (
                     <div className="overflow-x-auto rounded-xl border border-gray-200">
                       <table className="min-w-full divide-y divide-gray-200 text-xs">
                         <thead className="bg-gray-50">
                           <tr>
-                            <th className="px-3 py-2 text-left font-semibold text-gray-600">Field</th>
-                            <th className="px-3 py-2 text-left font-semibold text-gray-600">Before</th>
-                            <th className="px-2 py-2 text-center text-gray-400"></th>
-                            <th className="px-3 py-2 text-left font-semibold text-gray-600">After / Value</th>
+                            <th className="px-3 py-2.5 text-left font-semibold text-gray-600">Field</th>
+                            <th className="px-3 py-2.5 text-left font-semibold text-gray-600">Previous Value</th>
+                            <th className="px-2 py-2.5 text-center text-gray-400"></th>
+                            <th className="px-3 py-2.5 text-left font-semibold text-gray-600">New Value</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100 bg-white">
                           {diffs.map((d) => (
                             <tr key={d.field}>
-                              <td className="px-3 py-2 font-semibold text-gray-800 whitespace-nowrap">{d.label}</td>
-                              <td className="px-3 py-2 text-red-700 bg-red-50/40 break-all">
-                                {d.before !== undefined ? formatVal(d.before, d.field) : '-'}
+                              <td className="px-3 py-2.5 font-semibold text-gray-800 whitespace-nowrap">{d.label}</td>
+                              <td className="px-3 py-2.5 text-red-700 bg-red-50/40 break-words">
+                                {formatVal(d.before, d.field, true)}
                               </td>
-                              <td className="px-2 py-2 text-center text-gray-400">
+                              <td className="px-2 py-2.5 text-center text-gray-400">
                                 <ArrowRight className="h-3.5 w-3.5 inline" />
                               </td>
-                              <td className="px-3 py-2 text-emerald-800 bg-emerald-50/40 break-all font-medium">
-                                {d.after !== undefined ? formatVal(d.after, d.field) : '-'}
+                              <td className="px-3 py-2.5 text-emerald-800 bg-emerald-50/40 break-words font-medium">
+                                {formatVal(d.after, d.field, true)}
                               </td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
                     </div>
-                  );
-                })()}
+                  ) : (
+                    <div className="overflow-x-auto rounded-xl border border-gray-200">
+                      <table className="min-w-full divide-y divide-gray-200 text-xs">
+                        <thead className="bg-gray-50">
+                          <tr>
+                            <th className="px-3 py-2.5 text-left font-semibold text-gray-600 w-1/3">Field</th>
+                            <th className="px-3 py-2.5 text-left font-semibold text-gray-600">
+                              {isDeleteOnly ? 'Deleted Value' : 'Value'}
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-100 bg-white">
+                          {diffs.map((d) => (
+                            <tr key={d.field}>
+                              <td className="px-3 py-2.5 font-semibold text-gray-800 whitespace-nowrap">{d.label}</td>
+                              <td className={`px-3 py-2.5 break-words font-medium ${isDeleteOnly ? 'text-red-700 bg-red-50/30' : 'text-emerald-800 bg-emerald-50/30'}`}>
+                                {formatVal(isDeleteOnly ? d.before : d.after, d.field, true)}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex justify-end border-t border-gray-100 px-6 py-3 bg-gray-50">
+                <Button variant="outline" size="sm" onClick={() => setSelectedLog(null)}>
+                  Close
+                </Button>
               </div>
             </div>
-
-            <div className="flex justify-end border-t border-gray-100 px-6 py-3 bg-gray-50">
-              <Button variant="outline" size="sm" onClick={() => setSelectedLog(null)}>
-                Close
-              </Button>
-            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }
