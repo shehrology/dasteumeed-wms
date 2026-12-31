@@ -1,4 +1,4 @@
-﻿import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
+import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -6,6 +6,8 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
+
+const PROTECTED_ROLES = new Set(["admin", "president", "finance"]);
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -35,12 +37,12 @@ serve(async (req) => {
 
     const { data: callerProfile } = await adminClient
       .from("profiles")
-      .select("role")
+      .select("role, status")
       .eq("id", userData.user.id)
       .single();
 
-    if (callerProfile?.role !== "admin") {
-      return new Response(JSON.stringify({ error: "Admin access required." }), {
+    if (callerProfile?.role !== "admin" || callerProfile?.status !== "active") {
+      return new Response(JSON.stringify({ error: "Active Admin access required." }), {
         status: 403,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -61,12 +63,37 @@ serve(async (req) => {
       });
     }
 
+    // Fetch target profile and enforce role protection
+    const { data: targetProfile } = await adminClient
+      .from("profiles")
+      .select("id, role, email, full_name")
+      .eq("id", userId)
+      .maybeSingle();
+
+    if (!targetProfile) {
+      return new Response(JSON.stringify({ error: "Target user profile not found." }), {
+        status: 404,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (PROTECTED_ROLES.has(String(targetProfile.role).toLowerCase())) {
+      return new Response(
+        JSON.stringify({
+          error: `Permanent deletion is blocked for ${targetProfile.role} accounts to preserve historical records. Use Account Replacement or Disable instead.`,
+        }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Verification account cleanup (only explicitly associated records)
     for (const [table, col] of [
       ["notifications", "user_id"],
+      ["notifications", "recipient_id"],
       ["verification_query_responses", "author_id"],
     ] as const) {
       const { error } = await adminClient.from(table).delete().eq(col, userId);
-      if (error && !/does not exist|relation/i.test(error.message)) {
+      if (error && !/does not exist|relation|column/i.test(error.message)) {
         return new Response(JSON.stringify({ error: `${table}.${col} delete failed: ${error.message}` }), {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -74,35 +101,11 @@ serve(async (req) => {
       }
     }
 
-    const detachTargets: Array<[string, string]> = [
-      ["expense_categories", "created_by"],
-      ["donations", "created_by"],
-      ["donations", "approved_by"],
-      ["donations", "deleted_by"],
-      ["welfare_aid", "created_by"],
-      ["welfare_aid", "approved_by"],
-      ["welfare_aid", "deleted_by"],
-      ["statements", "uploaded_by"],
-      ["statements", "approved_by"],
-      ["statements", "deleted_by"],
-      ["audit_logs", "user_id"],
-      ["deletion_logs", "deleted_by"],
-      ["beneficiaries", "created_by"],
-      ["members", "created_by"],
-      ["approval_history", "submitted_by"],
-      ["approval_history", "reviewed_by"],
-      ["monthly_closings", "prepared_by"],
-      ["monthly_closings", "reviewed_by"],
-      ["monthly_closings", "closed_by"],
-      ["reconciliations", "performed_by"],
-      ["opening_balance", "set_by"],
-      ["deletion_requests", "requested_by"],
-      ["deletion_requests", "reviewed_by"],
+    for (const [table, col] of [
       ["verification_queries", "created_by"],
       ["verification_queries", "cleared_by"],
-    ];
-
-    for (const [table, col] of detachTargets) {
+      ["audit_logs", "user_id"],
+    ] as const) {
       const { error } = await adminClient.from(table).update({ [col]: null }).eq(col, userId);
       if (error && !/does not exist|relation|column/i.test(error.message)) {
         return new Response(JSON.stringify({ error: `${table}.${col} detach failed: ${error.message}` }), {
@@ -122,17 +125,10 @@ serve(async (req) => {
 
     const { error: delErr } = await adminClient.auth.admin.deleteUser(userId);
     if (delErr) {
-      return new Response(
-        JSON.stringify({
-          error: delErr.message,
-          code: delErr.code ?? null,
-          status: delErr.status ?? null,
-        }),
-        {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
-      );
+      return new Response(JSON.stringify({ error: delErr.message }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     return new Response(JSON.stringify({ ok: true }), {
