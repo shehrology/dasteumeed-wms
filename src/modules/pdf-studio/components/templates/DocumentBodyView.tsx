@@ -757,7 +757,8 @@ export const DocumentBodyView: React.FC<{
         <div className="rich-doc-content text-[11pt] leading-[1.2] text-justify" dangerouslySetInnerHTML={{ __html: doc.contentHtml || "<p></p>" }} />
         {doc.responsibilitiesText && <p className="text-xs" dir="auto"><strong>Responsibilities / Duties:</strong> {doc.responsibilitiesText}</p>}
         {doc.additionalTerms && <p className="text-xs" dir="auto"><strong>Additional Terms:</strong> {doc.additionalTerms}</p>}
-        <div className="signature-block grid grid-cols-2 gap-12 pt-6 text-[11pt] items-start">
+        {(showPresident || showMember) && (
+        <div className={`signature-block grid ${showPresident && showMember ? "grid-cols-2 gap-12" : "grid-cols-1 max-w-xs"} pt-6 text-[11pt] items-start`}>
           {showPresident && (
             <div className="space-y-1">
               <p className="font-bold uppercase text-[10pt] border-b border-black pb-1">President / Authorized Representative</p>
@@ -783,6 +784,7 @@ export const DocumentBodyView: React.FC<{
             </div>
           )}
         </div>
+        )}
       </div>
     );
   }

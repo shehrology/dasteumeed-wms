@@ -1146,6 +1146,25 @@ export default function PdfStudioPage() {
             </div>
           )}
 
+          {activeTemplate === "appointment_letter" && (
+            <div className="space-y-2">
+              <div className="grid grid-cols-2 gap-2">
+                <input type="text" placeholder="Appointee Full Name *" value={doc.memberName || ""} onChange={(e) => updateCurrentDoc({ memberName: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
+                <input type="text" placeholder="Father's Name (optional)" value={doc.fatherName || ""} onChange={(e) => updateCurrentDoc({ fatherName: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <input type="text" placeholder="Designation *" value={doc.memberDesignation || ""} onChange={(e) => updateCurrentDoc({ memberDesignation: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
+                <input type="text" placeholder="Mobile Number (optional)" value={doc.memberPhone || ""} onChange={(e) => updateCurrentDoc({ memberPhone: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <input type="text" placeholder="Department / Committee" value={doc.departmentCommittee || ""} onChange={(e) => updateCurrentDoc({ departmentCommittee: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
+                <input type="date" value={doc.effectiveDate || ""} onChange={(e) => updateCurrentDoc({ effectiveDate: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
+              </div>
+              <input type="text" placeholder="Responsibilities / Duties" value={doc.responsibilitiesText || ""} onChange={(e) => updateCurrentDoc({ responsibilitiesText: e.target.value })} className="w-full border rounded px-2.5 py-1.5 text-xs" />
+              <input type="text" placeholder="Additional Terms (optional)" value={doc.additionalTerms || ""} onChange={(e) => updateCurrentDoc({ additionalTerms: e.target.value })} className="w-full border rounded px-2.5 py-1.5 text-xs" />
+            </div>
+          )}
+
           {/* Rich Text Editor (Keyed by activeTemplate so each template stays independent) */}
           <div>
             <label className="block text-xs font-semibold text-gray-700 mb-1">
@@ -1587,21 +1606,125 @@ export default function PdfStudioPage() {
             </div>
           )}
           {activeTemplate === "appointment_letter" && (
-            <div className="space-y-2">
-              <div className="grid grid-cols-2 gap-2">
-                <input type="text" placeholder="Appointee Full Name *" value={doc.memberName || ""} onChange={(e) => updateCurrentDoc({ memberName: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
-                <input type="text" placeholder="Father's Name (optional)" value={doc.fatherName || ""} onChange={(e) => updateCurrentDoc({ fatherName: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
+            <div className="border rounded p-2.5 bg-gray-50/70 space-y-3 mt-1">
+              <p className="text-[11px] font-semibold text-gray-700 uppercase tracking-wide">
+                Signatories
+              </p>
+
+              {/* President / Authorized Representative */}
+              <div className="space-y-2">
+                <label className="flex items-center gap-1.5 text-xs font-semibold cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={doc.includePresidentApprovalSignature !== false}
+                    onChange={(e) => updateCurrentDoc({ includePresidentApprovalSignature: e.target.checked })}
+                    className="accent-[#065F46]"
+                  />
+                  President / Authorized Representative Signature
+                </label>
+                {doc.includePresidentApprovalSignature !== false && (
+                  <>
+                    <select
+                      aria-label="Select President or Authorized Representative Signatory"
+                      value={doc.presidentSignatoryId || "sig-komail-ali-khan"}
+                      onChange={(e) => {
+                        const chosen = signatureProfiles.find((p) => p.id === e.target.value);
+                        updateCurrentDoc({
+                          presidentSignatoryId: e.target.value,
+                          presidentName: chosen?.fullName || doc.presidentName,
+                        });
+                      }}
+                      className="w-full border rounded px-2.5 py-1.5 text-xs bg-white"
+                    >
+                      {signatureProfiles.filter((p) => p.isActive).map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.fullName} ({p.designation})
+                        </option>
+                      ))}
+                    </select>
+                    <div className="flex flex-wrap gap-3 text-[11px]">
+                      <label className="flex items-center gap-1 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="apt-pres-sig"
+                          checked={doc.usePresidentApprovalDigitalSignature !== false}
+                          onChange={() => updateCurrentDoc({ usePresidentApprovalDigitalSignature: true })}
+                          className="accent-[#065F46]"
+                        />
+                        Include Digital Signature
+                      </label>
+                      <label className="flex items-center gap-1 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="apt-pres-sig"
+                          checked={doc.usePresidentApprovalDigitalSignature === false}
+                          onChange={() => updateCurrentDoc({ usePresidentApprovalDigitalSignature: false })}
+                          className="accent-[#065F46]"
+                        />
+                        Without Digital Signature
+                      </label>
+                    </div>
+                  </>
+                )}
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                <input type="text" placeholder="Designation *" value={doc.memberDesignation || ""} onChange={(e) => updateCurrentDoc({ memberDesignation: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
-                <input type="text" placeholder="Mobile Number (optional)" value={doc.memberPhone || ""} onChange={(e) => updateCurrentDoc({ memberPhone: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
+
+              {/* Appointed Member (Acceptance) */}
+              <div className="space-y-2 border-t pt-2.5">
+                <label className="flex items-center gap-1.5 text-xs font-semibold cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={doc.includeMemberSignature !== false}
+                    onChange={(e) => updateCurrentDoc({ includeMemberSignature: e.target.checked })}
+                    className="accent-[#065F46]"
+                  />
+                  Appointed Member (Acceptance) Signature
+                </label>
+                {doc.includeMemberSignature !== false && (
+                  <>
+                    <select
+                      aria-label="Select Appointed Member Signatory"
+                      value={doc.memberSignatoryId || ""}
+                      onChange={(e) => {
+                        const chosen = signatureProfiles.find((p) => p.id === e.target.value);
+                        updateCurrentDoc({
+                          memberSignatoryId: e.target.value || undefined,
+                          ...(chosen && !doc.memberName ? { memberName: chosen.fullName } : {}),
+                        });
+                      }}
+                      className="w-full border rounded px-2.5 py-1.5 text-xs bg-white"
+                    >
+                      <option value="">Manual Signature / Use Appointee Name</option>
+                      {signatureProfiles.filter((p) => p.isActive).map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.fullName} ({p.designation})
+                        </option>
+                      ))}
+                    </select>
+                    <div className="flex flex-wrap gap-3 text-[11px]">
+                      <label className="flex items-center gap-1 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="apt-member-sig"
+                          checked={doc.useMemberDigitalSignature !== false}
+                          onChange={() => updateCurrentDoc({ useMemberDigitalSignature: true })}
+                          className="accent-[#065F46]"
+                        />
+                        Include Digital Signature
+                      </label>
+                      <label className="flex items-center gap-1 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="apt-member-sig"
+                          checked={doc.useMemberDigitalSignature === false}
+                          onChange={() => updateCurrentDoc({ useMemberDigitalSignature: false })}
+                          className="accent-[#065F46]"
+                        />
+                        Without Digital Signature
+                      </label>
+                    </div>
+                  </>
+                )}
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                <input type="text" placeholder="Department / Committee" value={doc.departmentCommittee || ""} onChange={(e) => updateCurrentDoc({ departmentCommittee: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
-                <input type="date" value={doc.effectiveDate || ""} onChange={(e) => updateCurrentDoc({ effectiveDate: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
-              </div>
-              <input type="text" placeholder="Responsibilities / Duties" value={doc.responsibilitiesText || ""} onChange={(e) => updateCurrentDoc({ responsibilitiesText: e.target.value })} className="w-full border rounded px-2.5 py-1.5 text-xs" />
-              <input type="text" placeholder="Additional Terms (optional)" value={doc.additionalTerms || ""} onChange={(e) => updateCurrentDoc({ additionalTerms: e.target.value })} className="w-full border rounded px-2.5 py-1.5 text-xs" />
             </div>
           )}
           {activeTemplate === "membership_confirmation" && (
