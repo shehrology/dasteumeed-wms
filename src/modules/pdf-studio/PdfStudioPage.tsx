@@ -303,7 +303,7 @@ const DEFAULT_DOCS: Record<TemplateId, DocumentInput> = {
     additionalRemarks: "",
     presidentName: "Komail Ali Khan",
     presidentSignatoryId: "sig-komail-ali-khan",
-    contentHtml: "<p>Thank you for your generous contribution to Dast-e-Umeed Welfare. Your support helps us deliver dignified ration and household assistance to deserving families in Village Hund and surrounding areas.</p><p><strong>Transparency Note:</strong> This donation is recorded under the receipt reference number above. Final verification follows our official cashless finance ledger.</p><p><em>JazakAllah Khair &mdash; May Allah accept your generosity and reward you abundantly.</em></p>",
+    contentHtml: "<p>Thank you for your generous contribution to Dast-e-Umeed Welfare. Your support helps us deliver dignified ration and household assistance to deserving families in Village Hund and surrounding areas.</p><p><strong>Transparency Note:</strong> This donation is recorded under the receipt reference number above. Final verification follows our official cashless finance ledger.</p><p>JazakAllah Khair for your support. May Allah accept your charity and bless you.</p>",
   },
   volunteer_certificate: {
     templateId: "volunteer_certificate",
@@ -1160,7 +1160,25 @@ export default function PdfStudioPage() {
                 ? "Ration Details / راشن کی تفصیلات (Rich Text)"
                 : activeTemplate === "meeting_minutes"
                 ? "Discussion & Decisions (Rich Text — Urdu & English)"
-                : "Official Note Content (Rich Text — Urdu & English)"}
+                : activeTemplate === "donation_receipt"
+                ? "Donation Acknowledgement Message (Urdu & English)"
+                : activeTemplate === "official_notes"
+                ? "Official Note Content (Urdu & English)"
+                : activeTemplate === "welcome_letter"
+                ? "Welcome Message (Urdu & English)"
+                : activeTemplate === "resignation_letter"
+                ? "Resignation Letter Content (Urdu & English)"
+                : activeTemplate === "appointment_letter"
+                ? "Appointment Letter Content (Urdu & English)"
+                : activeTemplate === "membership_confirmation"
+                ? "Confirmation Message (Urdu & English)"
+                : activeTemplate === "membership_application"
+                ? "Application Notes / Declaration (Urdu & English)"
+                : activeTemplate === "warning_notice"
+                ? "Notice / Warning Message (Urdu & English)"
+                : activeTemplate === "experience_certificate" || activeTemplate === "volunteer_certificate"
+                ? "Certificate Text (Urdu & English)"
+                : "Document Content (Urdu & English)"}
             </label>
             <RichTextEditor
               key={activeTemplate}
