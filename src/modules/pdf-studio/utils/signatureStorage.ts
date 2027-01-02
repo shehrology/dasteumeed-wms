@@ -471,9 +471,9 @@ export async function saveUserSignatureProfiles(
   const now = nowIso();
 
   // Fetch existing rows so Admin edits update original owner user_id rows too
-  const { data: existingRows } = await supabase
-    .from("pdf_studio_signatures")
-    .select("id, user_id, role, version");
+  let existingQuery = supabase.from("pdf_studio_signatures").select("id, user_id, role, version");
+  if (!isAdminActor) { existingQuery = existingQuery.eq("user_id", userId); }
+  const { data: existingRows } = await existingQuery;
 
   const existingById = new Map<string, { user_id: string; role: string; version: number }[]>();
   for (const r of existingRows || []) {

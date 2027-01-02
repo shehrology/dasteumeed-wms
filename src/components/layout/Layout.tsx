@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import React, { ReactNode } from 'react';
 import { Link, useLocation, Outlet , useNavigate} from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
@@ -77,9 +77,7 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
       const { data, error } = await supabase
         .from('notifications')
         .select('id,title,description,link,metadata,actor_id,created_at,is_read')
-        .or(`recipient_id.eq.${user.id},user_id.eq.${user.id}`).order('created_at', { ascending: false }).limit(50)
-        .order('created_at', { ascending: false })
-        .limit(50);
+        .or(`recipient_id.eq.${user.id},user_id.eq.${user.id}`).order('created_at', { ascending: false }).limit(50);
       if (error) { console.error('Layout notifications fetch error:', error); } if (!error && Array.isArray(data)) {
         setNotifications((data || []).map((n) => ({ ...n, message: String((n as { description?: string }).description || '') })));
       }
@@ -196,17 +194,11 @@ const formatNotifSender = (n: any) => {
     }
   };
   const handleMarkAllRead = async () => {
+    if (!user?.id) return;
     try {
-      const sb = (typeof supabase !== "undefined" ? supabase : null);
-      if (sb) {
-        await sb.from("notifications").update({ is_read: true }).eq("is_read", false);
-      }
-      if (typeof setNotifications === "function") {
-        setNotifications((prev: any[]) => prev.map((item: any) => ({ ...item, is_read: true })));
-      }
-      if (typeof loadNotifications === "function") {
-        void loadNotifications();
-      }
+      await supabase.from('notifications').update({ is_read: true }).or(`recipient_id.eq.${user.id},user_id.eq.${user.id}`).eq('is_read', false);
+      setNotifications((prev: any[]) => prev.map((item: any) => ({ ...item, is_read: true })));
+      void loadNotifications();
     } catch {
       // ignore mark-all error
     }

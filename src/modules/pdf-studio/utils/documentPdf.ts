@@ -161,7 +161,7 @@ async function generateStrictSinglePageRationPdf(
       pixelRatio: 2,
       backgroundColor: "#ffffff",
       cacheBust: false,
-      skipFonts: true,
+      skipFonts: false,
     });
 
     const pdf = new jsPDF({
@@ -311,7 +311,7 @@ async function generateMultiPageA4Pdf(
         pixelRatio: 2.5,
         backgroundColor: "#ffffff",
         cacheBust: false,
-        skipFonts: true,
+        skipFonts: false,
       });
 
       if (i > 0) pdf.addPage("a4", "portrait");

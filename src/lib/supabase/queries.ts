@@ -594,7 +594,7 @@ export async function getAuditStats(): Promise<{ total: number; thisMonth: numbe
 }
 
 export async function getStatementStats(): Promise<{ total: number; monthly: number; yearly: number; pending: number }> {
-  const { data: totalData, error: totalError } = await supabase
+  const { count: totalCount, error: totalError } = await supabase
     .from('statements')
     .select('*', { count: 'exact', head: true })
     .eq('status', 'approved')
@@ -627,7 +627,7 @@ export async function getStatementStats(): Promise<{ total: number; monthly: num
     .gte('period_start', yearStart)
     .lt('period_start', yearEnd);
 
-  const { data: pendingData, error: pendingError } = await supabase
+  const { count: pendingCount, error: pendingError } = await supabase
     .from('statements')
     .select('*', { count: 'exact', head: true })
     .eq('status', 'pending')
@@ -638,10 +638,10 @@ export async function getStatementStats(): Promise<{ total: number; monthly: num
   const yearlyTotal = yearlyData?.length || 0;
 
   return {
-    total: totalData?.length || 0,
+    total: totalCount || 0,
     monthly: monthlyTotal,
     yearly: yearlyTotal,
-    pending: pendingData?.length || 0,
+    pending: pendingCount || 0,
   };
 }
 
