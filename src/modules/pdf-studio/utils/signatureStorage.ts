@@ -1,4 +1,4 @@
-﻿import { supabase } from "../../../lib/supabase/client";
+import { supabase } from "../../../lib/supabase/client";
 import type { SignatureProfile, SignatureAuditEntry } from "../types/signature";
 
 const STORAGE_KEY = "dasteumeed_digital_signatures_v1";
@@ -482,4 +482,118 @@ export async function saveUserSignatureProfiles(
       .eq("user_id", userId)
       .in("id", toDelete);
   }
+}
+
+// ============================================================================
+// Centralized Admin Monitoring, Realtime Sync & Immutable Audit Log
+// ============================================================================
+
+export async function recordPdfStudioAuditLog(params: {
+  actorUserId: string;
+  actorRole: string;
+  targetRole?: string | null;
+  action: string;
+  entityType: "signature" | "template" | "export";
+  entityId: string;
+  status: "success" | "failed";
+  details?: Record<string, unknown>;
+}): Promise<void> {
+  try {
+    await supabase.from("pdf_studio_audit_logs").insert({
+      actor_user_id: params.actorUserId,
+      actor_role: params.actorRole,
+      target_role: params.targetRole ?? null,
+      action: params.action,
+      entity_type: params.entityType,
+      entity_id: params.entityId,
+      status: params.status,
+      details: params.details ?? {},
+    });
+  } catch {
+    // Non-blocking fallback
+  }
+}
+
+export async function loadAllSignatureProfilesForAdmin(): Promise<SignatureProfile[]> {
+  try {
+    const { data, error } = await supabase
+      .from("pdf_studio_signatures")
+      .select(
+        "id, user_id, role, full_name, designation, image_data_url, notes, is_active, uploaded_by_role, uploaded_by_user_id, uploaded_at, version, created_at, updated_at"
+      )
+      .order("updated_at", { ascending: false });
+
+    if (error || !data) {
+      return loadSignatureProfiles("admin");
+    }
+
+    return data.map((row) => ({
+      id: String(row.id),
+      fullName: String(row.full_name || ""),
+      designation: String(row.designation || ""),
+      imageDataUrl: row.image_data_url ? String(row.image_data_url) : null,
+      notes: String(row.notes || ""),
+      isActive: Boolean(row.is_active),
+      ownerRole: row.role ? String(row.role) : undefined,
+      uploadedByRole: row.uploaded_by_role ? String(row.uploaded_by_role) : row.role ? String(row.role) : undefined,
+      uploadedByUserId: row.uploaded_by_user_id ? String(row.uploaded_by_user_id) : null,
+      uploadedAt: row.uploaded_at ? String(row.uploaded_at) : String(row.created_at || nowIso()),
+      version: typeof row.version === "number" ? row.version : 1,
+      createdAt: String(row.created_at || nowIso()),
+      updatedAt: String(row.updated_at || nowIso()),
+    }));
+  } catch {
+    return loadSignatureProfiles("admin");
+  }
+}
+
+export async function loadPdfStudioAuditLogs(limit = 100): Promise<import("../types/signature").PdfStudioAuditLogRow[]> {
+  try {
+    const { data, error } = await supabase
+      .from("pdf_studio_audit_logs")
+      .select("id, actor_user_id, actor_role, target_role, action, entity_type, entity_id, status, details, created_at")
+      .order("created_at", { ascending: false })
+      .limit(limit);
+
+    if (error || !data) return [];
+    return data.map((r) => ({
+      id: String(r.id),
+      actor_user_id: String(r.actor_user_id),
+      actor_role: String(r.actor_role),
+      target_role: r.target_role ? String(r.target_role) : null,
+      action: String(r.action),
+      entity_type: String(r.entity_type),
+      entity_id: String(r.entity_id),
+      status: r.status === "failed" ? "failed" : "success",
+      details: (r.details && typeof r.details === "object" ? r.details : {}) as Record<string, unknown>,
+      created_at: String(r.created_at),
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export function subscribePdfStudioRealtime(onChange: (table: string) => void): () => void {
+  const channel = supabase
+    .channel("pdf-studio-admin-sync")
+    .on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "pdf_studio_signatures" },
+      () => onChange("pdf_studio_signatures")
+    )
+    .on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "pdf_studio_templates" },
+      () => onChange("pdf_studio_templates")
+    )
+    .on(
+      "postgres_changes",
+      { event: "INSERT", schema: "public", table: "pdf_studio_audit_logs" },
+      () => onChange("pdf_studio_audit_logs")
+    )
+    .subscribe();
+
+  return () => {
+    void supabase.removeChannel(channel);
+  };
 }

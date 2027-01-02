@@ -1,4 +1,4 @@
-﻿import React, { useState } from "react";
+import React, { useState } from "react";
 import { X, Plus, Trash2, Edit2, CheckCircle2, Clock, ShieldAlert } from "lucide-react";
 import type { SignatureProfile } from "../../types/signature";
 import { recordSignatureAudit } from "../../utils/signatureStorage";
@@ -9,6 +9,8 @@ interface SignatureManagerModalProps {
   onClose: () => void;
   profiles: SignatureProfile[];
   onSaveProfiles: (next: SignatureProfile[]) => void;
+  isAdmin?: boolean;
+  onOpenAuditLogs?: () => void;
 }
 
 export const SignatureManagerModal: React.FC<SignatureManagerModalProps> = ({
@@ -16,10 +18,14 @@ export const SignatureManagerModal: React.FC<SignatureManagerModalProps> = ({
   onClose,
   profiles,
   onSaveProfiles,
+  isAdmin = false,
+  onOpenAuditLogs,
 }) => {
   const [wizardOpen, setWizardOpen] = useState(false);
   const [editingProfile, setEditingProfile] = useState<SignatureProfile | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [roleFilter, setRoleFilter] = useState<string>("all");
+  const filteredProfiles = isAdmin && roleFilter !== "all" ? profiles.filter((p) => (p.ownerRole || p.uploadedByRole || "admin") === roleFilter) : profiles;
 
   if (!isOpen) return null;
 
@@ -160,7 +166,7 @@ export const SignatureManagerModal: React.FC<SignatureManagerModalProps> = ({
 
             {/* Signatory List */}
             <div className="divide-y border rounded-md bg-white">
-              {profiles.map((p) => (
+              {filteredProfiles.map((p) => (
                 <div key={p.id} className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="space-y-0.5 min-w-[180px]">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -175,6 +181,9 @@ export const SignatureManagerModal: React.FC<SignatureManagerModalProps> = ({
                     </div>
                     {p.designation && <p className="text-[11px] text-gray-600">{p.designation}</p>}
                     {p.notes && <p className="text-[10px] text-gray-400">{p.notes}</p>}
+                    {(p.uploadedByRole || p.ownerRole) && (
+                      <p className="text-[10px] text-gray-500">Role: {p.ownerRole || p.uploadedByRole} • v{p.version || 1} • {new Date(p.updatedAt || p.createdAt).toLocaleString()}</p>
+                    )}
                   </div>
 
                   {/* Signature Preview */}

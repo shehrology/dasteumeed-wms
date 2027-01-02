@@ -13,8 +13,8 @@ import { DeliveryPersonnelSelect } from "./components/ration/DeliveryPersonnelSe
 import { downloadBlankLetterheadDocx, type PaperSize } from "./utils/letterheadDocx";
 import { downloadBlankLetterheadPdf } from "./utils/letterheadPdf";
 import { downloadDocumentPdf } from "./utils/documentPdf";
-import type { SignatureProfile } from "./types/signature";
-import { loadSignatureProfiles, loadUserSignatureProfiles, saveUserSignatureProfiles } from "./utils/signatureStorage";
+import type { SignatureProfile, PdfStudioAuditLogRow } from "./types/signature";
+import { loadSignatureProfiles, loadUserSignatureProfiles, saveUserSignatureProfiles, loadAllSignatureProfilesForAdmin, loadPdfStudioAuditLogs, subscribePdfStudioRealtime, recordPdfStudioAuditLog } from "./utils/signatureStorage";
 import { SignatureManagerModal } from "./components/signatures/SignatureManagerModal";
 import { getRoleConfig, TEMPLATE_LABELS } from "./config/roles";
 import { formatMeetingTime } from "./utils/formatter";
@@ -528,6 +528,9 @@ export default function PdfStudioPage() {
   }, [user?.id, selectedRole, activeRoleConfig]);
   const [sigModalOpen, setSigModalOpen] = useState<boolean>(() => isDigitalSignaturePath());
   const [pdfChoiceOpen, setPdfChoiceOpen] = useState(false);
+  const [auditOpen, setAuditOpen] = useState(false);
+  const [auditLogs, setAuditLogs] = useState<PdfStudioAuditLogRow[]>([]);
+  const isAdminUser = selectedRole === "admin";
   const [mobileTab, setMobileTab] = useState<"edit" | "preview">("edit");
   const menuRef = useRef<HTMLDivElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);

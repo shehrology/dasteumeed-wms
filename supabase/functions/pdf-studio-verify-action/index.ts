@@ -1,4 +1,4 @@
-﻿import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
+import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -100,7 +100,14 @@ serve(async (req) => {
     const templateId = String(body?.templateId || "");
     const referenceNo = String(body?.referenceNo || "");
 
-    if (action === "download_letterhead") {
+    if (action === "manage_signature" || action === "sync_template") {
+      if (role !== "admin") {
+        return new Response(JSON.stringify({ error: "Administrator role required" }), {
+          status: 403,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    } else if (action === "download_letterhead") {
       if (!LETTERHEAD_ROLES.has(role)) {
         return new Response(JSON.stringify({ error: "Not authorized to download blank letterhead" }), {
           status: 403,
