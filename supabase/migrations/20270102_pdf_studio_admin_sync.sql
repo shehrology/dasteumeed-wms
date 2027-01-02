@@ -27,9 +27,7 @@ CREATE POLICY "pdf_sig_select_own" ON public.pdf_studio_signatures
           OR (
             user_id = auth.uid()
             AND p.role IN (
-              'president'::user_role,
-              'finance'::user_role,
-              'finance_officer'::user_role,
+              'president'::user_role,              'finance_officer'::user_role,
               'information_secretary'::user_role,
               'chairman_committee'::user_role
             )
@@ -52,9 +50,7 @@ CREATE POLICY "pdf_sig_insert_own" ON public.pdf_studio_signatures
             user_id = auth.uid()
             AND p.role = pdf_studio_signatures.role
             AND p.role IN (
-              'president'::user_role,
-              'finance'::user_role,
-              'finance_officer'::user_role,
+              'president'::user_role,              'finance_officer'::user_role,
               'information_secretary'::user_role,
               'chairman_committee'::user_role
             )
@@ -76,9 +72,7 @@ CREATE POLICY "pdf_sig_update_own" ON public.pdf_studio_signatures
           OR (
             user_id = auth.uid()
             AND p.role IN (
-              'president'::user_role,
-              'finance'::user_role,
-              'finance_officer'::user_role,
+              'president'::user_role,              'finance_officer'::user_role,
               'information_secretary'::user_role,
               'chairman_committee'::user_role
             )
@@ -97,9 +91,7 @@ CREATE POLICY "pdf_sig_update_own" ON public.pdf_studio_signatures
             user_id = auth.uid()
             AND p.role = pdf_studio_signatures.role
             AND p.role IN (
-              'president'::user_role,
-              'finance'::user_role,
-              'finance_officer'::user_role,
+              'president'::user_role,              'finance_officer'::user_role,
               'information_secretary'::user_role,
               'chairman_committee'::user_role
             )
@@ -121,9 +113,7 @@ CREATE POLICY "pdf_sig_delete_own" ON public.pdf_studio_signatures
           OR (
             user_id = auth.uid()
             AND p.role IN (
-              'president'::user_role,
-              'finance'::user_role,
-              'finance_officer'::user_role,
+              'president'::user_role,              'finance_officer'::user_role,
               'information_secretary'::user_role,
               'chairman_committee'::user_role
             )
@@ -154,9 +144,7 @@ CREATE POLICY "pdf_tpl_select_active_roles" ON public.pdf_studio_templates
         AND p.status = 'active'::account_status
         AND p.role IN (
           'admin'::user_role,
-          'president'::user_role,
-          'finance'::user_role,
-          'finance_officer'::user_role,
+          'president'::user_role,          'finance_officer'::user_role,
           'information_secretary'::user_role,
           'chairman_committee'::user_role
         )
@@ -226,9 +214,7 @@ CREATE POLICY "pdf_audit_insert_active" ON public.pdf_studio_audit_logs
         AND p.role = pdf_studio_audit_logs.actor_role
         AND p.role IN (
           'admin'::user_role,
-          'president'::user_role,
-          'finance'::user_role,
-          'finance_officer'::user_role,
+          'president'::user_role,          'finance_officer'::user_role,
           'information_secretary'::user_role,
           'chairman_committee'::user_role
         )
