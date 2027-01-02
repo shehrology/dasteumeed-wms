@@ -326,6 +326,7 @@ export const DocumentBodyView: React.FC<{
                       alt={`${sig.name} Signature`}
                       maxHeightPx={60}
                       maxWidthPx={180}
+                      scale={sig.scale}
                       align="center"
                     />
                   )}
