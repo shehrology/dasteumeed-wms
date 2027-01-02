@@ -1,0 +1,1956 @@
+
+==================== src\pages\president\AidDetailPage.tsx ====================
+0001: import AidDetailPage from "../finance/AidDetailPage";
+0002: 
+0003: export function PresidentAidDetailPage() {
+0004:   return <AidDetailPage />;
+0005: }
+0006: 
+0007: export default PresidentAidDetailPage;
+
+==================== src\pages\admin\AidDetailPage.tsx ====================
+0001: import { useLocation } from 'react-router-dom';
+0002: import { recordOriginPath } from '../../lib/navigation/smartBack';
+0003: import { goSmartBack, resolveBackTarget } from '../../lib/navigation/smartBack';
+0004: import AidDetailPage from "../finance/AidDetailPage";
+0005: 
+0006: export function AdminAidDetailPage() {
+0007:   return <AidDetailPage />;
+0008: }
+0009: 
+0010: export default AdminAidDetailPage;
+
+==================== src\pages\finance\AidDetailPage.tsx ====================
+0001: import React, { useState, useEffect } from 'react';
+0002: import { openAidStatementPdf } from '../../lib/utils/aidStatementPdf';
+0003: import { useParams, useNavigate, useLocation } from 'react-router-dom';
+0004: import { goSmartBack, resolveBackTarget } from '../../lib/navigation/smartBack';
+0005: import {
+0006:   getWelfareAidById,
+0007:   getBeneficiaries,
+0008:   getWelfareAidLinkedMembers,
+0009:   getWelfareAidApprovalHistory,
+0010:   BeneficiaryRecord,
+0011:   MemberRecord,
+0012: } from '../../lib/supabase/queries';
+0013: import { createSignedUrl, STORAGE_BUCKETS, supabase } from '../../lib/supabase/client';
+0014: import { Button } from '../../components/ui/Button';
+0015: import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
+0016: import { Badge } from '../../components/ui/Badge';
+0017: import { WelfareAid } from '../../types';
+0018: import { formatCurrency, formatDate, formatPaymentMethod } from '../../lib/utils/helpers';
+0019: import { ArrowLeft, ExternalLink, Download } from 'lucide-react';
+0020: 
+0021: 
+0022: import { useAuth } from '../../contexts/AuthContext';
+0023: const formatDisplayDate = (value?: string | null) => {
+0024:   if (!value) return '-';
+0025:   const d = new Date(value);
+0026:   if (Number.isNaN(d.getTime())) return String(value);
+0027:   return d.toLocaleDateString('en-GB', { timeZone: 'Asia/Karachi', day: '2-digit', month: 'short', year: 'numeric'  });
+0028: };
+0029: 
+0030: const formatRoleLabel = (role?: string | null) => {
+0031:   const clean = String(role || '').trim().toLowerCase().replace(/[_-]+/g, ' ');
+0032:   if (!clean) return 'Staff';
+0033:   if (clean === 'finance' || clean === 'finance officer') return 'Finance Officer';
+0034:   if (clean === 'president') return 'President';
+0035:   if (clean === 'admin' || clean === 'administrator') return 'Admin';
+0036:   return clean.replace(/\b\w/g, (c) => c.toUpperCase());
+0037: };
+0038: 
+0039: const getMemberContact = (m: any) => String(m?.phone || m?.contact_number || m?.mobile || m?.mobile_number || '').trim();
+0040: const getMemberFatherName = (m: any) => String(m?.father_name || m?.guardian_name || m?.parent_name || '').trim();
+0041: const getBeneficiaryPhone = (b: any, aid: any, parsed: any) => String(b?.contact_number || b?.phone || b?.mobile || aid?.beneficiary_contact || aid?.beneficiary_phone || parsed?.beneficiary?.contact || '').trim();
+0042: const getBeneficiaryFatherName = (b: any, aid: any, parsed: any) => String(b?.father_name || b?.guardian_name || aid?.beneficiary_father_name || parsed?.beneficiary?.fatherName || '').trim();
+0043: 
+0044: const parseAidNoteDetails = (raw?: string | null) => {
+0045:   const text = String(raw || '').trim();
+0046:   if (!text) return { beneficiary: null as null | { code?: string; name: string; area?: string }, members: [] as string[], notes: '' };
+0047:   const parts = text.split('|').map((p) => p.trim()).filter(Boolean);
+0048:   let beneficiary: null | { code?: string; name: string; area?: string } = null;
+0049:   const members: string[] = [];
+0050:   const notes: string[] = [];
+0051: 
+0052:   for (const part of parts) {
+0053:     const benMatch = part.match(/^Beneficiary\s*(?:\[([^\]]+)\])?\s*:\s*(.+)$/i);
+0054:     if (benMatch) {
+0055:       const code = (benMatch[1] || '').trim() || undefined;
+0056:       const rest = (benMatch[2] || '').trim();
+0057:       const areaMatch = rest.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
+0058:       beneficiary = areaMatch
+0059:         ? { code, name: areaMatch[1].trim(), area: areaMatch[2].trim() }
+0060:         : { code, name: rest };
+0061:       continue;
+0062:     }
+0063:     const delMatch = part.match(/^Delivery\s+Persons?\s*:\s*(.+)$/i);
+0064:     if (delMatch) {
+0065:       const names = delMatch[1].split(',').map((s) => s.trim()).filter(Boolean);
+0066:       members.push(...names);
+0067:       continue;
+0068:     }
+0069:     notes.push(part);
+0070:   }
+0071: 
+0072:   return { beneficiary, members, notes: notes.join(' | ') };
+0073: };
+0074: 
+0075: export function FinanceAidDetailPage() {
+0076:   const { user: presUser, profile: presProfile } = useAuth() as any;
+0077:   const isPresident = (presProfile?.role || presUser?.role) === 'president';
+0078:   const [reviewLoading, setReviewLoading] = useState(false);
+0079:   const [reviewReason, setReviewReason] = useState('');
+0080:   const [reviewMode, setReviewMode] = useState<'reject' | 'correction' | null>(null);
+0081:   const handlePresidentAction = async (nextStatus: 'approved' | 'rejected' | 'correction_requested') => {
+0082:     const targetId = (aid as any)?.id || id;
+0083:     if (!targetId) return;
+0084:     if ((nextStatus === 'rejected' || nextStatus === 'correction_requested') && !reviewReason.trim()) {
+0085:       alert('Please enter a reason before rejecting or requesting correction.');
+0086:       return;
+0087:     }
+0088:     setReviewLoading(true);
+0089:     try {
+0090:       const payload: Record<string, unknown> = {
+0091:         status: nextStatus,
+0092:         rejection_reason: nextStatus === 'approved' ? null : reviewReason.trim(),
+0093:       };
+0094:       if (nextStatus === 'approved') {
+0095:         payload.approved_by = presUser?.id ?? null;
+0096:         payload.approved_at = new Date().toISOString();
+0097:       }
+0098:       const { error } = await supabase.from('welfare_aid').update(payload).eq('id', targetId);
+0099:       if (error) throw error;
+0100:       window.location.reload();
+0101:     } catch (err: any) {
+0102:       alert(err?.message || 'Failed to update welfare aid status.');
+0103:     } finally {
+0104:       setReviewLoading(false);
+0105:     }
+0106:   };
+0107:   const authCtx = useAuth() as { user?: any; profile?: any };
+0108:   const user = authCtx.user;
+0109:   const profile = authCtx.profile;
+0110:   const { id } = useParams<{ id: string }>();
+0111:   const navigate = useNavigate();
+0112:   const location = useLocation();
+0113:   const backTarget = resolveBackTarget(location.pathname, (location.state as { from?: string } | null)?.from);
+0114:   const handleSmartBack = () => goSmartBack(navigate, location.pathname, (location.state as { from?: string } | null)?.from);
+0115:   const [aid, setAid] = useState<WelfareAid | null>(null);
+0116:   const [actionLoading, setActionLoading] = useState(false);
+0117:   const [loading, setLoading] = useState(true);
+0118:   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+0119:   const [receiptUrl, setReceiptUrl] = useState<string | null>(null);
+0120:   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+0121:   const [additionalProofUrl, setAdditionalProofUrl] = useState<string | null>(null);
+0122:   const [matchedBeneficiary, setMatchedBeneficiary] = useState<BeneficiaryRecord | null>(null);
+0123:   const [linkedMembers, setlinkedMembers] = useState<MemberRecord[]>([]);
+0124:   const [approvalHistory, setApprovalHistory] = useState<Array<{
+0125:     id: string;
+0126:     action: string;
+0127:     actor_name: string;
+0128:     actor_role: string;
+0129:     created_at: string;
+0130:     reason?: string | null;
+0131:   }>>([]);
+0132: 
+0133:   useEffect(() => {
+0134:     let active = true;
+0135:     const fetchAid = async () => {
+0136:       if (!id) {
+0137:         if (active) {
+0138:           setErrorMsg('Invalid Welfare Aid record ID.');
+0139:           setLoading(false);
+0140:         }
+0141:         return;
+0142:       }
+0143:       setLoading(true);
+0144:       setErrorMsg(null);
+0145:       try {
+0146:         const data = await getWelfareAidById(id);
+0147:         if (!active) return;
+0148:         setAid(data);
+0149: 
+0150:         if (!data) {
+0151:           setLoading(false);
+0152:           return;
+0153:         }
+0154: 
+0155:         const [bens, dps, hist] = await Promise.all([
+0156:           getBeneficiaries(),
+0157:           getWelfareAidLinkedMembers(data.id),
+0158:           getWelfareAidApprovalHistory(data.id),
+0159:         ]);
+0160: 
+0161:         if (!active) return;
+0162:         setlinkedMembers(dps);
+0163:         setApprovalHistory(hist);
+0164: 
+0165:         const noteLower = (data.note || '').toLowerCase();
+0166:         const foundBen = bens.find(
+0167:           b =>
+0168:             noteLower.includes(`[${b.beneficiary_code.toLowerCase()}]`) ||
+0169:             noteLower.includes(b.name.trim().toLowerCase())
+0170:         ) || null;
+0171:         const benId = (data as any)?.beneficiary_id;
+0172:         const byId = (data as any)?.beneficiary || (benId ? (bens || []).find((b: any) => b.id === benId) || null : null);
+0173: setMatchedBeneficiary(byId || foundBen);
+0174: 
+0175:         if (data.receipt_url) {
+0176:           const url = await createSignedUrl(STORAGE_BUCKETS.AID_RECEIPTS, data.receipt_url);
+0177:           if (active) setReceiptUrl(url);
+0178:         } else {
+0179:           setReceiptUrl(null);
+0180:         }
+0181: 
+0182:         if (data.distribution_photo_url) {
+0183:           const url = await createSignedUrl(STORAGE_BUCKETS.AID_PHOTOS, data.distribution_photo_url);
+0184:           if (active) setPhotoUrl(url);
+0185:         } else {
+0186:           setPhotoUrl(null);
+0187:         }
+0188: 
+0189:         if (data.additional_proof_url) {
+0190:           const url = await createSignedUrl(STORAGE_BUCKETS.AID_PHOTOS, data.additional_proof_url);
+0191:           if (active) setAdditionalProofUrl(url);
+0192:         } else {
+0193:           setAdditionalProofUrl(null);
+0194:         }
+0195:       } catch (err: unknown) {
+0196:         console.error('Failed to fetch aid entry:', err);
+0197:         if (active) {
+0198:           setErrorMsg(err instanceof Error ? err.message : 'Failed to load Welfare Aid record.');
+0199:         }
+0200:       } finally {
+0201:         if (active) setLoading(false);
+0202:       }
+0203:     };
+0204:     void fetchAid();
+0205:     return () => {
+0206:       active = false;
+0207:     };
+0208:   }, [id]);
+0209: 
+0210:   const handleDownloadPdf = () => {
+0211:     if (!aid) return;
+0212:     const categoryText = aid.category?.name_en || aid.category?.name || 'Ration';
+0213:     const submittedBy = aid.created_by_profile?.full_name || aid.created_by_profile?.email || aid.created_by || 'N/A';
+0214:     const reviewedBy = aid.approved_by_profile?.full_name || aid.approved_by_profile?.email || aid.approved_by || 'Pending Review';
+0215: 
+0216:     const benAny = (matchedBeneficiary || (aid as any)?.beneficiary || null) as any;
+0217:     const bCode = benAny?.beneficiary_code || (aid as any)?.beneficiary_code || parsedNote.beneficiary?.code || '';
+0218:     const bName = benAny?.name || (aid as any)?.beneficiary_name || parsedNote.beneficiary?.name || '';
+0219:     const bFather = getBeneficiaryFatherName(benAny, aid, parsedNote);
+0220:     const bArea = benAny?.village_area || (aid as any)?.beneficiary_village || parsedNote.beneficiary?.area || '';
+0221:     const bContact = getBeneficiaryPhone(benAny, aid, parsedNote);
+0222: 
+0223:     const beneficiaryLines: string[] = [];
+0224:     if (bCode) beneficiaryLines.push(`<div><span style="color:#6b7280">Beneficiary ID:</span> <strong>${bCode}</strong></div>`);
+0225:     if (bName) beneficiaryLines.push(`<div><span style="color:#6b7280">Name:</span> <strong>${bName}</strong></div>`);
+0226:     if (bFather) beneficiaryLines.push(`<div><span style="color:#6b7280">Father Name:</span> ${bFather}</div>`);
+0227:     if (bArea) beneficiaryLines.push(`<div><span style="color:#6b7280">Address:</span> ${bArea}</div>`);
+0228:     if (bContact) beneficiaryLines.push(`<div><span style="color:#6b7280">Contact:</span> ${bContact}</div>`);
+0229:     const beneficiaryHtml = beneficiaryLines.length > 0
+0230:       ? beneficiaryLines.join('')
+0231:       : '<div style="color:#6b7280">No beneficiary record linked.</div>';
+0232: 
+0233:     const deliveryHtml = linkedMembers.length > 0
+0234:       ? linkedMembers.map((dp: any) => {
+0235:           const phone = getMemberContact(dp);
+0236:           const father = getMemberFatherName(dp);
+0237:           const code = dp.member_code ? ` (${dp.member_code})` : '';
+0238:           const meta = [father ? `S/O ${father}` : '', phone, dp.role_designation || ''].filter(Boolean).join(' \u2022 ');
+0239:           return `<div style="margin-bottom:6px"><div><strong>${dp.name}</strong><span style="color:#6b7280">${code}</span></div>${meta ? `<div style="font-size:11px;color:#4b5563">${meta}</div>` : ''}</div>`;
+0240:         }).join('')
+0241:       : parsedNote.members.length > 0
+0242:         ? parsedNote.members.map((p: string) => `<div><strong>${p}</strong></div>`).join('')
+0243:         : '<div style="color:#6b7280">No delivery personnel assigned.</div>';
+0244: 
+0245:     const submittedLine = `Submitted by: ${submittedBy} on ${formatDate(aid.created_at)}`;
+0246:     const reviewedLine = aid.approved_at
+0247:       ? `Reviewed / Approved by: ${reviewedBy} on ${formatDate(aid.approved_at)}`
+0248:       : `Reviewed / Approved by: ${reviewedBy}`;
+0249: 
+0250:     openAidStatementPdf({
+0251:       aidNumber: String(aid.aid_number || aid.id),
+0252:       status: isSoftDeleted ? 'deleted' : String(aid.status || 'pending'),
+0253:       date: formatDate(aid.date),
+0254:       category: categoryText,
+0255:       description: String(aid.description || '-'),
+0256:       amount: formatCurrency(aid.amount),
+0257:       paymentMethod: formatPaymentMethod(aid.payment_method),
+0258:       referenceNumber: String(aid.reference_number || '-'),
+0259:       beneficiaryHtml,
+0260:       deliveryHtml,
+0261:       receiptUrl,
+0262:       photoUrl,
+0263:       additionalProofUrl,
+0264:       submittedLine,
+0265:       reviewedLine,
+0266:     });
+0267:   };
+0268: 
+0269:   if (loading) {
+0270:     return <div className="text-center py-12 text-gray-600">Loading welfare aid details...</div>;
+0271:   }
+0272: 
+0273:   if (errorMsg) {
+0274:     return (
+0275:       <div className="max-w-2xl mx-auto py-12 text-center space-y-4">
+0276:         <p className="text-red-600 font-medium">{errorMsg}</p>
+0277:         <Button variant="outline" onClick={handleSmartBack}>
+0278:           <ArrowLeft className="h-4 w-4 mr-2" /> Back to Welfare Aid
+0279:         </Button>
+0280:       </div>
+0281:     );
+0282:   }
+0283: 
+0284:   if (!aid) {
+0285:     return (
+0286:       <div className="max-w-2xl mx-auto py-12 text-center space-y-4">
+0287:         <p className="text-gray-700 font-medium">Aid record not found.</p>
+0288:         <Button variant="outline" onClick={handleSmartBack}>
+0289:           <ArrowLeft className="h-4 w-4 mr-2" /> Back to Welfare Aid
+0290:         </Button>
+0291:       </div>
+0292:     );
+0293:   }
+0294: 
+0295:   const categoryLabel = aid.category?.name_en || aid.category?.name || 'Ration';
+0296:   const parsedNote = parseAidNoteDetails(aid.note);
+0297:   const cleanNotes = parsedNote.notes.trim();
+0298:   const submittedByLabel = aid.created_by_profile?.full_name || aid.created_by_profile?.email || aid.created_by || 'N/A';
+0299: 
+0300:   const currentRole = String(((profile as any)?.role || (user as any)?.user_metadata?.role || '') || '').toLowerCase();
+0301:   const isPresidentRole = currentRole === 'president' || window.location.pathname.startsWith('/president');
+0302:   const isAdminRole = currentRole === 'admin' || window.location.pathname.startsWith('/admin');
+0303:   const normalizedStatus = String(aid.status || '').toLowerCase().replace(/\s+/g, '_');
+0304:   const isSoftDeleted = Boolean((aid as { deleted_at?: string | null } | null | undefined)?.deleted_at);
+0305:   const displayStatus = isSoftDeleted ? 'deleted' : aid.status;
+0306:   const isPendingReview = normalizedStatus === 'pending_review' || normalizedStatus === 'pending';
+0307:   const canReviewAid = isPresidentRole && isPendingReview;
+0308:   return (
+0309:     <div className="max-w-4xl mx-auto space-y-6">
+0310:       <div className="flex flex-wrap items-center justify-between gap-2">
+0311:         <Button variant="outline" onClick={handleSmartBack}>
+0312:           <ArrowLeft className="h-4 w-4 mr-2" /> Back to Welfare Aid
+0313:         </Button>
+0314:         <Button onClick={handleDownloadPdf}>
+0315:           <Download className="h-4 w-4 mr-2" /> Download Complete PDF
+0316:         </Button>
+0317:       </div>
+0318: 
+0319:       <Card>
+0320:         <CardHeader className="flex flex-row items-start justify-between gap-4">
+0321:           <CardTitle className="pt-1">Welfare Aid Details: {aid.aid_number}</CardTitle>
+0322:           {isSoftDeleted ? (
+0323:             <div className="rounded-lg border border-red-300 bg-red-50 px-4 py-2 text-right text-red-900 shrink-0">
+0324:               <div className="text-sm font-semibold">Status: Deleted</div>
+0325:               <div className="text-xs">Reason: {(aid as { deletion_reason?: string | null; rejection_reason?: string | null } | null | undefined)?.deletion_reason || aid.rejection_reason || '-'}</div>
+0326:             </div>
+0327:           ) : (
+0328:             <Badge status={displayStatus} />
+0329:           )}
+0330:         </CardHeader>
+0331:         <CardContent className="space-y-6">
+0332:           <div className="bg-gray-50 rounded-lg border border-gray-200 divide-y divide-gray-200">
+0333:             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 p-5">
+0334:             <div>
+0335:               <p className="text-sm text-gray-500">Welfare Aid ID</p>
+0336:               <p className="font-semibold text-gray-900">{aid.aid_number}</p>
+0337:             </div>
+0338:             <div>
+0339:               <p className="text-sm text-gray-500">Date</p>
+0340:               <p className="font-semibold text-gray-900">{formatDate(aid.date)}</p>
+0341:             </div>
+0342:             <div>
+0343:               <p className="text-sm text-gray-500">Category</p>
+0344:               <p className="font-semibold text-gray-900">{categoryLabel}</p>
+0345:             </div>
+0346: 
+0347:             <div>
+0348:               <p className="text-sm text-gray-500">Amount</p>
+0349:               <p className="font-semibold text-red-600 text-lg">{formatCurrency(aid.amount)}</p>
+0350:             </div>
+0351:             <div>
+0352:               <p className="text-sm text-gray-500">Payment Method</p>
+0353:               <p className="font-semibold text-gray-900">{formatPaymentMethod(aid.payment_method)}</p>
+0354:             </div>
+0355:             <div>
+0356:               <p className="text-sm text-gray-500">Reference Number</p>
+0357:               <p className="font-semibold text-gray-900">{aid.reference_number || '-'}</p>
+0358:             </div>
+0359:             </div>
+0360:             <div className="p-5 space-y-1.5">
+0361:               <p className="text-sm font-semibold text-gray-800">Description</p>
+0362:               <p className="text-sm leading-7 text-gray-900 whitespace-pre-line break-words">
+0363:                 {aid.description || '-'}
+0364:               </p>
+0365:             </div>
+0366:             <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-gray-200">
+0367:             <div className="p-5 h-full flex flex-col space-y-2">
+0368:               <p className="text-sm font-semibold text-gray-800">Beneficiary Details</p>
+0369:               {(() => {
+0370:                 const benAny = (matchedBeneficiary || (aid as any)?.beneficiary || null) as any;
+0371:                 const code = benAny?.beneficiary_code || (aid as any)?.beneficiary_code || parsedNote.beneficiary?.code || '';
+0372:                 const name = benAny?.name || (aid as any)?.beneficiary_name || parsedNote.beneficiary?.name || '';
+0373:                 const fatherName = getBeneficiaryFatherName(benAny, aid, parsedNote);
+0374:                 const area = benAny?.village_area || (aid as any)?.beneficiary_village || parsedNote.beneficiary?.area || '';
+0375:                 const contact = getBeneficiaryPhone(benAny, aid, parsedNote);
+0376:                 if (!code && !name && !area && !contact && !fatherName) {
+0377:                   return <p className="text-sm text-gray-600">No beneficiary record linked.</p>;
+0378:                 }
+0379:                 return (
+0380:                   <div className="text-sm text-gray-700 space-y-0.5">
+0381:                     {code && <p><span className="text-gray-500">Beneficiary ID:</span> <span className="font-medium">{code}</span></p>}
+0382:                     {name && <p><span className="text-gray-500">Name:</span> <span className="font-medium">{name}</span></p>}
+0383:                     {fatherName && <p><span className="text-gray-500">Father Name:</span> <span className="font-medium">{fatherName}</span></p>}
+0384:                     {area && <p><span className="text-gray-500">Address:</span> <span className="font-medium">{area}</span></p>}
+0385:                     {contact && <p><span className="text-gray-500">Contact:</span> <span className="font-medium">{contact}</span></p>}
+0386:                   </div>
+0387:                 );
+0388:               })()}
+0389:             </div>
+0390:             <div className="p-5 h-full flex flex-col space-y-2">
+0391:               <p className="text-sm font-semibold text-gray-800">Delivery Person Details</p>
+0392:               {linkedMembers.length > 0 ? (
+0393:                 <ul className="text-sm text-gray-700 space-y-2">
+0394:                   {linkedMembers.map((dp: any) => {
+0395:                     const phone = getMemberContact(dp);
+0396:                     const fatherName = getMemberFatherName(dp);
+0397:                     return (
+0398:                       <li key={dp.id} className="space-y-0.5">
+0399:                         <p><span className="font-medium">{dp.name}</span> {dp.member_code && <span className="text-gray-500">({dp.member_code})</span>}</p>
+0400:                         {fatherName && <p className="text-sm text-gray-700"><span className="text-gray-500">Father Name:</span> {fatherName}</p>}
+0401:                         {phone && <p className="text-sm text-gray-700"><span className="text-gray-500">Mobile:</span> {phone}</p>}
+0402:                       </li>
+0403:                     );
+0404:                   })}
+0405:                 </ul>
+0406:               ) : parsedNote.members.length > 0 ? (
+0407:                 <ul className="text-sm text-gray-700 space-y-1.5">
+0408:                   {parsedNote.members.map((person: string, i: number) => (<li key={i} className="font-medium">{person}</li>))}
+0409:                 </ul>
+0410:               ) : (
+0411:                 <p className="text-sm text-gray-600">No delivery personnel assigned.</p>
+0412:               )}
+0413:             </div>
+0414:           </div>
+0415:           </div>
+0416: 
+0417:           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+0418:             <div>
+0419:               <p className="text-sm font-semibold text-gray-700 mb-2">Original Receipt</p>
+0420:               {receiptUrl ? (
+0421:                 <div className="border border-gray-200 rounded-lg overflow-hidden bg-gray-50 flex flex-col items-center p-2">
+0422:                   <img src={receiptUrl} alt="Original Receipt" className="max-h-48 object-contain" />
+0423:                   <div className="flex items-center gap-3 mt-2">
+0424:                     <a href={receiptUrl} target="_blank" rel="noreferrer" className="text-xs text-primary-600 flex items-center hover:underline">
+0425:                       Open <ExternalLink className="h-3 w-3 ml-1" />
+0426:                     </a>
+0427:                     <a href={receiptUrl} download className="text-xs text-primary-600 flex items-center hover:underline">
+0428:                       <Download className="h-3 w-3 mr-1" /> Download
+0429:                     </a>
+0430:                   </div>
+0431:                 </div>
+0432:               ) : (
+0433:                 <div className="h-32 bg-gray-100 rounded-lg flex items-center justify-center text-sm text-gray-400">
+0434:                   No Original Receipt
+0435:                 </div>
+0436:               )}
+0437:             </div>
+0438: 
+0439:             <div>
+0440:               <p className="text-sm font-semibold text-gray-700 mb-2">Distribution Photo</p>
+0441:               {photoUrl ? (
+0442:                 <div className="border border-gray-200 rounded-lg overflow-hidden bg-gray-50 flex flex-col items-center p-2">
+0443:                   <img src={photoUrl} alt="Distribution Photo" className="max-h-48 object-contain" />
+0444:                   <div className="flex items-center gap-3 mt-2">
+0445:                     <a href={photoUrl} target="_blank" rel="noreferrer" className="text-xs text-primary-600 flex items-center hover:underline">
+0446:                       Open <ExternalLink className="h-3 w-3 ml-1" />
+0447:                     </a>
+0448:                     <a href={photoUrl} download className="text-xs text-primary-600 flex items-center hover:underline">
+0449:                       <Download className="h-3 w-3 mr-1" /> Download
+0450:                     </a>
+0451:                   </div>
+0452:                 </div>
+0453:               ) : (
+0454:                 <div className="h-32 bg-gray-100 rounded-lg flex items-center justify-center text-sm text-gray-400">
+0455:                   No Distribution Photo
+0456:                 </div>
+0457:               )}
+0458:             </div>
+0459: 
+0460:             <div>
+0461:               <p className="text-sm font-semibold text-gray-700 mb-2">Additional Proof</p>
+0462:               {additionalProofUrl ? (
+0463:                 <div className="border border-gray-200 rounded-lg overflow-hidden bg-gray-50 flex flex-col items-center p-2">
+0464:                   <img src={additionalProofUrl} alt="Additional Proof" className="max-h-48 object-contain" />
+0465:                   <div className="flex items-center gap-3 mt-2">
+0466:                     <a href={additionalProofUrl} target="_blank" rel="noreferrer" className="text-xs text-primary-600 flex items-center hover:underline">
+0467:                       Open <ExternalLink className="h-3 w-3 ml-1" />
+0468:                     </a>
+0469:                     <a href={additionalProofUrl} download className="text-xs text-primary-600 flex items-center hover:underline">
+0470:                       <Download className="h-3 w-3 mr-1" /> Download
+0471:                     </a>
+0472:                   </div>
+0473:                 </div>
+0474:               ) : (
+0475:                 <div className="h-32 bg-gray-100 rounded-lg flex items-center justify-center text-sm text-gray-400">
+0476:                   No Additional Proof
+0477:                 </div>
+0478:               )}
+0479:             </div>
+0480:           </div>
+0481: 
+0482:           {Boolean(cleanNotes) && (
+0483:             <div>
+0484:               <p className="text-sm text-gray-500">Notes</p>
+0485:               <p className="text-gray-900 bg-gray-50 p-3 rounded-lg border border-gray-200 mt-1">{cleanNotes}</p>
+0486:             </div>
+0487:           )}
+0488: 
+0489:           {aid.proof_notes && (
+0490:             <div>
+0491:               <p className="text-sm text-gray-500">Proof Notes</p>
+0492:               <p className="text-gray-900 bg-gray-50 p-3 rounded-lg border border-gray-200 mt-1">{aid.proof_notes}</p>
+0493:             </div>
+0494:           )}
+0495: 
+0496:           {aid.status === 'correction_requested' && (<div className="mb-4 flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-4 py-3"><span className="text-sm font-medium text-amber-900">Correction requested - update this record and resubmit.</span><button type="button" onClick={() => navigate(`/finance/aid/${aid.id}/edit`)} className="px-3.5 py-1.5 rounded-lg bg-amber-600 text-white text-sm font-medium hover:bg-amber-700">Edit & Resubmit</button></div>)}{aid.rejection_reason && (
+0497:             <div className="bg-red-50 border border-red-200 p-4 rounded-lg">
+0498:               <p className="text-sm font-semibold text-red-800">Approval / Review Notes</p>
+0499:               <p className="text-red-700 mt-1">{aid.rejection_reason}</p>
+0500:             </div>
+0501:           )}
+0502: 
+0503:           <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 text-sm text-gray-700 space-y-2">
+0504:             <p className="font-semibold text-gray-900">Submission Information & Approval History</p>
+0505:             <p><span className="text-gray-500">Submitted by:</span> {submittedByLabel} ({formatRoleLabel(aid.created_by_profile?.role || 'finance')}) on {formatDisplayDate(aid.created_at)}</p>
+0506:             {aid.approved_at && <p><span className="text-gray-500">Reviewed / Approved by:</span> {aid.approved_by_profile?.full_name || 'President'} ({formatRoleLabel(aid.approved_by_profile?.role || 'president')}) on {formatDisplayDate(aid.approved_at)}</p>}
+0507:             {approvalHistory.length > 0 && (
+0508:               <div className="pt-2 border-t border-gray-200 space-y-1">
+0509:                 {approvalHistory.map(item => (
+0510:                   <div key={item.id} className="text-xs text-gray-600">
+0511:                     <span className="font-medium text-gray-800">{item.action}</span> by {item.actor_name} ({item.actor_role}) on {formatDate(item.created_at)}
+0512:                     {item.reason ? ` � ${item.reason}` : ''}
+0513:                   </div>
+0514:                 ))}
+0515:               </div>
+0516:             )}
+0517:           </div>
+0518:         </CardContent>
+0519:       </Card>
+0520:     
+0521:       {isPresident && ['pending', 'pending_review', 'correction_requested'].includes(String((aid as any)?.status || '').toLowerCase()) && (
+0522:         <div className="rounded-lg border border-gray-200 bg-white p-4 space-y-3">
+0523:           <div className="text-sm font-semibold text-gray-900">President Review Actions</div>
+0524:           {reviewMode && (
+0525:             <div className="space-y-2">
+0526:               <textarea
+0527:                 rows={3}
+0528:                 className="input w-full"
+0529:                 placeholder={reviewMode === 'reject' ? 'Enter reason for rejection...' : 'Enter correction instructions for Finance...' }
+0530:                 value={reviewReason}
+0531:                 onChange={(e) => setReviewReason(e.target.value)}
+0532:               />
+0533:               <div className="flex gap-2">
+0534:                 <Button disabled={reviewLoading} onClick={() => void handlePresidentAction(reviewMode === 'reject' ? 'rejected' : 'correction_requested')}>
+0535:                   {reviewMode === 'reject' ? 'Confirm Rejection' : 'Confirm Correction Request'}
+0536:                 </Button>
+0537:                 <Button variant="outline" onClick={() => { setReviewMode(null); setReviewReason(''); }}>Cancel</Button>
+0538:               </div>
+0539:             </div>
+0540:           )}
+0541:           <div className="flex flex-wrap gap-2">
+0542:             <Button disabled={reviewLoading} className="bg-green-600 hover:bg-green-700 text-white border-green-600" onClick={() => void handlePresidentAction('approved')}>Approve Aid</Button>
+0543:             <Button disabled={reviewLoading} className="bg-amber-500 hover:bg-amber-600 text-white border-amber-500" onClick={() => setReviewMode('correction')}>Request Correction</Button>
+0544:             <Button disabled={reviewLoading} className="bg-red-600 hover:bg-red-700 text-white border-red-600" onClick={() => setReviewMode('reject')}>Reject</Button>
+0545:           </div>
+0546:         </div>
+0547:       )}
+0548:     </div>
+0549:   );
+0550: }
+0551: 
+0552: export default FinanceAidDetailPage;
+
+==================== src\components\verification\StaffQueryPanel.tsx ====================
+0001: import React, { useEffect, useState } from 'react';
+0002: import { ExternalLink, FileText, Image as ImageIcon } from 'lucide-react';
+0003: import { supabase, STORAGE_BUCKETS, createSignedUrl } from '../../lib/supabase/client';
+0004: import { getWelfareAidLinkedMembers } from '../../lib/supabase/queries';
+0005: import {
+0006:   addQueryResponse,
+0007:   getQueryResponses,
+0008:   listVerificationQueries,
+0009:   VerificationQuery,
+0010:   VerificationQueryResponse,
+0011: } from '../../lib/supabase/verificationQueries';
+0012: 
+0013: const formatDate = (val?: string | null) => {
+0014:   if (!val) return '-';
+0015:   const d = new Date(val);
+0016:   if (Number.isNaN(d.getTime())) return String(val);
+0017:   return d.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' });
+0018: };
+0019: 
+0020: const formatDateTime = (val?: string | null) => {
+0021:   if (!val) return '-';
+0022:   const d = new Date(val);
+0023:   if (Number.isNaN(d.getTime())) return String(val);
+0024:   return d.toLocaleString(undefined, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+0025: };
+0026: 
+0027: const formatMonth = (d: Record<string, any>) => {
+0028:   if (d.period_start) {
+0029:     const dt = new Date(d.period_start);
+0030:     if (!Number.isNaN(dt.getTime())) {
+0031:       return dt.toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
+0032:     }
+0033:   }
+0034:   if (d.month && d.year) {
+0035:     const dt = new Date(Number(d.year), Number(d.month) - 1, 1);
+0036:     if (!Number.isNaN(dt.getTime())) {
+0037:       return dt.toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
+0038:     }
+0039:   }
+0040:   return '-';
+0041: };
+0042: 
+0043: const formatCurrency = (val: any) => {
+0044:   const n = Number(val);
+0045:   if (Number.isNaN(n)) return String(val ?? '-');
+0046:   return 'PKR ' + n.toLocaleString();
+0047: };
+0048: 
+0049: const formatMethod = (val?: string | null) => {
+0050:   if (!val) return '-';
+0051:   return String(val).replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+0052: };
+0053: 
+0054: const resolveUrlWithHelper = async (pathOrUrl: string | null | undefined, bucket: any): Promise<string | null> => {
+0055:   if (!pathOrUrl) return null;
+0056:   const raw = String(pathOrUrl).trim().replace(/^\/+/, '');
+0057:   if (!raw) return null;
+0058:   if (raw.startsWith('http://') || raw.startsWith('https://')) return raw;
+0059:   try {
+0060:     const { data, error } = await supabase.storage.from(bucket).createSignedUrl(raw, 3600);
+0061:     if (!error && data?.signedUrl) return data.signedUrl;
+0062:     if (error) console.warn('[QueryMedia] direct signedUrl failed:', bucket, raw, error.message);
+0063:   } catch (e) {
+0064:     console.warn('[QueryMedia] direct signedUrl exception:', bucket, raw, e);
+0065:   }
+0066:   try {
+0067:     const url = await createSignedUrl(bucket, raw);
+0068:     if (url) return url;
+0069:   } catch (e) {
+0070:     console.warn('[QueryMedia] helper signedUrl exception:', bucket, raw, e);
+0071:   }
+0072:   return null;
+0073: };
+0074: 
+0075: const parseDeliveryFromNotes = (notes?: string | null): string | null => {
+0076:   if (!notes) return null;
+0077:   const parts = String(notes).split(/\r?\n|\|/).map((p) => p.trim());
+0078:   for (const part of parts) {
+0079:     const m = part.match(/^Delivery\s+Persons?\s*:\s*(.+)$/i);
+0080:     if (m && m[1]?.trim()) return m[1].trim();
+0081:   }
+0082:   return null;
+0083: };
+0084: 
+0085: const Field = ({ label, value }: { label: string; value: React.ReactNode }) => (
+0086:   <div className="rounded-lg bg-white border border-gray-200/80 px-3 py-2">
+0087:     <p className="text-[11px] font-medium uppercase tracking-wide text-gray-500">{label}</p>
+0088:     <div className="mt-0.5 text-sm font-semibold text-gray-900 break-words">{value || '-'}</div>
+0089:   </div>
+0090: );
+0091: 
+0092: const MediaTile = ({ label, url, isPdf }: { label: string; url: string | null; isPdf?: boolean }) => {
+0093:   if (!url) return null;
+0094:   return (
+0095:     <a
+0096:       href={url}
+0097:       target="_blank"
+0098:       rel="noreferrer"
+0099:       className="group flex items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs font-medium text-emerald-800 hover:bg-emerald-50 transition"
+0100:     >
+0101:       <span className="inline-flex items-center gap-2 truncate">
+0102:         {isPdf ? <FileText className="h-4 w-4 shrink-0 text-emerald-600" /> : <ImageIcon className="h-4 w-4 shrink-0 text-emerald-600" />}
+0103:         <span className="truncate">{label}</span>
+0104:       </span>
+0105:       <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-70 group-hover:opacity-100" />
+0106:     </a>
+0107:   );
+0108: };
+0109: 
+0110: interface ResolvedMedia {
+0111:   label: string;
+0112:   url: string;
+0113:   isPdf?: boolean;
+0114: }
+0115: 
+0116: export function StaffQueryPanel() {
+0117:   const [queries, setQueries] = useState<VerificationQuery[]>([]);
+0118:   const [activeQuery, setActiveQuery] = useState<VerificationQuery | null>(null);
+0119:   const [recordData, setRecordData] = useState<Record<string, any> | null>(null);
+0120:   const [deliveryMembers, setDeliveryMembers] = useState<string[]>([]);
+0121:   const [mediaLinks, setMediaLinks] = useState<ResolvedMedia[]>([]);
+0122:   const [recordLoading, setRecordLoading] = useState(false);
+0123:   const [responses, setResponses] = useState<VerificationQueryResponse[]>([]);
+0124:   const [reply, setReply] = useState('');
+0125:   const [saving, setSaving] = useState(false);
+0126:   const [error, setError] = useState('');
+0127: 
+0128:   const load = async () => {
+0129:     try {
+0130:       const allRows = await listVerificationQueries({ status: 'all' });
+0131:       const rows = allRows.filter((r) => r.status !== 'cleared');
+0132:       setQueries(rows);
+0133:       if (!activeQuery && rows.length > 0) {
+0134:         void selectQuery(rows[0]);
+0135:       }
+0136:     } catch (err) {
+0137:       setError(err instanceof Error ? err.message : 'Failed to load verification queries.');
+0138:     }
+0139:   };
+0140: 
+0141:   useEffect(() => {
+0142:     void load();
+0143:   }, []);
+0144: 
+0145:   const loadLinkedRecord = async (q: VerificationQuery) => {
+0146:     setRecordLoading(true);
+0147:     setRecordData(null);
+0148:     setDeliveryMembers([]);
+0149:     setMediaLinks([]);
+0150:     try {
+0151:       const table =
+0152:         q.record_type === 'donation'
+0153:           ? 'donations'
+0154:           : q.record_type === 'welfare_aid'
+0155:             ? 'welfare_aid'
+0156:             : 'statements';
+0157: 
+0158:       const selectCols =
+0159:         q.record_type === 'welfare_aid'
+0160:           ? '*, beneficiary:beneficiaries(beneficiary_code)'
+0161:           : '*';
+0162: 
+0163:       const { data, error: fetchErr } = await supabase
+0164:         .from(table)
+0165:         .select(selectCols)
+0166:         .eq('id', q.record_id)
+0167:         .maybeSingle();
+0168: 
+0169:       if (!fetchErr && data) {
+0170:         const d = data as Record<string, any>;
+0171:         setRecordData(d);
+0172: 
+0173:         // Fetch linked Delivery Persons (from member_ids or proof_notes)
+0174:         if (q.record_type === 'welfare_aid') {
+0175:           const memberNames: string[] = [];
+0176:           if (Array.isArray(d.member_ids) && d.member_ids.length > 0) {
+0177:             try {
+0178:               const { data: mems } = await supabase
+0179:                 .from('members')
+0180:                 .select('full_name, name, phone, member_code, role')
+0181:                 .in('id', d.member_ids);
+0182:               if (Array.isArray(mems)) {
+0183:                 for (const m of mems as any[]) {
+0184:                   const n = m.full_name || m.name || m.member_code || 'Member';
+0185:                   const extras = [m.member_code, m.role, m.phone].filter(Boolean).join(' · ');
+0186:                   memberNames.push(extras ? `${n} (${extras})` : n);
+0187:                 }
+0188:               }
+0189:             } catch {
+0190:               // ignore
+0191:             }
+0192:           }
+0193:           try {
+0194:             const linked = await getWelfareAidLinkedMembers(d.id);
+0195:             if (Array.isArray(linked)) {
+0196:               for (const m of linked as any[]) {
+0197:                 const n = m.full_name || m.name || m.member_code || 'Member';
+0198:                 const extras = [m.member_code, m.role, m.phone].filter(Boolean).join(' · ');
+0199:                 const label = extras ? n + ' (' + extras + ')' : n;
+0200:                 if (!memberNames.includes(label)) memberNames.push(label);
+0201:               }
+0202:             }
+0203:           } catch {
+0204:             // ignore
+0205:           }
+0206:           if (memberNames.length === 0) {
+0207:             const fromNotes = parseDeliveryFromNotes(d.note) || parseDeliveryFromNotes(d.proof_notes);
+0208:             if (fromNotes) memberNames.push(fromNotes);
+0209:           }
+0210:           setDeliveryMembers(memberNames);
+0211:         }
+0212: 
+0213:         // Resolve attachments using project's exact createSignedUrl helper + STORAGE_BUCKETS
+0214:         const links: ResolvedMedia[] = [];
+0215:         if (q.record_type === 'donation') {
+0216:           const url = await resolveUrlWithHelper(d.proof_url || d.receipt_url, STORAGE_BUCKETS.DONATION_RECEIPTS);
+0217:           if (url) links.push({ label: 'View Donation Receipt / Proof', url, isPdf: url.toLowerCase().includes('.pdf') });
+0218:         } else if (q.record_type === 'welfare_aid') {
+0219:           const recUrl = await resolveUrlWithHelper(d.receipt_url, STORAGE_BUCKETS.AID_RECEIPTS);
+0220:           const distUrl = await resolveUrlWithHelper(d.distribution_photo_url, STORAGE_BUCKETS.AID_PHOTOS);
+0221:           const addUrl = await resolveUrlWithHelper(d.additional_proof_url, STORAGE_BUCKETS.AID_PHOTOS);
+0222:           if (recUrl) links.push({ label: 'View Original Receipt', url: recUrl, isPdf: recUrl.toLowerCase().includes('.pdf') });
+0223:           if (distUrl) links.push({ label: 'View Distribution Photo', url: distUrl, isPdf: distUrl.toLowerCase().includes('.pdf') });
+0224:           if (addUrl) links.push({ label: 'View Additional Proof', url: addUrl, isPdf: addUrl.toLowerCase().includes('.pdf') });
+0225:         } else {
+0226:           const bucket =
+0227:             String(d.statement_type || '').toLowerCase() === 'public'
+0228:               ? STORAGE_BUCKETS.PUBLIC_STATEMENTS
+0229:               : STORAGE_BUCKETS.OFFICIAL_STATEMENTS;
+0230:           const pdfUrl = await resolveUrlWithHelper(d.file_url || d.file_path || d.pdf_url, bucket);
+0231:           if (pdfUrl) links.push({ label: 'Open Statement PDF', url: pdfUrl, isPdf: true });
+0232:         }
+0233:         setMediaLinks(links);
+0234:       }
+0235:     } catch {
+0236:       setRecordData(null);
+0237:       setDeliveryMembers([]);
+0238:       setMediaLinks([]);
+0239:     } finally {
+0240:       setRecordLoading(false);
+0241:     }
+0242:   };
+0243: 
+0244:   const selectQuery = async (q: VerificationQuery) => {
+0245:     setActiveQuery(q);
+0246:     setError('');
+0247:     void loadLinkedRecord(q);
+0248:     try {
+0249:       setResponses(await getQueryResponses(q.id));
+0250:     } catch (err) {
+0251:       setError(err instanceof Error ? err.message : 'Failed to load thread.');
+0252:     }
+0253:   };
+0254: 
+0255:   const handleAgree = async () => {
+0256:     if (!activeQuery || saving) return;
+0257:     setSaving(true);
+0258:     setError('');
+0259:     try {
+0260:       await addQueryResponse(activeQuery.id, 'Agreed with the previous reply.');
+0261:       setReply('');
+0262:       const remaining = queries.filter((r) => r.id !== activeQuery.id);
+0263:       setQueries(remaining);
+0264:       setActiveQuery(null);
+0265:       setRecordData(null);
+0266:       setResponses([]);
+0267:       setMediaLinks([]);
+0268:       setDeliveryMembers([]);
+0269:       if (remaining.length > 0) void selectQuery(remaining[0]);
+0270:     } catch (err) {
+0271:       setError(err instanceof Error ? err.message : 'Failed to submit agreement.');
+0272:     } finally {
+0273:       setSaving(false);
+0274:     }
+0275:   };
+0276:   const handleReply = async (e: React.FormEvent) => {
+0277:     e.preventDefault();
+0278:     if (!activeQuery || !reply.trim()) return;
+0279:     setSaving(true);
+0280:     setError('');
+0281:     try {
+0282:       await addQueryResponse(activeQuery.id, reply.trim());
+0283:       setReply('');
+0284:       setResponses(await getQueryResponses(activeQuery.id));
+0285:       const remaining = queries.filter((r) => r.id !== activeQuery.id);
+0286:       setQueries(remaining);
+0287:       setActiveQuery(null); setRecordData(null); setResponses([]); setMediaLinks([]); setDeliveryMembers([]);
+0288:       if (remaining.length > 0) void selectQuery(remaining[0]);
+0289:       return;
+0290: 
+0291:     } catch (err) {
+0292:       setError(err instanceof Error ? err.message : 'Failed to post response.');
+0293:     } finally {
+0294:       setSaving(false);
+0295:     }
+0296:   };
+0297: 
+0298:   const renderStructuredRecord = (q: VerificationQuery, d: Record<string, any>) => {
+0299:     if (q.record_type === 'donation') {
+0300:       return (
+0301:         <div className="space-y-3">
+0302:           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+0303:             <Field label="Donation ID" value={d.donation_number || q.record_ref} />
+0304:             <Field label="Received Date" value={formatDate(d.received_date || d.date)} />
+0305:             <Field label="Amount" value={formatCurrency(d.amount)} />
+0306:             <Field label="Payment Method" value={formatMethod(d.payment_method)} />
+0307:             <Field label="Reference Number" value={d.reference_number || '-'} />
+0308:             <Field label="Status" value={<span className="inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold uppercase text-emerald-800">{d.status || '-'}</span>} />
+0309:           </div>
+0310:           <div className="rounded-lg bg-white border border-gray-200/80 px-3.5 py-2.5">
+0311:             <p className="text-[11px] font-medium uppercase tracking-wide text-gray-500">Description</p>
+0312:             <p className="mt-1 text-sm leading-6 text-gray-900 whitespace-pre-line break-words">
+0313:               {d.description || '-'}
+0314:             </p>
+0315:           </div>
+0316:           {d.notes && (
+0317:             <div className="rounded-lg bg-white border border-gray-200/80 px-3 py-2 text-xs text-gray-700">
+0318:               <span className="font-semibold text-gray-900">Notes: </span>{d.notes}
+0319:             </div>
+0320:           )}
+0321:           {mediaLinks.length > 0 && (
+0322:             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+0323:               {mediaLinks.map((m) => (
+0324:                 <MediaTile key={m.label} label={m.label} url={m.url} isPdf={m.isPdf} />
+0325:               ))}
+0326:             </div>
+0327:           )}
+0328:         </div>
+0329:       );
+0330:     }
+0331: 
+0332:     if (q.record_type === 'welfare_aid') {
+0333:       const beneficiaryCode = d.beneficiary?.beneficiary_code || d.beneficiary_code || '-';
+0334:       return (
+0335:         <div className="space-y-3">
+0336:           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+0337:             <Field label="Aid ID" value={d.aid_number || q.record_ref} />
+0338:             <Field label="Date" value={formatDate(d.date)} />
+0339:             <Field label="Amount" value={formatCurrency(d.amount)} />
+0340:             <Field label="Payment Method" value={formatMethod(d.payment_method)} />
+0341:             <Field label="Reference Number" value={d.reference_number || '-'} />
+0342:             <Field label="Beneficiary ID" value={beneficiaryCode} />
+0343:             <Field
+0344:               label="Delivery Person"
+0345:               value={deliveryMembers.length > 0 ? deliveryMembers.join(', ') : 'No delivery person assigned'}
+0346:             />
+0347:             <Field label="Status" value={<span className="inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold uppercase text-emerald-800">{d.status || '-'}</span>} />
+0348:           </div>
+0349:           <div className="rounded-lg bg-white border border-gray-200/80 px-3.5 py-2.5">
+0350:             <p className="text-[11px] font-medium uppercase tracking-wide text-gray-500">Description</p>
+0351:             <p className="mt-1 text-sm leading-6 text-gray-900 whitespace-pre-line break-words">
+0352:               {d.description || '-'}
+0353:             </p>
+0354:           </div>
+0355:           {mediaLinks.length > 0 && (
+0356:             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+0357:               {mediaLinks.map((m) => (
+0358:                 <MediaTile key={m.label} label={m.label} url={m.url} isPdf={m.isPdf} />
+0359:               ))}
+0360:             </div>
+0361:           )}
+0362:         </div>
+0363:       );
+0364:     }
+0365: 
+0366:     // Statement: clean minimal layout (Title, Statement Type, Month, Status + PDF)
+0367:     return (
+0368:       <div className="space-y-3">
+0369:         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+0370:           <Field label="Title" value={d.title || '-'} />
+0371:           <Field label="Statement Type" value={formatMethod(d.statement_type)} />
+0372:           <Field label="Month" value={formatMonth(d)} />
+0373:           <Field label="Status" value={<span className="inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold uppercase text-emerald-800">{d.status || '-'}</span>} />
+0374:         </div>
+0375:         {mediaLinks.length > 0 && (
+0376:           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+0377:             {mediaLinks.map((m) => (
+0378:               <MediaTile key={m.label} label={m.label} url={m.url} isPdf={m.isPdf} />
+0379:             ))}
+0380:           </div>
+0381:         )}
+0382:       </div>
+0383:     );
+0384:   };
+0385: 
+0386:   return (
+0387:     <div className="rounded-xl bg-white border border-gray-200 p-5 space-y-4">
+0388:       <div className="flex items-center justify-between gap-3">
+0389:         <div>
+0390:           <h3 className="text-lg font-semibold text-gray-900">Verification Queries</h3>
+0391:           <p className="text-xs text-gray-500">
+0392:             Review reported issues, inspect the complete linked record with attachments, and post responses.
+0393:           </p>
+0394:         </div>
+0395:         <button type="button" onClick={() => void load()} className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium hover:bg-gray-50">
+0396:           Refresh
+0397:         </button>
+0398:       </div>
+0399:       {error && <p className="text-xs text-red-600">{error}</p>}
+0400: 
+0401:       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+0402:         <div className="lg:col-span-4 divide-y divide-gray-100 border rounded-xl max-h-[68vh] overflow-y-auto">
+0403:           {queries.length === 0 ? (
+0404:             <p className="p-4 text-xs text-gray-500">No verification queries yet.</p>
+0405:           ) : (
+0406:             queries.map((q) => (
+0407:               <button
+0408:                 key={q.id}
+0409:                 type="button"
+0410:                 onClick={() => void selectQuery(q)}
+0411:                 className={'w-full text-left p-3.5 text-xs transition hover:bg-gray-50 ' + (activeQuery?.id === q.id ? 'bg-blue-50 border-l-4 border-l-blue-600' : '')}
+0412:               >
+0413:                 <div className="flex items-center justify-between gap-2 font-semibold text-gray-900">
+0414:                   <span className="truncate">{q.query_code} · {q.record_ref}</span>
+0415:                   <span className="shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-[10px] uppercase text-gray-700">{q.status}</span>
+0416:                 </div>
+0417:                 <p className="mt-1 text-gray-600 line-clamp-2">{q.description}</p>
+0418:                 <p className="mt-1 text-[10px] uppercase tracking-wide text-gray-400">{q.record_type.replace(/_/g, ' ')}</p>
+0419:               </button>
+0420:             ))
+0421:           )}
+0422:         </div>
+0423: 
+0424:         <div className="lg:col-span-8 border rounded-xl p-4 space-y-4 max-h-[68vh] overflow-y-auto">
+0425:           {activeQuery ? (
+0426:             <>
+0427:               <div className="border-b pb-3 space-y-1.5">
+0428:                 <div className="flex flex-wrap items-center justify-between gap-2">
+0429:                   <h4 className="text-base font-bold text-gray-900">
+0430:                     {activeQuery.query_code} · {activeQuery.record_ref}
+0431:                   </h4>
+0432:                   <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold uppercase text-amber-800">
+0433:                     {activeQuery.record_type.replace(/_/g, ' ')}
+0434:                   </span>
+0435:                 </div>
+0436:                 <p className="text-sm text-gray-800">
+0437:                   <span className="font-semibold text-gray-900">Reported Issue:</span> {activeQuery.description}
+0438:                 </p>
+0439:               </div>
+0440: 
+0441:               <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3.5 space-y-2.5">
+0442:                 <div className="text-xs font-bold uppercase tracking-wide text-emerald-900">
+0443:                   Linked {activeQuery.record_type.replace(/_/g, ' ')} Record Details (Read-Only)
+0444:                 </div>
+0445:                 {recordLoading ? (
+0446:                   <p className="text-xs text-gray-500">Loading record details...</p>
+0447:                 ) : !recordData ? (
+0448:                   <p className="text-xs text-gray-500">No details found for this record.</p>
+0449:                 ) : (
+0450:                   renderStructuredRecord(activeQuery, recordData)
+0451:                 )}
+0452:               </div>
+0453: 
+0454:               <div className="space-y-2">
+0455:                 <div className="text-xs font-semibold uppercase tracking-wide text-gray-500">Conversation History</div>
+0456:                 {responses.length === 0 ? (
+0457:                   <p className="text-xs text-gray-500">No responses yet. Post the first reply below.</p>
+0458:                 ) : (
+0459:                   responses.map((r) => (
+0460:                     <div key={r.id} className="rounded-lg bg-gray-50 border border-gray-200 p-3 text-xs">
+0461:                       <div className="flex items-center justify-between gap-2 text-[11px] text-gray-500 mb-1">
+0462:                         <span className="font-semibold text-gray-800">
+0463:                           {(r as any).responder_name || (r as any).author_name || r.author_role}{' '}
+0464:                           <span className="uppercase text-[10px] text-gray-500">({r.author_role})</span>
+0465:                         </span>
+0466:                         <span>{formatDateTime(r.created_at)}</span>
+0467:                       </div>
+0468:                       <p className="text-sm text-gray-800">{r.message}</p>
+0469:                     </div>
+0470:                   ))
+0471:                 )}
+0472:               </div>
+0473: 
+0474:               <form onSubmit={handleReply} className="flex gap-2 pt-2 border-t">
+0475:                 <input
+0476:                   type="text"
+0477:                   value={reply}
+0478:                   onChange={(e) => setReply(e.target.value)}
+0479:                   placeholder="Write your response..."
+0480:                   className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+0481:                 />
+0482:                 <button
+0483:                   type="submit"
+0484:                   disabled={saving}
+0485:                   className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+0486:                 >
+0487:                   {saving ? 'Sending...' : 'Send Reply'}
+0488:                   </button>
+0489:                   {responses.some((r) => (r.author_role as string) !== 'verification') && (
+0490:                     <button
+0491:                       type="button"
+0492:                       disabled={saving}
+0493:                       onClick={() => void handleAgree()}
+0494:                       className="rounded-lg border border-emerald-600 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50 whitespace-nowrap"
+0495:                     >
+0496:                       Agree / Same Reply
+0497:                     </button>
+0498:                   )}
+0499:               </form>
+0500:             </>
+0501:           ) : (
+0502:             <p className="text-sm text-gray-500">Select a query from the list to inspect the full record and reply.</p>
+0503:           )}
+0504:         </div>
+0505:       </div>
+0506:     </div>
+0507:   );
+0508: }
+
+==================== src\pages\verification\VerificationDashboardPage.tsx ====================
+0001: import React, { useEffect, useMemo, useState } from 'react';
+0002: import { useLocation } from 'react-router-dom';
+0003: import { supabase, supabasePublic } from '../../lib/supabase/client';
+0004: import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
+0005: import { DataTable, Column } from '../../components/ui/DataTable';
+0006: import { Button } from '../../components/ui/Button';
+0007: import { Select } from '../../components/ui/Select';
+0008: import { formatCurrency, formatDate, formatNumber } from '../../lib/utils/helpers';
+0009: import { ReportIssueModal } from './ReportIssueModal';
+0010: import { VerificationQueryHistoryPage } from './QueryHistoryPage';
+0011: import { VerificationRecordType } from '../../lib/supabase/verificationQueries';
+0012: 
+0013: type SectionKey =
+0014:   | 'dashboard'
+0015:   | 'org'
+0016:   | 'donations'
+0017:   | 'aid'
+0018:   | 'statements'
+0019:   | 'summary'
+0020:   | 'reporting'
+0021:   | 'queries';
+0022: 
+0023: function sectionFromPath(pathname: string): SectionKey {
+0024:   if (pathname.includes('/organization-info')) return 'org';
+0025:   if (pathname.includes('/donations')) return 'donations';
+0026:   if (pathname.includes('/welfare-aid')) return 'aid';
+0027:   if (pathname.includes('/statements')) return 'statements';
+0028:   if (pathname.includes('/summary')) return 'summary';
+0029:   if (pathname.includes('/financial-reporting')) return 'reporting';
+0030:   if (pathname.includes('/query-history')) return 'queries';
+0031:   return 'dashboard';
+0032: }
+0033: 
+0034: export function VerificationDashboardPage() {
+0035:   const location = useLocation();
+0036:   const section = sectionFromPath(location.pathname);
+0037: 
+0038:   const [orgSections, setOrgSections] = useState<any[]>([]);
+0039:   const [donations, setDonations] = useState<any[]>([]);
+0040:   const [aidRows, setAidRows] = useState<any[]>([]);
+0041:   const [statements, setStatements] = useState<any[]>([]);
+0042:   const [search, setSearch] = useState('');
+0043:   const [yearFilter, setYearFilter] = useState('all');
+0044:   const [loading, setLoading] = useState(true);
+0045:   const [banner, setBanner] = useState('');
+0046:   const [error, setError] = useState('');
+0047: 
+0048:   const [issueTarget, setIssueTarget] = useState<{
+0049:     recordType: VerificationRecordType;
+0050:     recordId: string;
+0051:     recordRef: string;
+0052:     recordSummary: string;
+0053:   } | null>(null);
+0054: 
+0055:   useEffect(() => {
+0056:     let active = true;
+0057:     const load = async () => {
+0058:       setLoading(true);
+0059:       setError('');
+0060:       try {
+0061:         const [donRes, aidRes, stmtRes, orgRes] = await Promise.all([
+0062:           supabasePublic.from('public_donations').select('*').order('Date Received', { ascending: false }),
+0063:           supabasePublic.from('public_welfare_aid').select('*').order('Date', { ascending: false }),
+0064:           supabasePublic.from('public_statements').select('*').order('Period End', { ascending: false }),
+0065:           supabase
+0066:             .from('config_settings')
+0067:             .select('value')
+0068:             .eq('category', 'organization_info')
+0069:             .eq('key', 'sections_json')
+0070:             .maybeSingle(),
+0071:         ]);
+0072: 
+0073:         if (!active) return;
+0074:         if (donRes.error) throw donRes.error;
+0075:         if (aidRes.error) throw aidRes.error;
+0076:         if (stmtRes.error) throw stmtRes.error;
+0077: 
+0078:         setDonations(
+0079:           (donRes.data ?? [])
+0080:             .filter((r: any) => !r.deleted_at)
+0081:             .map((r: any, i: number) => ({
+0082:               ...r,
+0083:               id: r.id ?? r['Donation ID'] ?? `don-${i}`,
+0084:               donation_number: r.donation_number ?? r['Donation ID'] ?? '',
+0085:               reference_number: r.reference_number ?? r['Reference Number'] ?? '',
+0086:               donor_name: r.donor_name ?? r['Donor Name'] ?? r['Donor'] ?? 'Anonymous',
+0087:               donation_date: r.donation_date ?? r.received_date ?? r['Date Received'] ?? '',
+0088:               amount: Number(r.amount ?? r['Amount'] ?? 0),
+0089:             }))
+0090:         );
+0091: 
+0092:         setAidRows(
+0093:           (aidRes.data ?? [])
+0094:             .filter((r: any) => !r.deleted_at)
+0095:             .map((r: any, i: number) => ({
+0096:               ...r,
+0097:               id: r.id ?? r['Aid ID'] ?? `aid-${i}`,
+0098:               aid_number: r.aid_number ?? r['Aid ID'] ?? '',
+0099:               category: r.category ?? r.description ?? r['Description'] ?? r['Category'] ?? 'Aid',
+0100:               aid_date: r.aid_date ?? r.date ?? r['Date'] ?? '',
+0101:               amount: Number(r.amount ?? r['Amount'] ?? 0),
+0102:               receipt_url: r.receipt_url ?? r['Original Receipt'] ?? '',
+0103:               distribution_photo_url: r.distribution_photo_url ?? r['Distribution Photo'] ?? '',
+0104:             }))
+0105:         );
+0106: 
+0107:         // Filter out deleted statements and deduplicate by statement_number
+0108:         const seenStmt = new Set<string>();
+0109:         const cleanStmts = (stmtRes.data ?? [])
+0110:           .filter((r: any) => !r.deleted_at)
+0111:           .map((r: any, i: number) => ({
+0112:             ...r,
+0113:             id: r.id ?? r['Statement ID'] ?? `stmt-${i}`,
+0114:             statement_number: r.statement_number ?? r['Statement ID'] ?? '',
+0115:             title: r.title ?? r['Title'] ?? 'Statement',
+0116:             period_start: r.period_start ?? r['Period Start'] ?? '',
+0117:             period_end: r.period_end ?? r['Period End'] ?? '',
+0118:             file_url: r.file_url ?? r['Download URL'] ?? '',
+0119:           }))
+0120:           .filter((s: any) => {
+0121:             const key = String(s.statement_number || s.id).trim();
+0122:             if (!key || seenStmt.has(key)) return false;
+0123:             seenStmt.add(key);
+0124:             return true;
+0125:           });
+0126:         setStatements(cleanStmts);
+0127: 
+0128:         if (!orgRes.error && orgRes.data?.value) {
+0129:           try {
+0130:             const parsed =
+0131:               typeof orgRes.data.value === 'string'
+0132:                 ? JSON.parse(orgRes.data.value)
+0133:                 : orgRes.data.value;
+0134:             if (Array.isArray(parsed)) setOrgSections(parsed);
+0135:           } catch {
+0136:             // ignore malformed JSON
+0137:           }
+0138:         }
+0139:       } catch (err) {
+0140:         if (active) setError(err instanceof Error ? err.message : 'Failed to load approved records.');
+0141:       } finally {
+0142:         if (active) setLoading(false);
+0143:       }
+0144:     };
+0145:     void load();
+0146:     return () => {
+0147:       active = false;
+0148:     };
+0149:   }, []);
+0150: 
+0151:   const years = useMemo(() => {
+0152:     const set = new Set<string>();
+0153:     [...donations, ...aidRows, ...statements].forEach((r) => {
+0154:       const raw = r.donation_date || r.aid_date || r.period_start || r.period_end;
+0155:       if (raw) set.add(String(raw).slice(0, 4));
+0156:     });
+0157:     return Array.from(set).sort().reverse();
+0158:   }, [donations, aidRows, statements]);
+0159: 
+0160:   const filterByQueryAndYear = (rows: any[], dateField: string) => {
+0161:     const needle = search.trim().toLowerCase();
+0162:     return rows.filter((r) => {
+0163:       const d = String(r[dateField] || '');
+0164:       if (yearFilter !== 'all' && !d.startsWith(yearFilter)) return false;
+0165:       if (!needle) return true;
+0166:       return JSON.stringify(r).toLowerCase().includes(needle);
+0167:     });
+0168:   };
+0169: 
+0170:   const filteredDonations = useMemo(
+0171:     () => filterByQueryAndYear(donations, 'donation_date'),
+0172:     [donations, search, yearFilter]
+0173:   );
+0174:   const filteredAid = useMemo(
+0175:     () => filterByQueryAndYear(aidRows, 'aid_date'),
+0176:     [aidRows, search, yearFilter]
+0177:   );
+0178:   const filteredStatements = useMemo(
+0179:     () => filterByQueryAndYear(statements, 'period_start'),
+0180:     [statements, search, yearFilter]
+0181:   );
+0182: 
+0183:   const totalDonations = filteredDonations.reduce((sum, r) => sum + Number(r.amount || 0), 0);
+0184:   const totalAid = filteredAid.reduce((sum, r) => sum + Number(r.amount || 0), 0);
+0185:   const balance = totalDonations - totalAid;
+0186: 
+0187:   const ledgerRows = useMemo(() => {
+0188:     const dRows = filteredDonations.map((d) => ({
+0189:       id: `d-${d.id}`,
+0190:       date: d.donation_date,
+0191:       ref: d.donation_number || d.id,
+0192:       type: 'Donation',
+0193:       description: d.donor_name || 'Anonymous',
+0194:       inAmount: Number(d.amount || 0),
+0195:       outAmount: 0,
+0196:     }));
+0197:     const aRows = filteredAid.map((a) => ({
+0198:       id: `a-${a.id}`,
+0199:       date: a.aid_date,
+0200:       ref: a.aid_number || a.id,
+0201:       type: 'Welfare Aid',
+0202:       description: a.category || 'Aid',
+0203:       inAmount: 0,
+0204:       outAmount: Number(a.amount || 0),
+0205:     }));
+0206:     return [...dRows, ...aRows].sort((x, y) => String(y.date).localeCompare(String(x.date)));
+0207:   }, [filteredDonations, filteredAid]);
+0208: 
+0209:   const donationColumns: Column<any>[] = [
+0210:     { header: '#', cell: (r) => formatNumber(filteredDonations.indexOf(r) + 1) },
+0211:     { header: 'ID', cell: (r) => r.donation_number || r.id },
+0212:     { header: 'Date', cell: (r) => formatDate(r.donation_date) },
+0213:     { header: 'Donor', cell: (r) => r.donor_name || 'Anonymous' },
+0214:     { header: 'Amount', cell: (r) => formatCurrency(r.amount || 0) },
+0215:     { header: 'Reference Number', cell: (r) => r.reference_number || '-' },
+0216:     {
+0217:       header: 'Action',
+0218:       cell: (r) => (
+0219:         <Button
+0220:           variant="outline"
+0221:           size="sm"
+0222:           onClick={() =>
+0223:             setIssueTarget({
+0224:               recordType: 'donation',
+0225:               recordId: String(r.id),
+0226:               recordRef: String(r.donation_number || r.reference_number || r.id),
+0227:               recordSummary: `Donor: ${r.donor_name || 'Anonymous'} | Amount: ${formatCurrency(r.amount || 0)}`,
+0228:             })
+0229:           }
+0230:           className="border-amber-300 text-amber-800 hover:bg-amber-50"
+0231:         >
+0232:           Report an Issue
+0233:         </Button>
+0234:       ),
+0235:     },
+0236:   ];
+0237: 
+0238:   const aidColumns: Column<any>[] = [
+0239:     { header: '#', cell: (r) => formatNumber(filteredAid.indexOf(r) + 1) },
+0240:     { header: 'ID', cell: (r) => r.aid_number || r.id },
+0241:     { header: 'Date', cell: (r) => formatDate(r.aid_date) },
+0242:     { header: 'Description / Category', cell: (r) => r.category || 'Aid' },
+0243:     { header: 'Amount', cell: (r) => formatCurrency(r.amount || 0) },
+0244:     {
+0245:       header: 'Proof',
+0246:       cell: (r) => {
+0247:         const url = r.receipt_url || r.distribution_photo_url;
+0248:         if (!url) return <span className="text-xs text-gray-400">No proof</span>;
+0249:         return (
+0250:           <a
+0251:             href={url}
+0252:             target="_blank"
+0253:             rel="noopener noreferrer"
+0254:             className="text-xs font-medium text-emerald-700 underline hover:text-emerald-900"
+0255:           >
+0256:             View Proof
+0257:           </a>
+0258:         );
+0259:       },
+0260:     },
+0261:     {
+0262:       header: 'Action',
+0263:       cell: (r) => (
+0264:         <Button
+0265:           variant="outline"
+0266:           size="sm"
+0267:           onClick={() =>
+0268:             setIssueTarget({
+0269:               recordType: 'welfare_aid',
+0270:               recordId: String(r.id),
+0271:               recordRef: String(r.aid_number || r.id),
+0272:               recordSummary: `Category: ${r.category || 'Aid'} | Amount: ${formatCurrency(r.amount || 0)}`,
+0273:             })
+0274:           }
+0275:           className="border-amber-300 text-amber-800 hover:bg-amber-50"
+0276:         >
+0277:           Report an Issue
+0278:         </Button>
+0279:       ),
+0280:     },
+0281:   ];
+0282: 
+0283:   const statementColumns: Column<any>[] = [
+0284:     { header: '#', cell: (r) => formatNumber(filteredStatements.indexOf(r) + 1) },
+0285:     { header: 'ID', cell: (r) => r.statement_number || r.id },
+0286:     { header: 'Title', cell: (r) => r.title || 'Statement' },
+0287:     {
+0288:       header: 'Period',
+0289:       cell: (r) => `${String(r.period_start || '').slice(0, 10)} to ${String(r.period_end || '').slice(0, 10)}`,
+0290:     },
+0291:     {
+0292:       header: 'File',
+0293:       cell: (r) =>
+0294:         r.file_url ? (
+0295:           <a
+0296:             href={r.file_url}
+0297:             target="_blank"
+0298:             rel="noopener noreferrer"
+0299:             className="text-xs font-medium text-emerald-700 underline hover:text-emerald-900"
+0300:           >
+0301:             View PDF
+0302:           </a>
+0303:         ) : (
+0304:           <span className="text-xs text-gray-400">-</span>
+0305:         ),
+0306:     },
+0307:     {
+0308:       header: 'Action',
+0309:       cell: (r) => (
+0310:         <Button
+0311:           variant="outline"
+0312:           size="sm"
+0313:           onClick={() =>
+0314:             setIssueTarget({
+0315:               recordType: 'statement',
+0316:               recordId: String(r.id),
+0317:               recordRef: String(r.statement_number || r.title || r.id),
+0318:               recordSummary: `Title: ${r.title || 'Statement'} | Period: ${String(r.period_start || '').slice(0, 10)} - ${String(r.period_end || '').slice(0, 10)}`,
+0319:             })
+0320:           }
+0321:           className="border-amber-300 text-amber-800 hover:bg-amber-50"
+0322:         >
+0323:           Report an Issue
+0324:         </Button>
+0325:       ),
+0326:     },
+0327:   ];
+0328: 
+0329:   const ledgerColumns: Column<any>[] = [
+0330:     { header: 'Date', cell: (r) => formatDate(r.date) },
+0331:     { header: 'Reference', cell: (r) => r.ref },
+0332:     { header: 'Type', cell: (r) => r.type },
+0333:     { header: 'Description', cell: (r) => r.description },
+0334:     { header: 'Credit (In)', cell: (r) => (r.inAmount ? formatCurrency(r.inAmount) : '-') },
+0335:     { header: 'Debit (Out)', cell: (r) => (r.outAmount ? formatCurrency(r.outAmount) : '-') },
+0336:   ];
+0337: 
+0338:   if (section === 'queries') {
+0339:     return <VerificationQueryHistoryPage />;
+0340:   }
+0341: 
+0342:   return (
+0343:     <div className="space-y-6">
+0344:       <div className="flex flex-wrap items-center justify-between gap-3">
+0345:         <div>
+0346:           <h1 className="text-2xl font-bold tracking-tight text-gray-900">
+0347:             {section === 'org' && 'Organization Info'}
+0348:             {section === 'donations' && 'Donations'}
+0349:             {section === 'aid' && 'Welfare Aid'}
+0350:             {section === 'statements' && 'Statements'}
+0351:             {section === 'summary' && 'Summary'}
+0352:             {section === 'reporting' && 'Financial Reporting'}
+0353:             {section === 'dashboard' && 'Verification Dashboard'}
+0354:           </h1>
+0355:           <p className="text-sm text-gray-500">
+0356:             Read-only approved records for independent verification. Report discrepancies without modifying source data.
+0357:           </p>
+0358:         </div>
+0359:         <div className="flex flex-wrap items-center gap-2">
+0360:           <input
+0361:             type="search"
+0362:             value={search}
+0363:             onChange={(e) => setSearch(e.target.value)}
+0364:             placeholder="Search reference, donor, category..."
+0365:             className="rounded-md border border-gray-300 px-3 py-2 text-sm"
+0366:           />
+0367:           <Select
+0368:             value={yearFilter}
+0369:             onChange={(e) => setYearFilter(e.target.value)}
+0370:             options={[{ value: 'all', label: 'All Years' }, ...years.map((y) => ({ value: y, label: y }))]}
+0371:           />
+0372:         </div>
+0373:       </div>
+0374: 
+0375:       {banner && (
+0376:         <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+0377:           {banner}
+0378:         </div>
+0379:       )}
+0380:       {error && (
+0381:         <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+0382:           {error}
+0383:         </div>
+0384:       )}
+0385: 
+0386:       {(section === 'dashboard' || section === 'summary' || section === 'reporting') && (
+0387:         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+0388:           <Card>
+0389:             <CardContent className="p-5">
+0390:               <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Approved Donations</p>
+0391:               <p className="mt-2 text-2xl font-bold text-emerald-700">{formatCurrency(totalDonations)}</p>
+0392:               <p className="mt-1 text-xs text-gray-500">{filteredDonations.length} approved entries</p>
+0393:             </CardContent>
+0394:           </Card>
+0395:           <Card>
+0396:             <CardContent className="p-5">
+0397:               <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Approved Welfare Aid</p>
+0398:               <p className="mt-2 text-2xl font-bold text-rose-600">{formatCurrency(totalAid)}</p>
+0399:               <p className="mt-1 text-xs text-gray-500">{filteredAid.length} approved entries</p>
+0400:             </CardContent>
+0401:           </Card>
+0402:           <Card>
+0403:             <CardContent className="p-5">
+0404:               <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Net Approved Balance</p>
+0405:               <p className="mt-2 text-2xl font-bold text-gray-900">{formatCurrency(balance)}</p>
+0406:               <p className="mt-1 text-xs text-gray-500">{filteredStatements.length} approved statements</p>
+0407:             </CardContent>
+0408:           </Card>
+0409:         </div>
+0410:       )}
+0411: 
+0412:       {section === 'org' && (
+0413:         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+0414:           {orgSections.length === 0 ? (
+0415:             <Card className="md:col-span-2">
+0416:               <CardContent className="p-5 text-sm text-gray-500">
+0417:                 No organization info configured.
+0418:               </CardContent>
+0419:             </Card>
+0420:           ) : (
+0421:             orgSections.map((sec: any) => (
+0422:               <Card key={sec.id || sec.title}>
+0423:                 <CardHeader>
+0424:                   <CardTitle className="text-base">{sec.title}</CardTitle>
+0425:                   {sec.description && <p className="text-xs text-gray-500">{sec.description}</p>}
+0426:                 </CardHeader>
+0427:                 <CardContent className="space-y-3">
+0428:                   {(sec.fields ?? []).map((f: any) => (
+0429:                     <div key={f.id || f.label} className="border-b border-gray-100 pb-2 last:border-b-0 last:pb-0">
+0430:                       <p className="text-xs font-medium uppercase tracking-wide text-gray-400">{f.label}</p>
+0431:                       <p className="mt-0.5 text-sm text-gray-800">{f.value || '-'}</p>
+0432:                     </div>
+0433:                   ))}
+0434:                 </CardContent>
+0435:               </Card>
+0436:             ))
+0437:           )}
+0438:         </div>
+0439:       )}
+0440: 
+0441:       {section === 'donations' && (
+0442:         <Card>
+0443:           <CardHeader>
+0444:             <CardTitle className="text-base">Approved Donations ({filteredDonations.length})</CardTitle>
+0445:           </CardHeader>
+0446:           <CardContent>
+0447:             <DataTable
+0448:               columns={donationColumns}
+0449:               data={filteredDonations}
+0450:               loading={loading}
+0451:               emptyMessage="No approved donations."
+0452:             />
+0453:           </CardContent>
+0454:         </Card>
+0455:       )}
+0456: 
+0457:       {section === 'aid' && (
+0458:         <Card>
+0459:           <CardHeader>
+0460:             <CardTitle className="text-base">Approved Welfare Aid ({filteredAid.length})</CardTitle>
+0461:           </CardHeader>
+0462:           <CardContent>
+0463:             <DataTable
+0464:               columns={aidColumns}
+0465:               data={filteredAid}
+0466:               loading={loading}
+0467:               emptyMessage="No approved welfare aid records."
+0468:             />
+0469:           </CardContent>
+0470:         </Card>
+0471:       )}
+0472: 
+0473:       {section === 'statements' && (
+0474:         <Card>
+0475:           <CardHeader>
+0476:             <CardTitle className="text-base">Approved Statements ({filteredStatements.length})</CardTitle>
+0477:           </CardHeader>
+0478:           <CardContent>
+0479:             <DataTable
+0480:               columns={statementColumns}
+0481:               data={filteredStatements}
+0482:               loading={loading}
+0483:               emptyMessage="No approved statements."
+0484:             />
+0485:           </CardContent>
+0486:         </Card>
+0487:       )}
+0488: 
+0489:       {section === 'reporting' && (
+0490:         <Card>
+0491:           <CardHeader>
+0492:             <CardTitle className="text-base">Approved Financial Ledger ({ledgerRows.length})</CardTitle>
+0493:           </CardHeader>
+0494:           <CardContent>
+0495:             <DataTable
+0496:               columns={ledgerColumns}
+0497:               data={ledgerRows}
+0498:               loading={loading}
+0499:               emptyMessage="No approved ledger entries."
+0500:             />
+0501:           </CardContent>
+0502:         </Card>
+0503:       )}
+0504: 
+0505:       {(section === 'dashboard' || section === 'summary') && (
+0506:         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+0507:           <Card>
+0508:             <CardHeader>
+0509:               <CardTitle className="text-base">Recent Approved Donations</CardTitle>
+0510:             </CardHeader>
+0511:             <CardContent>
+0512:               <DataTable
+0513:                 columns={donationColumns.slice(0, 5)}
+0514:                 data={filteredDonations.slice(0, 5)}
+0515:                 loading={loading}
+0516:                 emptyMessage="No approved donations."
+0517:               />
+0518:             </CardContent>
+0519:           </Card>
+0520:           <Card>
+0521:             <CardHeader>
+0522:               <CardTitle className="text-base">Recent Approved Welfare Aid</CardTitle>
+0523:             </CardHeader>
+0524:             <CardContent>
+0525:               <DataTable
+0526:                 columns={aidColumns.slice(0, 5)}
+0527:                 data={filteredAid.slice(0, 5)}
+0528:                 loading={loading}
+0529:                 emptyMessage="No approved welfare aid records."
+0530:               />
+0531:             </CardContent>
+0532:           </Card>
+0533:         </div>
+0534:       )}
+0535: 
+0536:       <ReportIssueModal
+0537:         open={Boolean(issueTarget)}
+0538:         onClose={() => setIssueTarget(null)}
+0539:         recordType={issueTarget?.recordType || 'donation'}
+0540:         recordId={issueTarget?.recordId || ''}
+0541:         recordRef={issueTarget?.recordRef || ''}
+0542:         recordSummary={issueTarget?.recordSummary || ''}
+0543:         onSubmitted={(code) =>
+0544:           setBanner(`Issue submitted (${code}). Administrator, President, and Finance have been notified.`)
+0545:         }
+0546:       />
+0547:     </div>
+0548:   );
+0549: }
+
+==================== src\lib\utils\aidStatementPdf.ts ====================
+0001: export interface AidStatementPdfData {
+0002:   aidNumber: string;
+0003:   status: string;
+0004:   date: string;
+0005:   category: string;
+0006:   description: string;
+0007:   amount: string;
+0008:   paymentMethod: string;
+0009:   referenceNumber: string;
+0010:   beneficiaryHtml: string;
+0011:   deliveryHtml: string;
+0012:   receiptUrl?: string | null;
+0013:   photoUrl?: string | null;
+0014:   additionalProofUrl?: string | null;
+0015:   submittedLine: string;
+0016:   reviewedLine?: string;
+0017: }
+0018: 
+0019: const ORG_INFO = {
+0020:   name: 'Dast-e-Umeed Welfare',
+0021:   email: 'dasteumeedofficial@gmail.com',
+0022:   whatsapp: '03401820187',
+0023:   area: 'Village Hund, Swabi, Khyber Pakhtunkhwa, Pakistan',
+0024:   logoPath: '/logo.png',
+0025: };
+0026: 
+0027: function esc(value: string): string {
+0028:   return String(value ?? '')
+0029:     .replace(/&/g, '&amp;')
+0030:     .replace(/</g, '&lt;')
+0031:     .replace(/>/g, '&gt;')
+0032:     .replace(/"/g, '&quot;');
+0033: }
+0034: 
+0035: export function openAidStatementPdf(data: AidStatementPdfData): void {
+0036:   const origin = typeof window !== 'undefined' ? window.location.origin : '';
+0037:   const logoUrl = `${origin}${ORG_INFO.logoPath}`;
+0038: 
+0039:   const imagesList = [
+0040:     { title: 'Original Receipt', url: data.receiptUrl },
+0041:     { title: 'Distribution Photo', url: data.photoUrl },
+0042:     { title: 'Additional Proof', url: data.additionalProofUrl },
+0043:   ].filter((img) => Boolean(img.url));
+0044: 
+0045:   const proofImagesHtml = imagesList.length > 0
+0046:     ? imagesList
+0047:         .map(
+0048:           (img) => `<div class="proof-item">
+0049:             <div class="proof-title">${esc(img.title)}</div>
+0050:             <img src="${esc(img.url!)}" alt="${esc(img.title)}" class="proof-img" />
+0051:           </div>`
+0052:         )
+0053:         .join('')
+0054:     : '';
+0055: 
+0056:   const historyLine = data.reviewedLine
+0057:     ? `${esc(data.submittedLine)} &nbsp;|&nbsp; ${esc(data.reviewedLine)}`
+0058:     : esc(data.submittedLine);
+0059: 
+0060:   const html = `<!doctype html>
+0061: <html lang="en">
+0062: <head>
+0063:   <meta charset="utf-8" />
+0064:   <title>${esc(data.aidNumber)} - Welfare Aid Statement</title>
+0065:   <style>
+0066:     @page { size: A4; margin: 7mm; }
+0067:     * { box-sizing: border-box; }
+0068:     body {
+0069:       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+0070:       color: #111827;
+0071:       margin: 0;
+0072:       padding: 0;
+0073:       background: #ffffff;
+0074:       font-size: 11.5px;
+0075:       line-height: 1.4;
+0076:     }
+0077:     .no-print {
+0078:       display: flex;
+0079:       justify-content: flex-end;
+0080:       gap: 8px;
+0081:       padding: 10px 16px;
+0082:       background: #f3f4f6;
+0083:       border-bottom: 1px solid #e5e7eb;
+0084:     }
+0085:     .no-print button {
+0086:       background: #059669;
+0087:       color: #fff;
+0088:       border: 0;
+0089:       border-radius: 6px;
+0090:       padding: 8px 16px;
+0091:       font-size: 12px;
+0092:       font-weight: 600;
+0093:       cursor: pointer;
+0094:     }
+0095:     .page { max-width: 100%; margin: 0 auto; padding: 10px 12px; }
+0096:     .org-header {
+0097:       position: relative;
+0098:       display: flex;
+0099:       align-items: center;
+0100:       justify-content: center;
+0101:       min-height: 112px;
+0102:       padding-bottom: 12px;
+0103:       border-bottom: 2px solid #059669;
+0104:       margin-bottom: 14px;
+0105:     }
+0106:     .org-logo {
+0107:       position: absolute;
+0108:       left: 0;
+0109:       top: 50%;
+0110:       transform: translateY(-54%);
+0111:       width: 108px;
+0112:       height: 108px;
+0113:       object-fit: contain;
+0114:       mix-blend-mode: multiply;
+0115:       filter: brightness(1.06) contrast(1.05);
+0116:       background: transparent;
+0117:     }
+0118:     .org-meta {
+0119:       text-align: center;
+0120:       padding: 0 112px;
+0121:     }
+0122:     .org-name {
+0123:       font-size: 28px;
+0124:       font-weight: 800;
+0125:       color: #065f46;
+0126:       margin: 0 0 4px 0;
+0127:       letter-spacing: 0.01em;
+0128:     }
+0129:     .org-area {
+0130:       font-size: 14px;
+0131:       font-weight: 500;
+0132:       color: #1f2937;
+0133:       margin: 0 0 3px 0;
+0134:     }
+0135:     .org-contact {
+0136:       font-size: 13px;
+0137:       color: #374151;
+0138:       margin: 0;
+0139:       white-space: nowrap;
+0140:     }
+0141:     .title-bar {
+0142:       display: flex;
+0143:       align-items: center;
+0144:       justify-content: space-between;
+0145:       margin-bottom: 10px;
+0146:     }
+0147:     .title-bar h1 { font-size: 14.5px; font-weight: 700; margin: 0; color: #111827; }
+0148:     .badge {
+0149:       display: inline-block;
+0150:       padding: 3px 10px;
+0151:       border-radius: 9999px;
+0152:       font-size: 10.5px;
+0153:       font-weight: 600;
+0154:       background: #d1fae5;
+0155:       color: #065f46;
+0156:       text-transform: capitalize;
+0157:     }
+0158:     .unified-card {
+0159:       border: 1px solid #d1d5db;
+0160:       border-radius: 8px;
+0161:       background: #f9fafb;
+0162:       overflow: hidden;
+0163:       margin-bottom: 14px;
+0164:     }
+0165:     .grid-3 {
+0166:       display: grid;
+0167:       grid-template-columns: repeat(3, 1fr);
+0168:       gap: 10px 14px;
+0169:       padding: 12px 14px;
+0170:       border-bottom: 1px solid #e5e7eb;
+0171:     }
+0172:     .grid-2 {
+0173:       display: grid;
+0174:       grid-template-columns: 1fr 1fr;
+0175:     }
+0176:     .col-pane { padding: 12px 14px; }
+0177:     .col-pane + .col-pane { border-left: 1px solid #e5e7eb; }
+0178:     .field-label { font-size: 9.5px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 2px; }
+0179:     .field-value { font-size: 12px; font-weight: 600; color: #111827; word-break: break-word; }
+0180:     .field-amount { color: #dc2626; font-size: 13.5px; font-weight: 700; }
+0181:     .desc-box { padding: 11px 14px; border-bottom: 1px solid #e5e7eb; }
+0182:     .desc-text { font-size: 12px; line-height: 1.55; color: #111827; white-space: pre-line; word-break: break-word; }
+0183:     .pane-title { font-size: 11px; font-weight: 700; color: #1f2937; margin: 0 0 5px 0; }
+0184:     .proofs {
+0185:       display: grid;
+0186:       grid-template-columns: repeat(3, 1fr);
+0187:       gap: 6px;
+0188:       margin-bottom: 12px;
+0189:       page-break-inside: avoid;
+0190:       break-inside: avoid;
+0191:     }
+0192:     .proof-item {
+0193:       text-align: center;
+0194:     }
+0195:     .proof-title {
+0196:       font-size: 11px;
+0197:       font-weight: 700;
+0198:       color: #1f2937;
+0199:       margin-bottom: 6px;
+0200:     }
+0201:     .proof-img {
+0202:       width: 100%;
+0203:       max-height: 430px;
+0204:       object-fit: contain;
+0205:       display: block;
+0206:       margin: 0 auto;
+0207:     }
+0208:     .history-box {
+0209:       border: 1px solid #e5e7eb;
+0210:       border-radius: 8px;
+0211:       background: #f9fafb;
+0212:       padding: 9px 14px;
+0213:       margin-bottom: 14px;
+0214:       page-break-inside: avoid;
+0215:     }
+0216:     .history-title { font-size: 10.5px; font-weight: 700; color: #1f2937; margin: 0 0 3px 0; }
+0217:     .history-line { font-size: 10.5px; color: #374151; margin: 0; }
+0218:     .footer-note {
+0219:       text-align: center;
+0220:       font-size: 10.5px;
+0221:       color: #6b7280;
+0222:       border-top: 1px solid #e5e7eb;
+0223:       padding-top: 8px;
+0224:       margin-top: 8px;
+0225:     }
+0226:     @media print {
+0227:       .no-print { display: none !important; }
+0228:       .page { padding: 0; max-width: 100%; }
+0229:     }
+0230:   </style>
+0231: </head>
+0232: <body>
+0233:   <div class="no-print">
+0234:     <button type="button" onclick="window.print()">Download / Print PDF</button>
+0235:   </div>
+0236:   <div class="page">
+0237:     <div class="org-header">
+0238:       <img src="${esc(logoUrl)}" alt="Dast-e-Umeed Welfare Logo" class="org-logo" />
+0239:       <div class="org-meta">
+0240:         <h2 class="org-name">${esc(ORG_INFO.name)}</h2>
+0241:         <p class="org-area">${esc(ORG_INFO.area)}</p>
+0242:         <p class="org-contact">Email: ${esc(ORG_INFO.email)} &nbsp;&bull;&nbsp; WhatsApp: ${esc(ORG_INFO.whatsapp)}</p>
+0243:       </div>
+0244:     </div>
+0245: 
+0246:     <div class="title-bar">
+0247:       <h1>Welfare Aid Statement: ${esc(data.aidNumber)}</h1>
+0248:       <span class="badge">${esc(data.status)}</span>
+0249:     </div>
+0250: 
+0251:     <div class="unified-card">
+0252:       <div class="grid-3">
+0253:         <div>
+0254:           <div class="field-label">Welfare Aid ID</div>
+0255:           <div class="field-value">${esc(data.aidNumber)}</div>
+0256:         </div>
+0257:         <div>
+0258:           <div class="field-label">Date</div>
+0259:           <div class="field-value">${esc(data.date)}</div>
+0260:         </div>
+0261:         <div>
+0262:           <div class="field-label">Category</div>
+0263:           <div class="field-value">${esc(data.category)}</div>
+0264:         </div>
+0265: 
+0266:         <div>
+0267:           <div class="field-label">Amount</div>
+0268:           <div class="field-value field-amount">${esc(data.amount)}</div>
+0269:         </div>
+0270:         <div>
+0271:           <div class="field-label">Payment Method</div>
+0272:           <div class="field-value">${esc(data.paymentMethod)}</div>
+0273:         </div>
+0274:         <div>
+0275:           <div class="field-label">Reference Number</div>
+0276:           <div class="field-value">${esc(data.referenceNumber || '-')}</div>
+0277:         </div>
+0278:       </div>
+0279:       <div class="desc-box">
+0280:         <div class="field-label">Description</div>
+0281:         <div class="desc-text">${esc(data.description || '-')}</div>
+0282:       </div>
+0283:       <div class="grid-2">
+0284:         <div class="col-pane">
+0285:           <div class="pane-title">Beneficiary Details</div>
+0286:           <div>${data.beneficiaryHtml}</div>
+0287:         </div>
+0288:         <div class="col-pane">
+0289:           <div class="pane-title">Delivery Person Details</div>
+0290:           <div>${data.deliveryHtml}</div>
+0291:         </div>
+0292:       </div>
+0293:     </div>
+0294: 
+0295:     ${proofImagesHtml ? `<div class="proofs">${proofImagesHtml}</div>` : ''}
+0296: 
+0297:     <div class="history-box">
+0298:       <div class="history-title">Submission Information &amp; Approval History</div>
+0299:       <p class="history-line">${historyLine}</p>
+0300:     </div>
+0301: 
+0302:     <div class="footer-note">
+0303:       This is a system-generated welfare aid record; signature not required.
+0304:     </div>
+0305:   </div>
+0306: </body>
+0307: </html>`;
+0308: 
+0309:   const printWindow = window.open('', '_blank', 'width=960,height=740');
+0310:   if (!printWindow) {
+0311:     alert('Please allow pop-ups to download the PDF report.');
+0312:     return;
+0313:   }
+0314:   printWindow.document.open();
+0315:   printWindow.document.write(html);
+0316:   printWindow.document.close();
+0317: }
+

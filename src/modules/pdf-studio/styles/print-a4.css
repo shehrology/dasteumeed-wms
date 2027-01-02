@@ -1,0 +1,90 @@
+﻿.a4-sheet {
+  width: 210mm;
+  min-height: 297mm;
+  background: var(--paper-bg);
+  color: var(--ink-primary);
+  font-family: var(--font-latin);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+}
+.bidi-auto { unicode-bidi: isolate; }
+.urdu-text {
+  font-family: var(--font-urdu);
+  direction: rtl;
+  text-align: right;
+  line-height: 2.15;
+}
+.signature-block { break-inside: avoid; page-break-inside: avoid; }
+
+.rich-doc-content p,
+.prose-editor p {
+  margin: 0 0 0.45rem 0;
+  line-height: 1.65;
+}
+.rich-doc-content [dir="rtl"],
+.prose-editor [dir="rtl"] {
+  font-family: var(--font-urdu);
+  line-height: 2.1;
+}
+.rich-doc-content ul,
+.prose-editor ul {
+  list-style-type: disc;
+  padding-inline-start: 1.4rem;
+  margin: 0.35rem 0 0.6rem;
+}
+.rich-doc-content ol,
+.prose-editor ol {
+  list-style-type: decimal;
+  padding-inline-start: 1.4rem;
+  margin: 0.35rem 0 0.6rem;
+}
+.rich-doc-content li,
+.prose-editor li {
+  margin-bottom: 0.25rem;
+}
+.rich-doc-content a,
+.prose-editor a {
+  color: #065F46;
+  text-decoration: underline;
+}
+.rich-doc-content table,
+.prose-editor table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.6rem 0;
+  font-size: 11.5px;
+}
+.rich-doc-content th,
+.rich-doc-content td,
+.prose-editor th,
+.prose-editor td {
+  border: 1px solid #9CA3AF;
+  padding: 6px 8px;
+  vertical-align: top;
+}
+.rich-doc-content th,
+.prose-editor th {
+  background-color: #F3F4F6;
+  font-weight: 700;
+  color: #111827;
+}
+
+@page { size: A4 portrait; margin: 12mm; }
+@media print {
+  body { background: #FFFFFF !important; margin: 0 !important; }
+  .no-print { display: none !important; }
+  .print-only-sheet { box-shadow: none !important; margin: 0 !important; width: 100% !important; min-height: 273mm !important; }
+}
+
+.rich-doc-content thead,
+table thead {
+  display: table-header-group;
+}
+.rich-doc-content tr,
+table tr {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}

@@ -1,0 +1,13 @@
+﻿:root {
+  --brand-emerald: #065F46;
+  --brand-emerald-dark: #064E3B;
+  --brand-emerald-soft: #ECFDF5;
+  --brand-gold: #B45309;
+  --ink-primary: #111827;
+  --ink-muted: #4B5563;
+  --border-subtle: #D1D5DB;
+  --page-bg: #F3F4F6;
+  --paper-bg: #FFFFFF;
+  --font-latin: Arial, "Inter", system-ui, -apple-system, sans-serif;
+  --font-urdu: "Jameel Noori Nastaleeq", "Noto Nastaliq Urdu", "Noto Naskh Arabic", serif;
+}
