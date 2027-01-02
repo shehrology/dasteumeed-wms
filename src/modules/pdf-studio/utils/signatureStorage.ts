@@ -544,6 +544,37 @@ function collectLocalSignatureProfiles(): SignatureProfile[] {
   }
 }
 export async function loadAllSignatureProfilesForAdmin(): Promise<SignatureProfile[]> {
+  const dedupe = (items: SignatureProfile[]): SignatureProfile[] => {
+    const byKey = new Map<string, SignatureProfile>();
+    for (const item of items) {
+      const key = `${(item.fullName || "").trim().toLowerCase()}|${(item.designation || "").trim().toLowerCase()}`;
+      const existing = byKey.get(key);
+      if (!existing) {
+        byKey.set(key, item);
+        continue;
+      }
+      const existingHasImg = Boolean(existing.imageDataUrl);
+      const itemHasImg = Boolean(item.imageDataUrl);
+      if (!existingHasImg && itemHasImg) {
+        byKey.set(key, item);
+        continue;
+      }
+      if (existingHasImg === itemHasImg) {
+        const existingTime = Date.parse(existing.updatedAt || existing.createdAt || "0") || 0;
+        const itemTime = Date.parse(item.updatedAt || item.createdAt || "0") || 0;
+        if (itemTime >= existingTime) {
+          byKey.set(key, item);
+        }
+      }
+    }
+    return Array.from(byKey.values()).sort((a, b) => {
+      const aImg = a.imageDataUrl ? 0 : 1;
+      const bImg = b.imageDataUrl ? 0 : 1;
+      if (aImg !== bImg) return aImg - bImg;
+      return a.fullName.localeCompare(b.fullName);
+    });
+  };
+
   try {
     const { data, error } = await supabase
       .from("pdf_studio_signatures")
@@ -553,10 +584,10 @@ export async function loadAllSignatureProfilesForAdmin(): Promise<SignatureProfi
       .order("updated_at", { ascending: false });
 
     if (error || !data || data.length === 0) {
-      return collectLocalSignatureProfiles();
+      return dedupe(collectLocalSignatureProfiles());
     }
 
-    return data.map((row) => ({
+    const mapped: SignatureProfile[] = data.map((row) => ({
       id: String(row.id),
       fullName: String(row.full_name || ""),
       designation: String(row.designation || ""),
@@ -571,11 +602,12 @@ export async function loadAllSignatureProfilesForAdmin(): Promise<SignatureProfi
       createdAt: String(row.created_at || nowIso()),
       updatedAt: String(row.updated_at || nowIso()),
     }));
+
+    return dedupe(mapped);
   } catch {
-    return collectLocalSignatureProfiles();
+    return dedupe(collectLocalSignatureProfiles());
   }
 }
-
 export async function loadPdfStudioAuditLogs(limit = 100): Promise<import("../types/signature").PdfStudioAuditLogRow[]> {
   try {
     const { data, error } = await supabase

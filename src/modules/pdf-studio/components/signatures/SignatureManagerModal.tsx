@@ -25,7 +25,12 @@ export const SignatureManagerModal: React.FC<SignatureManagerModalProps> = ({
   const [editingProfile, setEditingProfile] = useState<SignatureProfile | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [roleFilter, setRoleFilter] = useState<string>("all");
-  const filteredProfiles = isAdmin && roleFilter !== "all" ? profiles.filter((p) => (p.ownerRole || p.uploadedByRole || "admin") === roleFilter) : profiles;
+  const [showPending, setShowPending] = useState<boolean>(false);
+  const filteredProfiles = profiles.filter((p) => {
+    const roleMatch = !isAdmin || roleFilter === "all" || (p.ownerRole || p.uploadedByRole || "admin") === roleFilter;
+    const pendingMatch = !isAdmin || showPending || Boolean(p.imageDataUrl);
+    return roleMatch && pendingMatch;
+  });
 
   if (!isOpen) return null;
 
