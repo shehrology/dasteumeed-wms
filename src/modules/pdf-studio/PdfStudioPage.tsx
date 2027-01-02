@@ -203,7 +203,7 @@ const DEFAULT_DOCS: Record<TemplateId, DocumentInput> = {
     presidentSignatoryId: "sig-komail-ali-khan",
     includeMemberSignature: true,
     includePresidentApprovalSignature: true,
-    contentHtml: "<p>We are pleased to appoint you to the position detailed above with Dast-e-Umeed Welfare.</p>",
+    contentHtml: "<p>We are pleased to appoint you to the position mentioned above at Dast-e-Umeed Welfare. We trust you will carry out your duties honestly, responsibly, and in accordance with the rules of the organization.</p><p>Thank you for stepping forward to serve deserving families with us. We look forward to working with you.</p>",
   },
   membership_confirmation: {
     templateId: "membership_confirmation",
@@ -222,7 +222,7 @@ const DEFAULT_DOCS: Record<TemplateId, DocumentInput> = {
     presidentName: "Komail Ali Khan",
     presidentSignatoryId: "sig-komail-ali-khan",
     includePresidentApprovalSignature: true,
-    contentHtml: "<p>This letter confirms your active membership with Dast-e-Umeed Welfare.</p>",
+    contentHtml: "<p>This letter confirms that you are an active member of Dast-e-Umeed Welfare, as per the details recorded above.</p><p>We appreciate your support and look forward to your active role in our welfare efforts for deserving families.</p>",
   },
   experience_certificate: {
     templateId: "experience_certificate",
@@ -436,7 +436,7 @@ const TEMPLATE_TITLES: Record<TemplateId, string> = {
   welcome_letter: "Welcome Letter – New Member — Dast-e-Umeed Welfare",
   membership_application: "Membership Application Form — Dast-e-Umeed Welfare",
   appointment_letter: "Appointment Letter — Dast-e-Umeed Welfare",
-  membership_confirmation: "Membership Confirmation Letter — Dast-e-Umeed Welfare",
+  membership_confirmation: "Membership Confirmation Letter",
   experience_certificate: "Experience / Appreciation Certificate — Dast-e-Umeed Welfare",
   meeting_attendance: "Meeting Attendance Sheet — Dast-e-Umeed Welfare",
   warning_notice: "Warning / Notice Letter — Dast-e-Umeed Welfare",

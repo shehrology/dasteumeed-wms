@@ -807,7 +807,7 @@ export const DocumentBodyView: React.FC<{
           <div><span className="font-bold">Date: </span><span>{formatOfficialDate(doc.date)}</span></div>
         </div>
         <div className="border-b border-black pb-1.5 text-[12pt] font-bold text-[#065F46]">
-          Membership Confirmation Letter — Dast-e-Umeed Welfare
+          Membership Confirmation Letter
         </div>
         <table className="w-full border-collapse border border-gray-400 text-xs">
           <tbody>
