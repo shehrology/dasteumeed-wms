@@ -404,17 +404,18 @@ export async function loadUserSignatureProfiles(
   try {
     const { data, error } = await supabase
       .from("pdf_studio_signatures")
-      .select("id, full_name, designation, image_data_url, notes, is_active, created_at, updated_at")
-      .eq("user_id", userId)
-      .order("created_at", { ascending: true });
+      .select("id, user_id, role, full_name, designation, image_data_url, notes, is_active, uploaded_by_role, version, created_at, updated_at")
+      .order("updated_at", { ascending: false });
 
     if (error) {
       console.warn("Supabase signature load fallback:", error.message);
       return loadSignatureProfiles(role);
     }
 
-    if (!data || data.length === 0) {
-      // One-time migration from localStorage if the user previously saved signatures locally
+    const rows = Array.isArray(data) ? data : [];
+    const ownRows = rows.filter((r) => String(r.user_id) === userId);
+
+    if (ownRows.length === 0 && rows.length === 0) {
       const local = loadSignatureProfiles(role);
       const hasCustomLocal = local.some((p) => Boolean(p.imageDataUrl));
       const seed = hasCustomLocal ? local : DEFAULT_PROFILES;
@@ -422,16 +423,39 @@ export async function loadUserSignatureProfiles(
       return seed;
     }
 
-    return data.map((row) => ({
-      id: String(row.id),
-      fullName: String(row.full_name || ""),
-      designation: String(row.designation || ""),
-      imageDataUrl: row.image_data_url ? String(row.image_data_url) : null,
-      notes: String(row.notes || ""),
-      isActive: Boolean(row.is_active),
-      createdAt: String(row.created_at || nowIso()),
-      updatedAt: String(row.updated_at || nowIso()),
-    }));
+    // Merge own profile rows with latest uploaded cross-role signatures (e.g., Admin on-behalf updates)
+    const byId = new Map<string, SignatureProfile>();
+    for (const r of rows) {
+      const id = String(r.id);
+      const candidate: SignatureProfile = {
+        id,
+        fullName: String(r.full_name || ""),
+        designation: String(r.designation || ""),
+        imageDataUrl: r.image_data_url ? String(r.image_data_url) : null,
+        notes: String(r.notes || ""),
+        isActive: Boolean(r.is_active),
+        ownerRole: r.role ? String(r.role) : undefined,
+        uploadedByRole: r.uploaded_by_role ? String(r.uploaded_by_role) : r.role ? String(r.role) : undefined,
+        version: typeof r.version === "number" ? r.version : 1,
+        createdAt: String(r.created_at || nowIso()),
+        updatedAt: String(r.updated_at || nowIso()),
+      };
+      const isOwn = String(r.user_id) === userId;
+      const existing = byId.get(id);
+      if (!existing) {
+        byId.set(id, candidate);
+      } else {
+        const curTime = Date.parse(existing.updatedAt || existing.createdAt || "0") || 0;
+        const nextTime = Date.parse(candidate.updatedAt || candidate.createdAt || "0") || 0;
+        if (nextTime > curTime || (isOwn && !existing.imageDataUrl && candidate.imageDataUrl)) {
+          byId.set(id, candidate);
+        }
+      }
+    }
+
+    const merged = Array.from(byId.values());
+    saveSignatureProfiles(merged, role);
+    return merged;
   } catch (err) {
     console.warn("Failed to load signatures from Supabase:", err);
     return loadSignatureProfiles(role);
@@ -443,18 +467,53 @@ export async function saveUserSignatureProfiles(
   role: string,
   profiles: SignatureProfile[]
 ): Promise<void> {
-  const rows = profiles.map((p) => ({
-    id: p.id,
-    user_id: userId,
-    role,
-    full_name: p.fullName,
-    designation: p.designation || "",
-    image_data_url: p.imageDataUrl ?? null,
-    notes: p.notes || "",
-    is_active: p.isActive !== false,
-    created_at: p.createdAt || nowIso(),
-    updated_at: nowIso(),
-  }));
+  const isAdminActor = role === "admin";
+  const now = nowIso();
+
+  // Fetch existing rows so Admin edits update original owner user_id rows too
+  const { data: existingRows } = await supabase
+    .from("pdf_studio_signatures")
+    .select("id, user_id, role, version");
+
+  const existingById = new Map<string, { user_id: string; role: string; version: number }[]>();
+  for (const r of existingRows || []) {
+    const id = String(r.id);
+    const list = existingById.get(id) || [];
+    list.push({
+      user_id: String(r.user_id),
+      role: String(r.role || role),
+      version: typeof r.version === "number" ? r.version : 1,
+    });
+    existingById.set(id, list);
+  }
+
+  const rows: Record<string, unknown>[] = [];
+  for (const p of profiles) {
+    const matches = existingById.get(p.id) || [];
+    const targetOwners = isAdminActor && matches.length > 0
+      ? matches.map((m) => ({ user_id: m.user_id, role: m.role, version: m.version }))
+      : [{ user_id: userId, role: (p.ownerRole || role), version: (matches[0]?.version ?? 0) }];
+
+    for (const target of targetOwners) {
+      rows.push({
+        id: p.id,
+        user_id: target.user_id,
+        role: target.role,
+        full_name: p.fullName,
+        designation: p.designation || "",
+        image_data_url: p.imageDataUrl ?? null,
+        notes: p.notes || "",
+        is_active: p.isActive !== false,
+        uploaded_by_role: role,
+        uploaded_by_user_id: userId,
+        replaced_by_user_id: isAdminActor && target.user_id !== userId ? userId : null,
+        version: target.version + 1,
+        uploaded_at: now,
+        created_at: p.createdAt || now,
+        updated_at: now,
+      });
+    }
+  }
 
   const { error: upsertError } = await supabase
     .from("pdf_studio_signatures")
@@ -464,26 +523,30 @@ export async function saveUserSignatureProfiles(
     throw new Error(`Failed to save signatures: ${upsertError.message}`);
   }
 
-  // Remove any deleted profiles for this user only
-  const keepIds = new Set(profiles.map((p) => p.id));
-  const { data: existingRows } = await supabase
-    .from("pdf_studio_signatures")
-    .select("id")
-    .eq("user_id", userId);
+  // Keep local role caches in sync for instant preview
+  saveSignatureProfiles(profiles, role);
+  if (isAdminActor) {
+    for (const r of ["president", "information_secretary", "chairman_committee", "finance_officer"]) {
+      saveSignatureProfiles(profiles, r);
+    }
+  }
 
+  // Remove deleted profiles only for the current user's own rows (or all owners if admin)
+  const keepIds = new Set(profiles.map((p) => p.id));
   const toDelete = (existingRows || [])
+    .filter((r) => (isAdminActor ? true : String(r.user_id) === userId))
     .map((r) => String(r.id))
     .filter((id) => !keepIds.has(id));
 
   if (toDelete.length > 0) {
-    await supabase
-      .from("pdf_studio_signatures")
-      .delete()
-      .eq("user_id", userId)
-      .in("id", toDelete);
+    const delQuery = supabase.from("pdf_studio_signatures").delete().in("id", toDelete);
+    if (!isAdminActor) {
+      await delQuery.eq("user_id", userId);
+    } else {
+      await delQuery;
+    }
   }
 }
-
 // ============================================================================
 // Centralized Admin Monitoring, Realtime Sync & Immutable Audit Log
 // ============================================================================
