@@ -68,7 +68,7 @@ export const PaginatedPreview: React.FC<PaginatedPreviewProps> = ({
 
       const headerHeight = headerEl.getBoundingClientRect().height || 140;
       const footerHeight = footerEl.getBoundingClientRect().height || 44;
-      const maxBodyHeight = A4_HEIGHT_PX - 64 - headerHeight - footerHeight - 44;
+      const maxBodyHeight = A4_HEIGHT_PX - 64 - headerHeight - footerHeight - 64;
 
       const blocks = extractFlowBlocks(mainEl);
       const pages: string[][] = [];
@@ -254,9 +254,13 @@ export const PaginatedPreview: React.FC<PaginatedPreviewProps> = ({
         </div>
         <div
           ref={measureHostRef}
+          className="pdf-page-main"
           style={{
             width: `${A4_WIDTH_PX - 64}px`,
             boxSizing: "border-box",
+            fontFamily: 'Arial, "Inter", system-ui, -apple-system, sans-serif',
+            fontSize: "16px",
+            lineHeight: "1.5",
           }}
         />
       </div>

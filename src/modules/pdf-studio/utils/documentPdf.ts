@@ -225,11 +225,12 @@ async function generateMultiPageA4Pdf(
 
     const headerHeight = hClone.getBoundingClientRect().height;
     const footerHeight = fClone.getBoundingClientRect().height;
-    const maxBodyHeight = A4_HEIGHT_PX - 64 - headerHeight - footerHeight - 44;
+    const maxBodyHeight = A4_HEIGHT_PX - 64 - headerHeight - footerHeight - 64;
 
     // 2. Extract and measure each flow block
     const blocks = extractFlowBlocks(mainEl);
     measureBox.innerHTML = "";
+    measureBox.className = "pdf-page-main";
 
     const pages: HTMLElement[][] = [];
     let currentPage: HTMLElement[] = [];
@@ -277,6 +278,32 @@ async function generateMultiPageA4Pdf(
       host.innerHTML = "";
       host.appendChild(pageEl);
       await waitForAssets(pageEl);
+
+      // Guard against slight font/SVG height drift clipping bottom signatures or footer
+      const pageMain = pageEl.querySelector("main") as HTMLElement | null;
+      const isOverflowing = () =>
+        pageEl.scrollHeight > A4_HEIGHT_PX + 1 ||
+        Boolean(pageMain && pageMain.scrollHeight > pageMain.clientHeight + 1);
+
+      if (pageMain && isOverflowing()) {
+        Array.from(pageMain.children).forEach((child) => {
+          const el = child as HTMLElement;
+          if (el.style.marginBottom === "12px") {
+            el.style.marginBottom = "6px";
+          }
+        });
+        if (isOverflowing()) {
+          pageMain.style.paddingTop = "10px";
+          pageMain.style.paddingBottom = "10px";
+        }
+        if (isOverflowing()) {
+          const sigBlock = pageMain.querySelector('[data-is-signature="true"]') as HTMLElement | null;
+          if (sigBlock) {
+            sigBlock.style.paddingTop = "4px";
+            sigBlock.style.paddingBottom = "4px";
+          }
+        }
+      }
 
       const dataUrl = await toPng(pageEl, {
         width: A4_WIDTH_PX,

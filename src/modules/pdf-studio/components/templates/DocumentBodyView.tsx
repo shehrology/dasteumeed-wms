@@ -985,15 +985,15 @@ export const DocumentBodyView: React.FC<{
         : null;
 
     return (
-      <div className="doc-standard-body space-y-3 text-black bg-white text-[11pt]">
-        <div className="meta-row flex items-center justify-between gap-4 border-b border-gray-400 pb-1.5 text-[10pt] whitespace-nowrap">
+      <div className="doc-standard-body space-y-2.5 text-black bg-white text-[10.5pt]">
+        <div className="meta-row flex items-center justify-between gap-4 border-b border-gray-400 pb-1 text-[10pt] whitespace-nowrap">
           <div><strong>Ref. No.:</strong> {doc.referenceNo || "—"}</div>
           <div><strong>Date:</strong> {formatOfficialDate(doc.date)}</div>
         </div>
-        <div className="border-b border-black pb-1.5 text-[12pt] font-bold text-[#065F46]">
+        <div className="border-b border-black pb-1 text-[12pt] font-bold text-[#065F46]">
           Meeting Attendance Sheet
         </div>
-        <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs border border-gray-300 p-2">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs border border-gray-300 px-2.5 py-1.5">
           <div><strong>Venue / Platform:</strong> <span dir="auto">{doc.meetingLocation || "—"}</span></div>
           <div><strong>Type:</strong> {doc.meetingType || "General Meeting"}</div>
           <div><strong>Time:</strong> {timeDisplay}</div>
@@ -1001,59 +1001,59 @@ export const DocumentBodyView: React.FC<{
         </div>
         {hasContent && (
           <div
-            className="rich-doc-content text-[11pt] leading-[1.25] text-justify"
+            className="rich-doc-content text-[10.5pt] leading-[1.25] text-justify"
             dangerouslySetInnerHTML={{ __html: doc.contentHtml }}
           />
         )}
-        <table className="w-full border-collapse border border-black text-xs">
+        <table className="w-full border-collapse border border-black text-[11px] leading-tight">
           <thead>
             <tr className="bg-gray-100">
-              <th className="border border-black px-2 py-1 text-center w-10">#</th>
-              <th className="border border-black px-2 py-1 text-left">Member Name</th>
-              <th className="border border-black px-2 py-1 text-left">Designation</th>
-              <th className="border border-black px-2 py-1 text-center">Status</th>
+              <th className="border border-black px-2 py-[3px] text-center w-10">#</th>
+              <th className="border border-black px-2 py-[3px] text-left">Member Name</th>
+              <th className="border border-black px-2 py-[3px] text-left">Designation</th>
+              <th className="border border-black px-2 py-[3px] text-center">Status</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((r, idx) => (
               <tr key={r.id}>
-                <td className="border border-black px-2 py-1 text-center">{idx + 1}</td>
-                <td className="border border-black px-2 py-1" dir="auto">{r.name || "—"}</td>
-                <td className="border border-black px-2 py-1" dir="auto">{r.designation || "—"}</td>
-                <td className="border border-black px-2 py-1 text-center">{r.status}</td>
+                <td className="border border-black px-2 py-[3px] text-center">{idx + 1}</td>
+                <td className="border border-black px-2 py-[3px]" dir="auto">{r.name || "—"}</td>
+                <td className="border border-black px-2 py-[3px]" dir="auto">{r.designation || "—"}</td>
+                <td className="border border-black px-2 py-[3px] text-center">{r.status}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        <div className="flex flex-wrap gap-4 text-xs font-semibold border border-gray-300 px-3 py-1.5">
-          <span>Total: {rows.length}</span>
-          <span>Present: {presentCount}</span>
-          <span>Absent: {absentCount}</span>
-          <span>Excused: {excusedCount}</span>
-          <span>Late: {lateCount}</span>
+        <div className="border border-gray-300 px-3 py-1 text-xs font-semibold whitespace-nowrap">
+          <span className="inline-block mr-5 whitespace-nowrap">{`Total: ${rows.length}`}</span>
+          <span className="inline-block mr-5 whitespace-nowrap">{`Present: ${presentCount}`}</span>
+          <span className="inline-block mr-5 whitespace-nowrap">{`Absent: ${absentCount}`}</span>
+          <span className="inline-block mr-5 whitespace-nowrap">{`Excused: ${excusedCount}`}</span>
+          <span className="inline-block whitespace-nowrap">{`Late: ${lateCount}`}</span>
         </div>
         {(showPrepared || showApproved) && (
-          <div className={`signature-block grid ${showPrepared && showApproved ? "grid-cols-2 gap-10" : "grid-cols-1 max-w-xs"} pt-8 text-[11pt] items-start`}>
+          <div className={`signature-block grid ${showPrepared && showApproved ? "grid-cols-2 gap-10" : "grid-cols-1 max-w-xs"} pt-3 text-[10.5pt] items-start`}>
             {showPrepared && (
-              <div className="space-y-1">
-                <p className="font-bold uppercase text-[10pt] border-b border-black pb-1">Prepared By</p>
-                <p className="pt-1"><strong>{preparedName}</strong> ({preparedDesig})</p>
-                <div className="flex items-end gap-2 pt-2">
-                  <span className="font-semibold pb-0.5">Signature:</span>
-                  <div className="flex-1 min-w-[140px] max-w-[200px] border-b border-black pb-1 min-h-[76px] flex items-end justify-center">
-                    {preparedSig && <SignatureImage src={preparedSig} alt={preparedName} maxHeightPx={60} maxWidthPx={180} scale={preparedProfile?.scale} align="center" />}
+              <div className="space-y-0.5">
+                <p className="font-bold uppercase text-[9.5pt] border-b border-black pb-0.5">Prepared By</p>
+                <p className="pt-0.5 text-[10pt]"><strong>{preparedName}</strong> ({preparedDesig})</p>
+                <div className="flex items-end gap-2 pt-1">
+                  <span className="font-semibold text-xs pb-0.5 whitespace-nowrap">Signature:</span>
+                  <div className="flex-1 min-w-[130px] max-w-[200px] border-b border-black pb-1 min-h-[58px] flex items-end justify-center">
+                    {preparedSig && <SignatureImage src={preparedSig} alt={preparedName} maxHeightPx={52} maxWidthPx={170} scale={preparedProfile?.scale} align="center" />}
                   </div>
                 </div>
               </div>
             )}
             {showApproved && (
-              <div className="space-y-1">
-                <p className="font-bold uppercase text-[10pt] border-b border-black pb-1">Approved By</p>
-                <p className="pt-1"><strong>{approvedName}</strong> ({approvedDesig})</p>
-                <div className="flex items-end gap-2 pt-2">
-                  <span className="font-semibold pb-0.5">Signature:</span>
-                  <div className="flex-1 min-w-[140px] max-w-[200px] border-b border-black pb-1 min-h-[76px] flex items-end justify-center">
-                    {approvedSig && <SignatureImage src={approvedSig} alt={approvedName} maxHeightPx={60} maxWidthPx={180} scale={approvedProfile?.scale} align="center" />}
+              <div className="space-y-0.5">
+                <p className="font-bold uppercase text-[9.5pt] border-b border-black pb-0.5">Approved By</p>
+                <p className="pt-0.5 text-[10pt]"><strong>{approvedName}</strong> ({approvedDesig})</p>
+                <div className="flex items-end gap-2 pt-1">
+                  <span className="font-semibold text-xs pb-0.5 whitespace-nowrap">Signature:</span>
+                  <div className="flex-1 min-w-[130px] max-w-[200px] border-b border-black pb-1 min-h-[58px] flex items-end justify-center">
+                    {approvedSig && <SignatureImage src={approvedSig} alt={approvedName} maxHeightPx={52} maxWidthPx={170} scale={approvedProfile?.scale} align="center" />}
                   </div>
                 </div>
               </div>
