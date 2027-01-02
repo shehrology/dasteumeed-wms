@@ -1,11 +1,11 @@
-const STORAGE_KEY = "wms_last_list_path";
+﻿const STORAGE_KEY = "wms_last_list_path";
 
 function isDashboardRoot(p: string): boolean {
   return (
     p === "/admin" ||
     p === "/admin/dashboard" ||
-    p === "/finance" ||
-    p === "/finance/dashboard" ||
+    p === "/finance_officer" ||
+    p === "/finance_officer/dashboard" ||
     p === "/president" ||
     p === "/president/dashboard"
   );
@@ -54,14 +54,14 @@ export function resolveBackTarget(
     return "/admin";
   }
 
-  if (pathname.startsWith("/finance")) {
-    if (pathname.includes("/pending")) return "/finance/pending";
-    if (pathname.includes("/donations")) return "/finance/donations";
+  if (pathname.startsWith("/finance_officer")) {
+    if (pathname.includes("/pending")) return "/finance_officer/pending";
+    if (pathname.includes("/donations")) return "/finance_officer/donations";
     if (pathname.includes("/dashboard/aid") || pathname.includes("/welfare-aid") || pathname.includes("/aid")) {
-      return "/finance/aid";
+      return "/finance_officer/aid";
     }
-    if (pathname.includes("/statements")) return "/finance/statements";
-    return "/finance/dashboard";
+    if (pathname.includes("/statements")) return "/finance_officer/statements";
+    return "/finance_officer/dashboard";
   }
 
   if (pathname.startsWith("/president")) {
@@ -82,3 +82,4 @@ export function goSmartBack(
 ): void {
   navigate(resolveBackTarget(pathname, stateFrom));
 }
+

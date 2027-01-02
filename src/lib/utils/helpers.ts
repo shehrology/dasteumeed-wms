@@ -1,6 +1,6 @@
 export const PKT_TIMEZONE = 'Asia/Karachi';
 
-﻿import { clsx, type ClassValue } from 'clsx';
+import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
 // Tailwind merge helper
@@ -96,7 +96,7 @@ export function getRoleLabel(role: string): string {
   switch (role) {
     case 'admin':
       return 'Administrator';
-    case 'finance':
+    case 'finance_officer':
       return 'Finance Officer';
     case 'president':
       return 'President';
@@ -110,7 +110,7 @@ export function getRoleBadgeClass(role: string): string {
   switch (role) {
     case 'admin':
       return 'bg-purple-100 text-purple-800';
-    case 'finance':
+    case 'finance_officer':
       return 'bg-blue-100 text-blue-800';
     case 'president':
       return 'bg-green-100 text-green-800';
@@ -281,7 +281,7 @@ export function getYearOptions(startYear = 2024): number[] {
 }
 
 export function isStaff(role?: string | null): boolean {
-  return role === "admin" || role === "finance" || role === "president";
+  return role === "admin" || role === "finance_officer" || role === "president";
 }
 
 export function isValidEmail(email: string): boolean {
@@ -296,4 +296,5 @@ export function getCurrentMonthYear(): { month: number; year: number } {
   const now = new Date();
   return { month: now.getMonth() + 1, year: now.getFullYear() };
 }
+
 

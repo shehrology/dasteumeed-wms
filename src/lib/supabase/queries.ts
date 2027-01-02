@@ -1,6 +1,6 @@
 import { isValidIsoDate, parsePositiveAmount, requireCleanText } from '../security/validation';
 import { dispatchBatchedNotification, getUserIdsByRoles } from './notifications';
-﻿export { uploadFile } from "./client";
+export { uploadFile } from "./client";
 import { supabase } from './client';
 import type {
   Profile,
@@ -1162,14 +1162,14 @@ export async function notifySubmissionBatch(entityType: 'donation' | 'welfare_ai
     eventType: 'submitted_batch',
     entityType,
     title: count === 1 ? `New ${label} Record Awaiting Your Review` : `New ${label} Records Awaiting Your Review`,
-    message: count === 1 ? `Finance has submitted 1 ${label.toLowerCase()} record for your approval.` : `Finance has submitted ${count} ${label.toLowerCase()} records for your approval.`,
+    message: count === 1 ? `Finance Officer has submitted 1 ${label.toLowerCase()} record for your approval.` : `Finance Officer has submitted ${count} ${label.toLowerCase()} records for your approval.`,
     link,
     windowMinutes: 10,
   });
 }
 
 export async function notifyApprovalDecision(entityType: 'donation' | 'welfare_aid' | 'statement', decision: 'approved' | 'rejected' | 'correction_requested', creatorId?: string | null, actorId?: string | null) {
-  const staffIds = await getUserIdsByRoles(['finance', 'admin']);
+  const staffIds = await getUserIdsByRoles(['finance_officer', 'admin']);
   const recipients = Array.from(new Set([...staffIds, ...(creatorId ? [creatorId] : [])]));
   const label = entityType === 'donation' ? 'Donation' : entityType === 'welfare_aid' ? 'Welfare Aid' : 'Statement';
   const word = decision === 'approved' ? 'Approved' : decision === 'rejected' ? 'Rejected' : 'Correction Requested';
@@ -1240,3 +1240,4 @@ export async function deleteConfigSetting(category: string, key: string): Promis
     .eq('key', key);
   if (error) throw error;
 }
+

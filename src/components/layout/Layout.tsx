@@ -36,7 +36,7 @@ import {
 
 interface LayoutProps {
   children: ReactNode;
-  allowedRoles: ('admin' | 'finance' | 'president' | 'verification' | 'information_secretary' | 'chairman_committee')[];
+  allowedRoles: ('admin' | 'finance_officer' | 'president' | 'verification' | 'information_secretary' | 'chairman_committee')[];
   title: string;
 }
 
@@ -107,7 +107,7 @@ const formatNotifSender = (n: any) => {
   if (name) return name;
   if (role) return role;
   const txt = `${n?.title || ''} ${n?.message || n?.description || ''}`.toLowerCase();
-  if (txt.includes('finance has submitted') || txt.includes('submitted by finance') || txt.includes('awaiting your review') || txt.includes('new donation') || txt.includes('new welfare')) return 'Finance';
+  if (txt.includes('Finance Officer has submitted') || txt.includes('submitted by finance') || txt.includes('awaiting your review') || txt.includes('new donation') || txt.includes('new welfare')) return 'finance_officer';
   if (txt.includes('correction requested') || txt.includes('approved') || txt.includes('rejected') || txt.includes('president')) return 'President';
   if (txt.includes('admin')) return 'Admin';
   if (n?.event_type === 'record_deleted' || n?.type === 'record_deleted' || txt.includes('record deleted') || txt.includes('deleted')) return 'Admin';
@@ -165,8 +165,8 @@ const formatNotifSender = (n: any) => {
     const kind = raw.includes('aid') || refId.toUpperCase().startsWith('AID') ? 'aid' : raw.includes('statement') || refId.toUpperCase().startsWith('STM') ? 'statements' : 'donations';
     if (isFinance) {
       if (isApproved) return { href: null as string | null, isCorrection, isApproved };
-      if (isCorrection) return { href: refId ? `/finance/${kind}/${encodeURIComponent(refId)}/edit` : `/finance/${kind}`, isCorrection, isApproved };
-      return { href: `/finance/${kind}`, isCorrection, isApproved };
+      if (isCorrection) return { href: refId ? `/finance_officer/${kind}/${encodeURIComponent(refId)}/edit` : `/finance_officer/${kind}`, isCorrection, isApproved };
+      return { href: `/finance_officer/${kind}`, isCorrection, isApproved };
     }
     if (isPresident) {
       if (kind === 'aid') return { href: refId ? `/president/aid/${encodeURIComponent(refId)}` : '/president/aid', isCorrection, isApproved };
@@ -213,7 +213,7 @@ const formatNotifSender = (n: any) => {
   };
 
   const navItems = React.useMemo(() => {
-    const items: { label: string; href: string; icon: React.ReactNode; roles: ('admin'|'finance'|'president'|'verification'|'information_secretary'|'chairman_committee')[] }[] = [];
+    const items: { label: string; href: string; icon: React.ReactNode; roles: ('admin'|'finance_officer'|'president'|'verification'|'information_secretary'|'chairman_committee')[] }[] = [];
 
     if (isAdmin) {
       items.push(
@@ -235,15 +235,15 @@ const formatNotifSender = (n: any) => {
 
     if (isFinance) {
       items.push(
-        { label: 'Dashboard', href: '/finance/dashboard', icon: <LayoutDashboard className="h-5 w-5" />, roles: ['finance'] },
-  { label: 'Organization Info', href: '/finance/organization-info', icon: <Building2 className="h-5 w-5" />, roles: ['finance'] },
-        { label: 'Donations', href: '/finance/donations', icon: <DollarSign className="h-5 w-5" />, roles: ['finance'] },
-        { label: 'Welfare Aid', href: '/finance/aid', icon: <FileText className="h-5 w-5" />, roles: ['finance'] },
-        { label: 'Statements', href: '/finance/statements', icon: <ClipboardList className="h-5 w-5" />, roles: ['finance'] },
-        { label: 'Summary', href: '/finance/summary', icon: <BarChart2 className="h-5 w-5" />, roles: ['finance'] },
-        { label: 'Financial Reporting', href: '/finance/financial-reporting', icon: <BarChart3 className="h-5 w-5" />, roles: ['finance'] },
-  { label: 'Registered Members', href: '/finance/members', icon: <Users className="h-5 w-5" />, roles: ['finance'] },
-        { label: 'PDF Studio', href: '/pdf-studio/', icon: <FileText className="h-5 w-5" />, roles: ['finance']},
+        { label: 'Dashboard', href: '/finance_officer/dashboard', icon: <LayoutDashboard className="h-5 w-5" />, roles: ['finance_officer'] },
+  { label: 'Organization Info', href: '/finance_officer/organization-info', icon: <Building2 className="h-5 w-5" />, roles: ['finance_officer'] },
+        { label: 'Donations', href: '/finance_officer/donations', icon: <DollarSign className="h-5 w-5" />, roles: ['finance_officer'] },
+        { label: 'Welfare Aid', href: '/finance_officer/aid', icon: <FileText className="h-5 w-5" />, roles: ['finance_officer'] },
+        { label: 'Statements', href: '/finance_officer/statements', icon: <ClipboardList className="h-5 w-5" />, roles: ['finance_officer'] },
+        { label: 'Summary', href: '/finance_officer/summary', icon: <BarChart2 className="h-5 w-5" />, roles: ['finance_officer'] },
+        { label: 'Financial Reporting', href: '/finance_officer/financial-reporting', icon: <BarChart3 className="h-5 w-5" />, roles: ['finance_officer'] },
+  { label: 'Registered Members', href: '/finance_officer/members', icon: <Users className="h-5 w-5" />, roles: ['finance_officer'] },
+        { label: 'PDF Studio', href: '/pdf-studio/', icon: <FileText className="h-5 w-5" />, roles: ['finance_officer']},
       );
     }
 
@@ -303,7 +303,7 @@ const formatNotifSender = (n: any) => {
       );
     }
 
-    return items.filter(item => item.roles.includes(profile?.role as 'admin'|'finance'|'president'|'verification'|'information_secretary'|'chairman_committee'));
+    return items.filter(item => item.roles.includes(profile?.role as 'admin'|'finance_officer'|'president'|'verification'|'information_secretary'|'chairman_committee'));
   }, [isAdmin, isFinance, isPresident, profile?.role]);
   // 1-hour inactivity timeout is now centrally enforced by AuthContext.
 
@@ -347,23 +347,34 @@ const formatNotifSender = (n: any) => {
 
           <nav className="flex-1 py-4 px-3 overflow-y-auto" aria-label="Main">
             <ul className="space-y-1" role="list">
-              {navItems.map(item => (
-                <li key={item.href}>
-                  <Link
-                    to={item.href}
-                    className={cn(
-                      'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors',
-                      location.pathname === item.href
-                        ? 'bg-primary-50 text-primary-700'
-                        : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
-                    )}
-                    onClick={() => setSidebarOpen(false)}
-                  >
-                    {item.icon}
-                    {item.label}
-                  </Link>
-                </li>
-              ))}
+              {navItems.map(item => {
+                const isPdfStudio = item.href === '/pdf-studio/';
+                return (
+                  <li key={item.href} className={isPdfStudio ? 'pt-2' : undefined}>
+                    <Link
+                      to={item.href}
+                      className={cn(
+                        'flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm transition-all duration-150',
+                        isPdfStudio
+                          ? cn(
+                              'bg-[#065F46] text-white font-semibold shadow-sm hover:bg-[#047857] hover:shadow',
+                              location.pathname.startsWith('/pdf-studio') && 'ring-2 ring-emerald-300'
+                            )
+                          : cn(
+                              'font-medium',
+                              location.pathname === item.href
+                                ? 'bg-primary-50 text-primary-700'
+                                : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                            )
+                      )}
+                      onClick={() => setSidebarOpen(false)}
+                    >
+                      {item.icon}
+                      {item.label}
+                    </Link>
+                  </li>
+                );
+              })}
           </ul>
           </nav>
 
@@ -419,7 +430,7 @@ const formatNotifSender = (n: any) => {
                     <div className="fixed inset-x-3 top-16 z-50 flex max-h-[78vh] w-auto max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-96 sm:max-w-none sm:max-h-[32rem]">
                       <div className="flex items-center justify-between border-b border-gray-100 bg-gray-50/80 px-4 py-3">
                         <div className="flex items-center gap-2">
-                          <button type="button" onClick={() => { setNotifOpen(false); const r = (profile as any)?.role; navigate(r === "admin" ? "/admin/notifications" : r === "finance" ? "/finance/notifications" : r === "president" ? "/president/notifications" : "/notifications"); }} className="text-sm font-semibold text-gray-900 hover:text-emerald-700 hover:underline cursor-pointer text-left" title="View complete notification history">Notifications</button>
+                          <button type="button" onClick={() => { setNotifOpen(false); const r = (profile as any)?.role; navigate(r === "admin" ? "/admin/notifications" : r === "finance_officer" ? "/finance_officer/notifications" : r === "president" ? "/president/notifications" : "/notifications"); }} className="text-sm font-semibold text-gray-900 hover:text-emerald-700 hover:underline cursor-pointer text-left" title="View complete notification history">Notifications</button>
                           <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-800">{unreadCount}</span>
                         </div>
                         <button type="button" onClick={() => { void handleMarkAllRead?.(); }} className="text-xs font-medium text-emerald-700 hover:text-emerald-800">Mark all read</button>
@@ -547,13 +558,15 @@ const formatNotifSender = (n: any) => {
   );
 }
 
-export function RoleOutlet({ allowedRoles, title, children }: { allowedRoles: ('admin'|'finance'|'president'|'verification'|'information_secretary'|'chairman_committee')[]; title: string; children?: React.ReactNode }) {
+export function RoleOutlet({ allowedRoles, title, children }: { allowedRoles: ('admin'|'finance_officer'|'president'|'verification'|'information_secretary'|'chairman_committee')[]; title: string; children?: React.ReactNode }) {
   return (
     <RoleLayout allowedRoles={allowedRoles} title={title}>
       {children ?? <Outlet />}
     </RoleLayout>
   );
 }
+
+
 
 
 

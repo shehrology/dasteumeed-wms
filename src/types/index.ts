@@ -1,5 +1,5 @@
-// Database types (matching Supabase schema)
-export type UserRole = 'admin' | 'finance' | 'president' | 'verification' | 'information_secretary' | 'chairman_committee';
+﻿// Database types (matching Supabase schema)
+export type UserRole = 'admin' | 'finance_officer' | 'president' | 'verification' | 'information_secretary' | 'chairman_committee';
 export type AccountStatus = 'active' | 'disabled';
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected' | 'correction_requested';
 export type StatementType = 'official' | 'public';
@@ -238,7 +238,7 @@ export const STATUS_BADGE_VARIANTS: Record<ApprovalStatus, StatusBadgeVariant> =
 
 export const ROLE_LABELS: Record<UserRole, string> = {
   admin: 'Administrator',
-  finance: 'Finance Officer',
+  finance_officer: 'Finance Officer',
   president: 'President',
   verification: 'Verification Officer',
   information_secretary: 'Information Secretary',
@@ -251,4 +251,5 @@ export const STATUS_LABELS: Record<ApprovalStatus, string> = {
   rejected: 'Rejected',
   correction_requested: 'Correction Requested',
 };
+
 

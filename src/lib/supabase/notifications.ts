@@ -85,7 +85,7 @@ export async function dispatchBatchedNotification(params: {
   }
 }
 
-export async function getUserIdsByRoles(roles: Array<'president' | 'admin' | 'finance'>): Promise<string[]> {
+export async function getUserIdsByRoles(roles: Array<'president' | 'admin' | 'finance_officer'>): Promise<string[]> {
   const { data } = await supabase.from('profiles').select('id, role').in('role', roles);
   return Array.isArray(data) ? data.map((r: { id: string }) => r.id) : [];
 }
@@ -116,3 +116,4 @@ export async function notifyBatched(params: {
   if (error) throw error;
   return data;
 }
+

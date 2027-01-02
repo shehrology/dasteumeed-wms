@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { getAllProfiles, createProfile, updateProfile } from '../../lib/supabase/queries';
 import { supabase } from '../../lib/supabase/client';
 import type { Profile, UserRole, AccountStatus } from '../../types';
@@ -24,7 +24,7 @@ export function AdminUsersPage() {
   const [fullName, setFullName] = useState('');
   const [position, setPosition] = useState('');
   const [mobile, setMobile] = useState('');
-  const [role, setRole] = useState<UserRole>('finance');
+  const [role, setRole] = useState<UserRole>('finance_officer');
   const [status, setStatus] = useState<AccountStatus>('active');
   const [busyUserId, setBusyUserId] = useState<string | null>(null);
 
@@ -85,7 +85,7 @@ export function AdminUsersPage() {
       setFullName('');
       setPosition('');
       setMobile('');
-      setRole('finance');
+      setRole('finance_officer');
       setStatus('active');
       setSuccess('User profile created and linked to Auth UID.');
       await loadUsers();
@@ -209,7 +209,7 @@ export function AdminUsersPage() {
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Role</label>
               <select value={role} onChange={(e) => setRole(e.target.value as UserRole)} className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm">
-                <option value="finance">Finance</option>
+                <option value="finance_officer">Finance</option>
                 <option value="president">President</option>
                 <option value="admin">Admin</option>
                   <option value="verification">Verification</option>
@@ -268,7 +268,7 @@ export function AdminUsersPage() {
                       disabled={!canAssignRole(actorProfile?.role, p.role)} onChange={(e) => handleRoleChange(p, e.target.value as UserRole)}
                       className="rounded border border-gray-300 px-2 py-1 text-xs"
                     >
-                      <option value="finance">finance</option>
+                      <option value="finance_officer">finance</option>
                       <option value="president">President</option>
                   <option value="verification">Verification</option>
                       <option value="admin">admin</option>
@@ -301,3 +301,4 @@ export function AdminUsersPage() {
   );
 
 }
+

@@ -1,7 +1,7 @@
-import { supabase } from '../supabase/client';
+﻿import { supabase } from '../supabase/client';
 
 export async function notifyRolesRpc(params: {
-  roles: Array<'admin' | 'finance' | 'president'>;
+  roles: Array<'admin' | 'finance_officer' | 'president'>;
   actorId?: string | null;
   eventType: string;
   entityType: string;
@@ -25,3 +25,4 @@ export async function notifyRolesRpc(params: {
     // DB trigger handles primary delivery; RPC is best-effort
   }
 }
+

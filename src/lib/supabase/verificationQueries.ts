@@ -1,4 +1,4 @@
-import { supabase } from './client';
+﻿import { supabase } from './client';
 import { requireCleanText } from '../security/validation';
 
 export type VerificationRecordType = 'donation' | 'welfare_aid' | 'statement';
@@ -16,7 +16,7 @@ export interface VerificationQuery {
   cleared_by: string | null;
   cleared_at: string | null;
   last_responded_at: string | null;
-  last_responded_by_role: 'admin' | 'president' | 'finance' | null;
+  last_responded_by_role: 'admin' | 'president' | 'finance_officer' | null;
   created_at: string;
   updated_at: string;
 }
@@ -25,7 +25,7 @@ export interface VerificationQueryResponse {
   id: string;
   query_id: string;
   author_id: string;
-  author_role: 'admin' | 'president' | 'finance';
+  author_role: 'admin' | 'president' | 'finance_officer';
   message: string;
   created_at: string;
 }
@@ -116,9 +116,9 @@ export async function addQueryResponse(queryId: string, message: string): Promis
     .select('role')
     .eq('id', auth.user.id)
     .maybeSingle();
-  const role = (['admin', 'president', 'finance'].includes(String(prof?.role))
+  const role = (['admin', 'president', 'finance_officer'].includes(String(prof?.role))
     ? prof?.role
-    : 'admin') as 'admin' | 'president' | 'finance';
+    : 'admin') as 'admin' | 'president' | 'finance_officer';
 
   const { data, error } = await supabase
     .from('verification_query_responses')

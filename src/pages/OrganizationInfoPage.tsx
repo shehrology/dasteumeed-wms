@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import {
   Building2,
   Plus,
@@ -53,7 +53,7 @@ const DEFAULT_SECTIONS: OrgSection[] = [
     fields: [
       { id: 'org-name', label: 'Organization Name', value: 'Dast-e-Umeed Welfare' },
       { id: 'org-area', label: 'Operational Area', value: 'Swabi, Khyber Pakhtunkhwa, Pakistan' },
-      { id: 'org-reg', label: 'Registration Status', value: 'In Progress — Social Welfare Department' },
+      { id: 'org-reg', label: 'Registration Status', value: 'In Progress â€” Social Welfare Department' },
       { id: 'org-mission', label: 'Mission', value: 'Providing ration and food assistance to deserving families with full financial transparency.' },
     ],
   },
@@ -67,7 +67,7 @@ const DEFAULT_SECTIONS: OrgSection[] = [
       { id: 'org-email', label: 'Official Email', value: '' },
       { id: 'org-phone', label: 'Phone / WhatsApp', value: '' },
       { id: 'org-address', label: 'Office Address', value: 'Swabi, KPK, Pakistan' },
-      { id: 'org-hours', label: 'Office Hours', value: 'Mon – Sat, 9:00 AM – 5:00 PM' },
+      { id: 'org-hours', label: 'Office Hours', value: 'Mon â€“ Sat, 9:00 AM â€“ 5:00 PM' },
     ],
   },
   {
@@ -795,7 +795,7 @@ const channel = supabase
                                 )
                               ) : (
                                 <p className="mt-0.5 text-xs italic text-gray-400">
-                                  {isAdmin ? 'Not set — click edit to add' : 'Not available'}
+                                  {isAdmin ? 'Not set â€” click edit to add' : 'Not available'}
                                 </p>
                               )}
                             </div>

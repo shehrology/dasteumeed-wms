@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+﻿import React, { useEffect, useMemo, useState } from 'react';
 import { downloadDonationStatementExcel } from '../../lib/utils/donationStatementExcel';
 import { downloadDonationStatementPdf, formatDonationMonth } from '../../lib/utils/donationStatementPdf';
 import { downloadExcelFile } from '../../lib/utils/exportExcel';
@@ -145,7 +145,7 @@ export function FinanceSummaryPage() {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between"><CardTitle>Welfare Aid ({periodLabel})</CardTitle></CardHeader>
         <CardContent><div className="table-container w-full max-w-full overflow-x-auto"><table className="table"><thead><tr><th>#</th><th>ID</th><th>Date</th><th>Description</th><th>Amount</th><th>Payment Method</th><th>Reference</th><th>Action</th></tr></thead><tbody>{loading ? <tr><td colSpan={6} className="text-center py-6 text-gray-500">Loading...</td></tr> : filteredAid.length === 0 ? <tr><td colSpan={8} className="text-center py-6 text-gray-500">No approved welfare aid for this period.</td></tr> : filteredAid.map((a, i) => <tr key={a.id}>
-                    <td>{i + 1}</td><td>{a.aid_number}</td><td>{formatDate(a.date)}</td><td>{a.description}</td><td>{formatCurrency(a.amount)}</td><td>{formatPaymentMethod(a.payment_method)}</td><td>{(a as any).reference_number || "-"}</td><td><a href={`/finance/aid/${a.id}`} className="inline-flex items-center rounded-md border border-gray-300 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50">View</a></td></tr>)}</tbody></table></div></CardContent>
+                    <td>{i + 1}</td><td>{a.aid_number}</td><td>{formatDate(a.date)}</td><td>{a.description}</td><td>{formatCurrency(a.amount)}</td><td>{formatPaymentMethod(a.payment_method)}</td><td>{(a as any).reference_number || "-"}</td><td><a href={`/finance_officer/aid/${a.id}`} className="inline-flex items-center rounded-md border border-gray-300 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50">View</a></td></tr>)}</tbody></table></div></CardContent>
       </Card>
       <Card>
         <CardHeader className="flex flex-row items-center justify-between"><CardTitle>Statements ({periodLabel})</CardTitle></CardHeader>

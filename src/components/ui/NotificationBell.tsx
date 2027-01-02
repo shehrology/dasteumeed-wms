@@ -4,7 +4,7 @@ const formatNotifTimestamp = (iso?: string) => {
   if (Number.isNaN(d.getTime())) return String(iso);
   return d.toLocaleString(undefined, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 };
-﻿import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bell, CheckCheck } from 'lucide-react';
 import { supabase } from '../../lib/supabase/client';
@@ -115,7 +115,7 @@ export function NotificationBell() {
       {open && (
         <div className="fixed inset-x-3 top-16 z-50 flex max-h-[78vh] w-auto max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-96 sm:max-w-none sm:max-h-[32rem]">
           <div className="flex items-center justify-between border-b px-4 py-3">
-            <button type="button" onClick={() => { setOpen(false); const r = (profile as any)?.role; navigate(r === "admin" ? "/admin/notifications" : r === "finance" ? "/finance/notifications" : r === "president" ? "/president/notifications" : "/notifications"); }} className="text-sm font-semibold text-gray-900 hover:text-blue-600 hover:underline text-left" title="View complete notification history">Notifications</button>
+            <button type="button" onClick={() => { setOpen(false); const r = (profile as any)?.role; navigate(r === "admin" ? "/admin/notifications" : r === "finance_officer" ? "/finance_officer/notifications" : r === "president" ? "/president/notifications" : "/notifications"); }} className="text-sm font-semibold text-gray-900 hover:text-blue-600 hover:underline text-left" title="View complete notification history">Notifications</button>
             <button type="button" onClick={() => void handleMarkAllRead()} className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:underline">
               <CheckCheck className="h-3.5 w-3.5" /> Mark All as Read
             </button>
@@ -146,3 +146,4 @@ export function NotificationBell() {
     </div>
   );
 }
+

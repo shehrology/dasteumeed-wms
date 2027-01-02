@@ -1,4 +1,4 @@
-import { PendingQueryCard } from '../../components/verification/PendingQueryCard';
+﻿import { PendingQueryCard } from '../../components/verification/PendingQueryCard';
 import { OrgLogo } from '../../components/ui/OrgLogo';
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -169,7 +169,7 @@ export function FinanceDashboard() {
             <strong>Corrections Requested:</strong> {formatNumber(correctionCount)}{' '}
             {correctionCount === 1 ? 'entry needs' : 'entries need'} editing and resubmission.
           </span>
-          <Button size="sm" variant="outline" onClick={() => navigate('/finance/pending')}>
+          <Button size="sm" variant="outline" onClick={() => navigate('/finance_officer/pending')}>
             Review in Pending
           </Button>
         </div>
@@ -183,7 +183,7 @@ export function FinanceDashboard() {
           <p className="text-gray-600">Finance Dashboard - Manage donations and welfare aid entries</p>
         </div>
         <div className="flex items-center gap-2">
-          <RoleBadge role="finance" />
+          <RoleBadge role="finance_officer" />
           <Button variant="outline" size="sm" onClick={handleRefresh} loading={refreshing}>
             <RefreshCw className={cn('h-4 w-4 mr-1', refreshing && 'animate-spin')} />
             Refresh
@@ -220,7 +220,7 @@ export function FinanceDashboard() {
           subValue={`Donations: ${formatNumber(corrBreakdown.donations)} | Aid: ${formatNumber(corrBreakdown.aid)} | Statements: ${formatNumber(corrBreakdown.statements)}`}
           icon={<Clock className="h-5 w-5" />}
           iconColor={correctionCount > 0 ? 'bg-red-100 text-red-600 animate-pulse' : (pendingCount > 0 ? 'bg-amber-50 text-amber-600' : 'bg-blue-50 text-blue-600')}
-          onClick={() => navigate('/finance/pending')}
+          onClick={() => navigate('/finance_officer/pending')}
           className={correctionCount > 0 ? 'finance-pending-bulb' : ''}
         />
       </div>
@@ -231,3 +231,4 @@ export function FinanceDashboard() {
     </div>
   );
 }
+

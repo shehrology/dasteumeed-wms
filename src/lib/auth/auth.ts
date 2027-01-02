@@ -1,4 +1,4 @@
-import { supabase } from '../supabase/client';
+﻿import { supabase } from '../supabase/client';
 import type { Profile, UserRole, AccountStatus } from '../../types';
 
 // Get user profile with role
@@ -28,7 +28,7 @@ export function isAdmin(userRole: UserRole | null): boolean {
 
 // Check if user is finance
 export function isFinance(userRole: UserRole | null): boolean {
-  return userRole === 'finance';
+  return userRole === 'finance_officer';
 }
 
 // Check if user is president
@@ -38,7 +38,7 @@ export function isPresident(userRole: UserRole | null): boolean {
 
 // Check if user is staff (finance or president)
 export function isStaff(userRole: UserRole | null): boolean {
-  return userRole === 'finance' || userRole === 'president';
+  return userRole === 'finance_officer' || userRole === 'president';
 }
 
 // Check if user is management (admin or president)
@@ -51,8 +51,8 @@ export function getDashboardRoute(role: UserRole): string {
   switch (role) {
     case 'admin':
       return '/admin/dashboard';
-    case 'finance':
-      return '/finance/dashboard';
+    case 'finance_officer':
+      return '/finance_officer/dashboard';
     case 'president':
       return '/president/dashboard';
     default:
@@ -64,7 +64,7 @@ export function getDashboardRoute(role: UserRole): string {
 export function getRoleLabel(role: UserRole): string {
   const labels: Record<UserRole, string> = {
     admin: 'Administrator',
-    finance: 'Finance Officer',
+    finance_officer: 'Finance Officer',
     president: 'President',
     verification: '/verification/dashboard',
     information_secretary: 'Information Secretary',
@@ -157,3 +157,4 @@ export function cn(...classes: (string | boolean | undefined | null)[]): string 
 
 // Re-export types for use in other modules
 export { type Profile, type UserRole, type AccountStatus } from '../../types';
+

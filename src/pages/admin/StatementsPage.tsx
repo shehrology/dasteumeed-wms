@@ -1,4 +1,4 @@
-import { useLocation } from 'react-router-dom';
+﻿import { useLocation } from 'react-router-dom';
 import { recordOriginPath } from '../../lib/navigation/smartBack';
 import { dispatchBatchedNotification, getUserIdsByRoles } from '../../lib/supabase/notifications';
 import { supabase, STORAGE_BUCKETS, createSignedUrl } from '../../lib/supabase/client';
@@ -54,7 +54,7 @@ async function notifyFinanceAndPresidentOnDelete(
 ) {
   const title = 'Entry Deleted by Admin';
   const message = `Admin deleted ${entityType} ${label || entityId}.`;
-  const link = entityType === 'donation' ? '/finance/donations' : entityType === 'welfare_aid' ? '/finance/aid' : '/finance/statements';
+  const link = entityType === 'donation' ? '/finance_officer/donations' : entityType === 'welfare_aid' ? '/finance_officer/aid' : '/finance_officer/statements';
   try {
     const { error } = await supabase.rpc('notify_finance_and_president', {
       p_title: title,
@@ -66,7 +66,7 @@ async function notifyFinanceAndPresidentOnDelete(
     if (!error) return;
   } catch { /* fallback */ }
   try {
-    const recipientIds = await getUserIdsByRoles(['finance', 'president']);
+    const recipientIds = await getUserIdsByRoles(['finance_officer', 'president']);
     if (recipientIds.length > 0) {
       await dispatchBatchedNotification({
         recipientIds,
@@ -472,4 +472,5 @@ export function AdminStatementsPage() {
     </div>
   );
 }
+
 

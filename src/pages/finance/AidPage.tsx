@@ -1,4 +1,4 @@
-import { formatPaymentMethod } from '../../lib/utils/helpers';
+﻿import { formatPaymentMethod } from '../../lib/utils/helpers';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { recordOriginPath } from '../../lib/navigation/smartBack';
@@ -87,7 +87,7 @@ export function FinanceAidPage() {
       header: 'Proofs',
       cell: (a: WelfareAid) => (
         <Link
-          to={`/finance/dashboard/aid/${a.id}`}
+          to={`/finance_officer/dashboard/aid/${a.id}`}
           className="inline-flex items-center justify-center rounded-md text-sm font-medium border border-gray-300 bg-white px-3 py-1.5 text-gray-700 hover:bg-gray-50"
         >
           Proofs
@@ -117,7 +117,7 @@ export function FinanceAidPage() {
           <p className="text-gray-600">Manage welfare aid entries and proofs</p>
         </div>
         <Link
-          to="/finance/aid/new"
+          to="/finance_officer/aid/new"
           className="inline-flex items-center justify-center rounded-md text-sm font-medium px-4 py-2 transition-colors bg-primary-600 text-white hover:bg-primary-700 focus:ring-primary-500"
         >
           <Plus className="h-4 w-4 mr-2" /> Add Aid Entry
@@ -187,5 +187,6 @@ export function FinanceAidPage() {
     </div>
   );
 }
+
 
 

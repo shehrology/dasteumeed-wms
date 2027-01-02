@@ -1,4 +1,4 @@
-import { supabase } from './client';
+﻿import { supabase } from './client';
 import { dispatchBatchedNotification, getUserIdsByRoles } from './notifications';
 
 export type DeletionEntityType = 'donation' | 'welfare_aid' | 'statement';
@@ -136,7 +136,7 @@ export async function approveDeletionRequest(
   if (reqError) throw reqError;
 
   try {
-    const staffIds = await getUserIdsByRoles(['admin', 'finance']);
+    const staffIds = await getUserIdsByRoles(['admin', 'finance_officer']);
     const recipients = Array.from(new Set([...staffIds, request.requested_by].filter(Boolean)));
     if (recipients.length > 0) {
       await dispatchBatchedNotification({

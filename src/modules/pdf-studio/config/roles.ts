@@ -4,7 +4,7 @@ export type PdfStudioRole =
   | "president"
   | "information_secretary"
   | "chairman_committee"
-  | "finance"
+  | "finance_officer"
   | "admin";
 
 export interface RoleConfig {
@@ -71,7 +71,7 @@ export const ROLE_CONFIGS: RoleConfig[] = [
     canDownloadLetterhead: false,
   },
   {
-    id: "finance",
+    id: "finance_officer",
     label: "Finance Officer",
     urduLabel: "فنانس آفیسر",
     description: "Donation Acknowledgement Receipt for verified digital donations.",
@@ -111,3 +111,4 @@ export function isAuthorizedPdfRole(val?: string | null): val is PdfStudioRole {
   if (!val) return false;
   return ROLE_CONFIGS.some((r) => r.id === val);
 }
+

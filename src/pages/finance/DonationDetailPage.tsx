@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { goSmartBack, resolveBackTarget } from '../../lib/navigation/smartBack';
 import { useAuth } from '../../contexts/AuthContext';
@@ -82,7 +82,7 @@ export function FinanceDonationDetailPage() {
             </div>
           )}
 
-          {donation.status === 'correction_requested' && (<div className="mb-4 flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-4 py-3"><span className="text-sm font-medium text-amber-900">Correction requested - update this record and resubmit.</span><button type="button" onClick={() => navigate(`/finance/donations/${donation.id}/edit`)} className="px-3.5 py-1.5 rounded-lg bg-amber-600 text-white text-sm font-medium hover:bg-amber-700">Edit & Resubmit</button></div>)}{donation.rejection_reason && (
+          {donation.status === 'correction_requested' && (<div className="mb-4 flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-4 py-3"><span className="text-sm font-medium text-amber-900">Correction requested - update this record and resubmit.</span><button type="button" onClick={() => navigate(`/finance_officer/donations/${donation.id}/edit`)} className="px-3.5 py-1.5 rounded-lg bg-amber-600 text-white text-sm font-medium hover:bg-amber-700">Edit & Resubmit</button></div>)}{donation.rejection_reason && (
             <div className="bg-red-50 border border-red-200 p-4 rounded-lg">
               <p className="text-sm font-semibold text-red-800">Rejection / Correction Reason</p>
               <p className="text-red-700 mt-1">{donation.rejection_reason}</p>

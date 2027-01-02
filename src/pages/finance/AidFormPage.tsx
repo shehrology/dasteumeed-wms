@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+﻿import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useUndo } from '../../contexts/UndoContext';
@@ -419,10 +419,10 @@ export function FinanceAidFormPage() {
           durationMs: 5000,
           onUndo: async () => {
             await updateWelfareAid(id, { status: 'correction_requested' } as any);
-            navigate('/finance/pending');
+            navigate('/finance_officer/pending');
           },
         });
-        navigate('/finance/pending');
+        navigate('/finance_officer/pending');
         return;
       }
 
@@ -477,7 +477,7 @@ export function FinanceAidFormPage() {
         variant: 'success',
         durationMs: 5000,
         onUndo: () => {
-          navigate('/finance/aid/new', { state: { restoreAidDraft: true } });
+          navigate('/finance_officer/aid/new', { state: { restoreAidDraft: true } });
         },
         onCommit: async () => {
           __aidUndoDraft = null;
@@ -487,7 +487,7 @@ export function FinanceAidFormPage() {
           }
         },
       });
-      navigate('/finance/aid');
+      navigate('/finance_officer/aid');
     } catch (err: any) {
       console.error('Failed to save aid entry. Please try again.:', err);
       const detail = err?.message || err?.details || err?.hint || '';
@@ -596,7 +596,7 @@ export function FinanceAidFormPage() {
                       { value: '', label: 'Select Beneficiary...' },
                       ...filteredBeneficiaries.map(b => ({
                         value: b.id,
-                        label: `${b.beneficiary_code} • ${b.name} (${b.village_area})`,
+                        label: `${b.beneficiary_code} â€¢ ${b.name} (${b.village_area})`,
                       })),
                     ]}
                     value={selectedBeneficiaryId}
@@ -605,7 +605,7 @@ export function FinanceAidFormPage() {
                   {activeBeneficiary && (
                     <div className="p-3 rounded-lg bg-gray-50 border border-gray-200 text-xs space-y-1">
                       <p className="font-semibold text-gray-800">
-                        {activeBeneficiary.beneficiary_code} • {activeBeneficiary.name} ({activeBeneficiary.village_area})
+                        {activeBeneficiary.beneficiary_code} â€¢ {activeBeneficiary.name} ({activeBeneficiary.village_area})
                       </p>
                       <p className="text-gray-600">
                         Total Aid Received (Approved): <span className="font-semibold text-gray-900">{formatCurrency(beneficiaryHistory.totalApproved)}</span>
@@ -682,8 +682,8 @@ export function FinanceAidFormPage() {
                           {dp.name} <span className="text-xs font-normal text-gray-500">({dp.member_code})</span>
                         </div>
                         <div className="text-xs text-gray-600 mt-0.5">
-                          S/O {dp.father_name} • {dp.mobile_number}
-                          {dp.role_designation ? ` • ${dp.role_designation}` : ''}
+                          S/O {dp.father_name} â€¢ {dp.mobile_number}
+                          {dp.role_designation ? ` â€¢ ${dp.role_designation}` : ''}
                         </div>
                       </div>
                       <button
@@ -850,7 +850,7 @@ export function FinanceAidFormPage() {
               onChange={e => setFormData({ ...formData, note: e.target.value })}
             />
             <div className="flex justify-end gap-2 pt-4">
-              <Button type="button" variant="outline" onClick={() => navigate('/finance/aid')}>Cancel</Button>
+              <Button type="button" variant="outline" onClick={() => navigate('/finance_officer/aid')}>Cancel</Button>
               <Button type="submit" loading={loading}>{isEdit ? 'Resubmit for Approval' : 'Save Aid Entry'}</Button>
             </div>
           </form>
@@ -859,4 +859,5 @@ export function FinanceAidFormPage() {
     </div>
   );
 }
+
 

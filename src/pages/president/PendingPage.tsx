@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { recordOriginPath } from '../../lib/navigation/smartBack';
 import { getDonations, getWelfareAid, getStatements, updateDonation, updateWelfareAid, updateStatement } from '../../lib/supabase/queries';
@@ -321,3 +321,4 @@ export function PresidentPendingPage() {
     </div>
   );
 }
+

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { createDonation, getDonation, updateDonation, getConfigSettings } from '../../lib/supabase/queries';
@@ -131,10 +131,10 @@ export function FinanceDonationFormPage() {
           durationMs: 5000,
           onUndo: async () => {
             await updateDonation(id, { status: 'correction_requested' } as any);
-            navigate('/finance/pending');
+            navigate('/finance_officer/pending');
           },
         });
-        navigate('/finance/pending');
+        navigate('/finance_officer/pending');
       } else {
         const payload = {
           received_date: formData.received_date,
@@ -155,13 +155,13 @@ export function FinanceDonationFormPage() {
           variant: 'success',
           durationMs: 5000,
           onUndo: () => {
-            navigate('/finance/donations/new');
+            navigate('/finance_officer/donations/new');
           },
           onCommit: async () => {
             await createDonation(payload);
           },
         });
-        navigate('/finance/donations');
+        navigate('/finance_officer/donations');
       }
     } catch (err: any) {
       console.error('Failed to save donation. Please try again.:', err);
@@ -270,7 +270,7 @@ export function FinanceDonationFormPage() {
                 </div>
               )}
               <div className="flex justify-end gap-2 pt-4">
-                <Button type="button" variant="outline" onClick={() => navigate(isEdit ? '/finance/pending' : '/finance/donations')}>Cancel</Button>
+                <Button type="button" variant="outline" onClick={() => navigate(isEdit ? '/finance_officer/pending' : '/finance_officer/donations')}>Cancel</Button>
                 <Button type="submit" loading={loading}>{isEdit ? 'Resubmit for Approval' : 'Save Donation'}</Button>
               </div>
             </form>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+﻿import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { recordOriginPath } from '../../lib/navigation/smartBack';
 import { getDonations, getWelfareAid, getStatements } from '../../lib/supabase/queries';
@@ -58,7 +58,7 @@ export function FinancePendingPage() {
         cell: (d: Donation) =>
           d.status === 'correction_requested' ? (
             <Link
-              to={`/finance/donations/${d.id}/edit`}
+              to={`/finance_officer/donations/${d.id}/edit`}
               className="inline-flex items-center justify-center rounded-md text-sm font-medium border border-amber-300 bg-amber-50 px-3 py-1.5 text-amber-800 hover:bg-amber-100"
             >
               Edit
@@ -82,7 +82,7 @@ export function FinancePendingPage() {
         header: 'Proofs',
         cell: (a: WelfareAid) => (
           <Link
-            to={`/finance/dashboard/aid/${a.id}`}
+            to={`/finance_officer/dashboard/aid/${a.id}`}
             className="inline-flex items-center justify-center rounded-md text-sm font-medium border border-gray-300 bg-white px-3 py-1.5 text-gray-700 hover:bg-gray-50"
           >
             Proofs
@@ -95,7 +95,7 @@ export function FinancePendingPage() {
         cell: (a: WelfareAid) =>
           a.status === 'correction_requested' ? (
             <Link
-              to={`/finance/aid/${a.id}/edit`}
+              to={`/finance_officer/aid/${a.id}/edit`}
               className="inline-flex items-center justify-center rounded-md text-sm font-medium border border-amber-300 bg-amber-50 px-3 py-1.5 text-amber-800 hover:bg-amber-100"
             >
               Edit
@@ -119,7 +119,7 @@ export function FinancePendingPage() {
         cell: (s: Statement) =>
           s.status === 'correction_requested' ? (
             <Link
-              to={`/finance/statements/${s.id}/edit`}
+              to={`/finance_officer/statements/${s.id}/edit`}
               className="inline-flex items-center justify-center rounded-md text-sm font-medium border border-amber-300 bg-amber-50 px-3 py-1.5 text-amber-800 hover:bg-amber-100"
             >
               Edit

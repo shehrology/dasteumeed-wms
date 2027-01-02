@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { goSmartBack, resolveBackTarget } from '../../lib/navigation/smartBack';
 import { useAuth } from '../../contexts/AuthContext';
@@ -211,3 +211,4 @@ export function PresidentDonationDetailPage() {
     </div>
   );
 }
+

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
+﻿import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
 import { supabase } from '../lib/supabase/client';
 import type { Session, User } from '@supabase/supabase-js';
 import type { Profile, UserRole } from '../types';
@@ -211,9 +211,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     refreshProfile,
     hasRole,
     isAdmin: profile?.role === 'admin',
-    isFinance: profile?.role === 'finance',
+    isFinance: profile?.role === 'finance_officer',
     isPresident: profile?.role === 'president',
-    isStaff: profile?.role === 'finance' || profile?.role === 'president',
+    isStaff: profile?.role === 'finance_officer' || profile?.role === 'president',
     isManagement: profile?.role === 'admin' || profile?.role === 'president',
   };
 

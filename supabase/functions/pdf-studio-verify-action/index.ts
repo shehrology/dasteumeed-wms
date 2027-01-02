@@ -1,4 +1,5 @@
-﻿import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.0";
+﻿import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -23,7 +24,7 @@ const ROLE_TEMPLATES: Record<string, string[]> = {
     "resignation_letter",
   ],
   chairman_committee: ["ration_slip"],
-  finance: ["donation_receipt"],
+  finance_officer: ["donation_receipt"],
   admin: [
     "official_notes",
     "meeting_minutes",
@@ -43,37 +44,35 @@ const ROLE_TEMPLATES: Record<string, string[]> = {
 
 const LETTERHEAD_ROLES = new Set(["admin", "president"]);
 
-Deno.serve(async (req) => {
+serve(async (req) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+    return new Response("ok", { status: 200, headers: corsHeaders });
   }
 
   try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      return new Response(JSON.stringify({ error: "Missing authorization header" }), {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+    const authHeader = req.headers.get("Authorization") ?? "";
+
+    if (!supabaseUrl || !serviceRoleKey || !authHeader) {
+      return new Response(JSON.stringify({ error: "Missing server config or auth token." }), {
         status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
-    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+    const adminClient = createClient(supabaseUrl, serviceRoleKey);
+    const token = authHeader.replace(/^Bearer\s+/i, "").trim();
+    const { data: callerData, error: callerErr } = await adminClient.auth.getUser(token);
 
-    const userClient = createClient(supabaseUrl, supabaseAnonKey, {
-      global: { headers: { Authorization: authHeader } },
-    });
-
-    const { data: { user }, error: userError } = await userClient.auth.getUser();
-    if (userError || !user) {
+    if (callerErr || !callerData?.user) {
       return new Response(JSON.stringify({ error: "Invalid or expired session" }), {
         status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    const adminClient = createClient(supabaseUrl, supabaseServiceKey);
+    const user = callerData.user;
     const { data: profile, error: profileError } = await adminClient
       .from("profiles")
       .select("id, role, status")
@@ -117,7 +116,6 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Best-effort audit log entry (never blocks valid export if audit schema differs)
     try {
       await adminClient.from("audit_logs").insert({
         user_id: user.id,
@@ -142,3 +140,4 @@ Deno.serve(async (req) => {
     );
   }
 });
+

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+﻿import React, { useState, useEffect, useMemo } from 'react';
 import { getAuditLogs } from '../../lib/supabase/queries';
 import { supabase } from '../../lib/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/Card';
@@ -197,7 +197,7 @@ function getRoleBadgeClass(role?: string | null): string {
   const r = (role || '').toLowerCase();
   if (r === 'admin') return 'bg-emerald-100 text-emerald-800';
   if (r === 'president') return 'bg-amber-100 text-amber-800';
-  if (r === 'finance') return 'bg-blue-100 text-blue-800';
+  if (r === 'finance_officer') return 'bg-blue-100 text-blue-800';
   return 'bg-gray-100 text-gray-700';
 }
 
@@ -651,7 +651,7 @@ export function SystemAuditLogs() {
                   <span className="text-emerald-700 capitalize">({selectedLog.user_role || 'system'})</span>{' '}
                   performed <span className="font-semibold">{effAction.label}</span> on{' '}
                   <span className="font-semibold">{getEntityLabel(selectedLog.entity_type)}</span>
-                  {targetLabel ? <> — <span className="font-semibold">{targetLabel}</span></> : null}.
+                  {targetLabel ? <> â€” <span className="font-semibold">{targetLabel}</span></> : null}.
                 </div>
 
                 {/* Meta Grid */}

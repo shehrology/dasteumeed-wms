@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { openAidStatementPdf } from '../../lib/utils/aidStatementPdf';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { goSmartBack, resolveBackTarget } from '../../lib/navigation/smartBack';
@@ -30,7 +30,7 @@ const formatDisplayDate = (value?: string | null) => {
 const formatRoleLabel = (role?: string | null) => {
   const clean = String(role || '').trim().toLowerCase().replace(/[_-]+/g, ' ');
   if (!clean) return 'Staff';
-  if (clean === 'finance' || clean === 'finance officer') return 'Finance Officer';
+  if (clean === 'finance_officer' || clean === 'finance officer') return 'Finance Officer';
   if (clean === 'president') return 'President';
   if (clean === 'admin' || clean === 'administrator') return 'Admin';
   return clean.replace(/\b\w/g, (c) => c.toUpperCase());
@@ -493,7 +493,7 @@ setMatchedBeneficiary(byId || foundBen);
             </div>
           )}
 
-          {aid.status === 'correction_requested' && (<div className="mb-4 flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-4 py-3"><span className="text-sm font-medium text-amber-900">Correction requested - update this record and resubmit.</span><button type="button" onClick={() => navigate(`/finance/aid/${aid.id}/edit`)} className="px-3.5 py-1.5 rounded-lg bg-amber-600 text-white text-sm font-medium hover:bg-amber-700">Edit & Resubmit</button></div>)}{aid.rejection_reason && (
+          {aid.status === 'correction_requested' && (<div className="mb-4 flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-4 py-3"><span className="text-sm font-medium text-amber-900">Correction requested - update this record and resubmit.</span><button type="button" onClick={() => navigate(`/finance_officer/aid/${aid.id}/edit`)} className="px-3.5 py-1.5 rounded-lg bg-amber-600 text-white text-sm font-medium hover:bg-amber-700">Edit & Resubmit</button></div>)}{aid.rejection_reason && (
             <div className="bg-red-50 border border-red-200 p-4 rounded-lg">
               <p className="text-sm font-semibold text-red-800">Approval / Review Notes</p>
               <p className="text-red-700 mt-1">{aid.rejection_reason}</p>
@@ -502,14 +502,14 @@ setMatchedBeneficiary(byId || foundBen);
 
           <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 text-sm text-gray-700 space-y-2">
             <p className="font-semibold text-gray-900">Submission Information & Approval History</p>
-            <p><span className="text-gray-500">Submitted by:</span> <UserRoleBadge name={submittedByLabel} role={aid.created_by_profile?.role || 'finance'} showRole /> on {formatDisplayDate(aid.created_at)}</p>
+            <p><span className="text-gray-500">Submitted by:</span> <UserRoleBadge name={submittedByLabel} role={aid.created_by_profile?.role || 'finance_officer'} showRole /> on {formatDisplayDate(aid.created_at)}</p>
             {aid.approved_at && <p><span className="text-gray-500">Reviewed / Approved by:</span> <UserRoleBadge name={aid.approved_by_profile?.full_name || 'President'} role={aid.approved_by_profile?.role || 'president'} showRole /> on {formatDisplayDate(aid.approved_at)}</p>}
             {approvalHistory.length > 0 && (
               <div className="pt-2 border-t border-gray-200 space-y-1">
                 {approvalHistory.map(item => (
                   <div key={item.id} className="text-xs text-gray-600">
                     <span className="font-medium text-gray-800">{item.action}</span> by <UserRoleBadge name={item.actor_name} role={item.actor_role} showRole /> on {formatDate(item.created_at)}
-                    {item.reason ? ` � ${item.reason}` : ''}
+                    {item.reason ? ` ï¿½ ${item.reason}` : ''}
                   </div>
                 ))}
               </div>
@@ -550,3 +550,4 @@ setMatchedBeneficiary(byId || foundBen);
 }
 
 export default FinanceAidDetailPage;
+

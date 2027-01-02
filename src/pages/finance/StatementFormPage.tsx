@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useUndo } from '../../contexts/UndoContext';
@@ -222,10 +222,10 @@ export function FinanceStatementFormPage() {
           durationMs: 5000,
           onUndo: async () => {
             await updateStatement(id, { status: 'correction_requested' } as any);
-            navigate('/finance/pending');
+            navigate('/finance_officer/pending');
           },
         });
-        navigate('/finance/pending');
+        navigate('/finance_officer/pending');
         return;
       }
 
@@ -249,13 +249,13 @@ export function FinanceStatementFormPage() {
         variant: 'success',
         durationMs: 5000,
         onUndo: () => {
-          navigate('/finance/statements/new');
+          navigate('/finance_officer/statements/new');
         },
         onCommit: async () => {
           await createStatement(stmtPayload as never);
         },
       });
-      navigate('/finance/statements');
+      navigate('/finance_officer/statements');
     } catch (err: any) {
       console.error('Failed to upload statement:', err);
       const msg = err?.message || err?.details || err?.hint || (err instanceof Error ? err.message : 'Failed to upload statement.');
@@ -368,7 +368,7 @@ export function FinanceStatementFormPage() {
             </div>
 
             <div className="flex justify-end gap-2 pt-4">
-              <Button type="button" variant="outline" onClick={() => navigate('/finance/statements')}>
+              <Button type="button" variant="outline" onClick={() => navigate('/finance_officer/statements')}>
                 Cancel
               </Button>
               <Button type="submit" loading={loading}>
@@ -381,4 +381,5 @@ export function FinanceStatementFormPage() {
     </div>
   );
 }
+
 

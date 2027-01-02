@@ -51,14 +51,14 @@ import { PresidentAuditPage } from './pages/president/AuditPage';
 import { RoleLayout } from './components/layout/Layout';
 import { LoadingSpinner } from './components/ui/LoadingSpinner';
 
-type AppRole = 'admin' | 'finance' | 'president' | 'verification' | 'information_secretary' | 'chairman_committee';
+type AppRole = 'admin' | 'finance_officer' | 'president' | 'verification' | 'information_secretary' | 'chairman_committee';
 
 function getRoleDashboardPath(role?: string | null): string | null {
   switch (role) {
     case 'admin':
       return '/admin/dashboard';
-    case 'finance':
-      return '/finance/dashboard';
+    case 'finance_officer':
+      return '/finance_officer/dashboard';
     case 'president':
       return '/president/dashboard';
     case 'verification':
@@ -179,8 +179,8 @@ function AdminRoutes() {
 
 function FinanceRoutes() {
   return (
-    <RequireRole allowedRoles={['finance']}>
-      <RoleLayout allowedRoles={['finance']} title="Finance Dashboard">
+    <RequireRole allowedRoles={['finance_officer']}>
+      <RoleLayout allowedRoles={['finance_officer']} title="Finance Dashboard">
         <Routes>
           <Route path="dashboard" element={<FinanceDashboard />} />
           <Route path="members" element={<AdminMembersPage readOnly />} />
@@ -353,7 +353,7 @@ function AppRoutes() {
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/dashboard" element={<DashboardRedirect />} />
         <Route path="/admin/*" element={<AdminRoutes />} />
-        <Route path="/finance/*" element={<FinanceRoutes />} />
+        <Route path="/finance_officer/*" element={<FinanceRoutes />} />
         <Route path="/president/*" element={<PresidentRoutes />} />
         <Route path="/verification/*" element={<VerificationRoutes />} />
         <Route path="/information_secretary/*" element={<InformationSecretaryRoutes />} />
@@ -361,7 +361,7 @@ function AppRoutes() {
                 <Route
           path="/pdf-studio/*"
           element={
-            <RequireRole allowedRoles={['admin', 'finance', 'president', 'information_secretary', 'chairman_committee']}>
+            <RequireRole allowedRoles={['admin', 'finance_officer', 'president', 'information_secretary', 'chairman_committee']}>
               <Suspense fallback={<LoadingSpinner message="Loading PDF Studio..." />}>
                 <PdfStudioPage />
               </Suspense>
@@ -380,7 +380,7 @@ function AppRoutes() {
           path="/notifications"
           element={
             <RequireAuth>
-              <RoleLayout allowedRoles={['admin', 'finance', 'president', 'verification', 'information_secretary', 'chairman_committee']} title="Notification History">
+              <RoleLayout allowedRoles={['admin', 'finance_officer', 'president', 'verification', 'information_secretary', 'chairman_committee']} title="Notification History">
                 <NotificationHistory />
               </RoleLayout>
             </RequireAuth>
@@ -396,4 +396,6 @@ function AppRoutes() {
 export default function App() {
   return <AppRoutes />;
 }
+
+
 

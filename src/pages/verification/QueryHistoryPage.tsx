@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { RoleBadge, UserRoleBadge } from '../../components/ui/Badge';
 import {
@@ -21,7 +21,7 @@ const STATUS_BADGE: Record<string, string> = {
 const ROLE_BADGE: Record<string, string> = {
   admin: 'bg-indigo-100 text-indigo-700',
   president: 'bg-purple-100 text-purple-700',
-  finance: 'bg-emerald-100 text-emerald-700',
+  finance_officer: 'bg-emerald-100 text-emerald-700',
   verification: 'bg-amber-100 text-amber-800',
   information_secretary: 'bg-slate-200 text-slate-800',
   chairman_committee: 'bg-amber-100 text-stone-800',
@@ -265,10 +265,10 @@ export function VerificationQueryHistoryPage({ activeOnly = false }: { activeOnl
                     {new Date(q.created_at).toLocaleDateString()}
                   </td>
                   <td className="px-4 py-3 text-gray-600 whitespace-nowrap">
-                    {q.last_responded_at ? new Date(q.last_responded_at).toLocaleDateString() : '—'}
+                    {q.last_responded_at ? new Date(q.last_responded_at).toLocaleDateString() : 'â€”'}
                   </td>
                   <td className="px-4 py-3 text-xs font-semibold uppercase text-gray-600 whitespace-nowrap">
-                    {q.last_responded_by_role ? <RoleBadge role={q.last_responded_by_role} /> : '—'}
+                    {q.last_responded_by_role ? <RoleBadge role={q.last_responded_by_role} /> : 'â€”'}
                   </td>
                   <td className="px-4 py-3 whitespace-nowrap">
                     <span
@@ -322,7 +322,7 @@ export function VerificationQueryHistoryPage({ activeOnly = false }: { activeOnl
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-base font-bold text-gray-900">
-                  {selected.query_code} · {selected.record_ref}
+                  {selected.query_code} Â· {selected.record_ref}
                 </h2>
                 <span className="rounded bg-gray-200/70 px-2 py-0.5 text-[11px] font-medium text-gray-700">
                   {formatRecordType(selected.record_type)}

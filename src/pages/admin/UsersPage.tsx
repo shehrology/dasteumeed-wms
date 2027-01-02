@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { getAllProfiles } from '../../lib/supabase/queries';
 import { supabase } from '../../lib/supabase/client';
 import { useAuth } from '../../contexts/AuthContext';
@@ -13,7 +13,7 @@ import { getRoleDisplayName } from '../../lib/utils/roleColors';
 import { UserPlus, ShieldCheck, Ban, CheckCircle2, Trash2, AlertTriangle, KeyRound } from 'lucide-react';
 import { PasswordRequirements, isPasswordStrong } from '../../components/ui/PasswordRequirements';
 
-const SINGLE_SEAT_ROLES: UserRole[] = ['admin', 'president', 'finance', 'information_secretary', 'chairman_committee'];
+const SINGLE_SEAT_ROLES: UserRole[] = ['admin', 'president', 'finance_officer', 'information_secretary', 'chairman_committee'];
 
 export function AdminUsersPage() {
   const [profiles, setProfiles] = useState<Profile[]>([]);
@@ -299,13 +299,13 @@ export function AdminUsersPage() {
                 <option value="verification">Verification (Multiple Allowed)</option>
                 <option value="information_secretary">Information Secretary (Single Active Seat)</option>
                 <option value="chairman_committee">Chairman Committee (Single Active Seat)</option>
-                <option value="finance">Finance Officer (Single Active Seat)</option>
+                <option value="finance_officer">Finance Officer (Single Active Seat)</option>
                 <option value="president">President (Single Active Seat)</option>
                 <option value="admin">Administrator (Single Active Seat)</option>
               </select>
               {activeHolderForSelectedRole && (
                 <p className="mt-1 text-[11px] text-amber-700">
-                  Active holder: <strong>{activeHolderForSelectedRole.full_name}</strong> — submitting will prompt to safely replace them.
+                  Active holder: <strong>{activeHolderForSelectedRole.full_name}</strong> â€” submitting will prompt to safely replace them.
                 </p>
               )}
             </div>
