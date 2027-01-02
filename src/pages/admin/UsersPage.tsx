@@ -348,6 +348,10 @@ export function AdminUsersPage() {
                 const isProtectedRole = SINGLE_SEAT_ROLES.includes(p.role);
                 const isSelf = p.id === actorProfile?.id;
                 const isBusy = busyUserId === p.id;
+                const hasOtherActiveSeatHolder =
+                  p.status === 'disabled' &&
+                  isProtectedRole &&
+                  profiles.some((other) => other.role === p.role && other.status === 'active' && other.id !== p.id);
                 return (
                   <tr key={p.id} className={p.status === 'disabled' ? 'bg-gray-50/70' : ''}>
                     <td className="py-3 pr-3 text-xs text-gray-500">{idx + 1}</td>
@@ -419,9 +423,9 @@ export function AdminUsersPage() {
                         <Button
                           variant="outline"
                           size="sm"
-                          disabled={isBusy || (isSelf && p.status === 'active')}
+                          disabled={isBusy || (isSelf && p.status === 'active') || hasOtherActiveSeatHolder}
                           onClick={() => { void handleToggleStatus(p); }}
-                          title={isSelf && p.status === 'active' ? 'Cannot disable your own active Admin account' : ''}
+                          title={isSelf && p.status === 'active' ? 'Cannot disable your own active Admin account' : hasOtherActiveSeatHolder ? 'Another active user already holds this seat. Use Replace to switch holders.' : ''}
                         >
                           {p.status === 'active' ? (
                             <span className="inline-flex items-center gap-1 text-red-600">
