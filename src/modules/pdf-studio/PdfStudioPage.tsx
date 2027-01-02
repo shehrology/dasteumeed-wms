@@ -1,4 +1,4 @@
-﻿import { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { FileDown, Sparkles, Download, ChevronDown, FileText, Plus, Trash2, PenTool, ArrowLeft, Shield } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
@@ -1884,6 +1884,80 @@ export default function PdfStudioPage() {
                 onChange={(e) => updateCurrentDoc({ donationPurpose: e.target.value })}
                 className="w-full border rounded px-2.5 py-1.5 text-xs"
               />
+              <div className="border rounded-md p-2.5 bg-gray-50 space-y-2.5">
+                <p className="text-[11px] font-semibold text-gray-700 uppercase tracking-wide">Signatories (Finance Officer &amp; President)</p>
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="flex items-center gap-1.5 text-xs font-medium text-gray-800">
+                      <input
+                        type="checkbox"
+                        checked={doc.includeSecondarySignature !== false}
+                        onChange={(e) => updateCurrentDoc({ includeSecondarySignature: e.target.checked })}
+                      />
+                      Include Finance Officer
+                    </label>
+                    {doc.includeSecondarySignature !== false && (
+                      <label className="flex items-center gap-1 text-[11px] text-gray-600">
+                        <input
+                          type="checkbox"
+                          checked={doc.useSecondaryDigitalSignature !== false}
+                          onChange={(e) => updateCurrentDoc({ useSecondaryDigitalSignature: e.target.checked })}
+                        />
+                        Digital Sig
+                      </label>
+                    )}
+                  </div>
+                  {doc.includeSecondarySignature !== false && (
+                    <select
+                      value={doc.secondarySignatoryId || ""}
+                      onChange={(e) => updateCurrentDoc({ secondarySignatoryId: e.target.value || undefined })}
+                      className="w-full border rounded px-2 py-1 text-xs bg-white"
+                    >
+                      <option value="">Auto-detect Finance Officer Signature</option>
+                      {signatureProfiles.map((sp) => (
+                        <option key={sp.id} value={sp.id}>
+                          {sp.fullName} ({sp.designation})
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+                <div className="space-y-1.5 border-t pt-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="flex items-center gap-1.5 text-xs font-medium text-gray-800">
+                      <input
+                        type="checkbox"
+                        checked={doc.includePresidentApprovalSignature !== false}
+                        onChange={(e) => updateCurrentDoc({ includePresidentApprovalSignature: e.target.checked })}
+                      />
+                      Include President
+                    </label>
+                    {doc.includePresidentApprovalSignature !== false && (
+                      <label className="flex items-center gap-1 text-[11px] text-gray-600">
+                        <input
+                          type="checkbox"
+                          checked={doc.usePresidentApprovalDigitalSignature !== false}
+                          onChange={(e) => updateCurrentDoc({ usePresidentApprovalDigitalSignature: e.target.checked })}
+                        />
+                        Digital Sig
+                      </label>
+                    )}
+                  </div>
+                  {doc.includePresidentApprovalSignature !== false && (
+                    <select
+                      value={doc.presidentSignatoryId || "sig-komail-ali-khan"}
+                      onChange={(e) => updateCurrentDoc({ presidentSignatoryId: e.target.value })}
+                      className="w-full border rounded px-2 py-1 text-xs bg-white"
+                    >
+                      {signatureProfiles.map((sp) => (
+                        <option key={sp.id} value={sp.id}>
+                          {sp.fullName} ({sp.designation})
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+              </div>
             </div>
           )}
           {activeTemplate === "volunteer_certificate" && (

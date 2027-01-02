@@ -1,4 +1,4 @@
-﻿import React from "react";
+import React from "react";
 import type { DocumentInput, ParsedBlock } from "../../types/document";
 import type { SignatureProfile } from "../../types/signature";
 import { hasUrdu, formatMeetingTime, formatOfficialDate } from "../../utils/formatter";
@@ -1025,8 +1025,22 @@ export const DocumentBodyView: React.FC<{
 
   // 12. DONATION ACKNOWLEDGEMENT RECEIPT
   if (doc.templateId === "donation_receipt") {
+    const financeProfile =
+      (doc.secondarySignatoryId ? findSignatoryByIdOrName(signatureProfiles, doc.secondarySignatoryId) : undefined) ||
+      signatureProfiles.find((p) => p.isActive && /finance/i.test(p.designation || ""));
     const presidentProfile = findSignatoryByIdOrName(signatureProfiles, doc.presidentSignatoryId, doc.presidentName || "Komail Ali Khan");
-    const presidentSig = embedSigs && doc.usePresidentApprovalDigitalSignature !== false && presidentProfile?.isActive ? presidentProfile.imageDataUrl : null;
+
+    const showFinance = doc.includeSecondarySignature !== false;
+    const showPresident = doc.includePresidentApprovalSignature !== false;
+
+    const financeSig =
+      embedSigs && doc.useSecondaryDigitalSignature !== false && financeProfile?.isActive
+        ? financeProfile.imageDataUrl
+        : null;
+    const presidentSig =
+      embedSigs && doc.usePresidentApprovalDigitalSignature !== false && presidentProfile?.isActive
+        ? presidentProfile.imageDataUrl
+        : null;
 
     return (
       <div className="doc-standard-body space-y-3.5 text-black bg-white text-[11pt]">
@@ -1058,15 +1072,26 @@ export const DocumentBodyView: React.FC<{
         </table>
         <div className="rich-doc-content text-[11pt] leading-[1.2] text-justify" dangerouslySetInnerHTML={{ __html: doc.contentHtml || "<p></p>" }} />
         {doc.additionalRemarks && <p className="text-xs" dir="auto"><strong>Remarks:</strong> {doc.additionalRemarks}</p>}
-        {doc.includePresidentApprovalSignature !== false && (
-          <div className="signature-block grid grid-cols-1 max-w-xs pt-14 text-[11pt]">
-            <div className="space-y-1">
-              <p className="font-bold uppercase text-[10pt] border-b border-black pb-1">Authorized Signatory</p>
-              <p className="pt-1">{presidentProfile?.fullName || doc.presidentName || "Komail Ali Khan"}</p>
-              <div className="w-60 border-b border-black pb-1 min-h-[84px] flex items-end justify-center">
-                {presidentSig && <SignatureImage src={presidentSig} alt="Authorized Signature" maxHeightPx={64} maxWidthPx={200} scale={presidentProfile?.scale} align="center" />}
+        {(showFinance || showPresident) && (
+          <div className={`signature-block grid ${showFinance && showPresident ? "grid-cols-2 gap-12" : "grid-cols-1 max-w-xs"} pt-12 text-[11pt] items-start`}>
+            {showFinance && (
+              <div className="space-y-1">
+                <p className="font-bold uppercase text-[10pt] border-b border-black pb-1">Finance Officer</p>
+                <p className="pt-1 font-medium">{financeProfile?.fullName || "Finance Officer"}</p>
+                <div className="w-60 border-b border-black pb-1 min-h-[84px] flex items-end justify-center">
+                  {financeSig && <SignatureImage src={financeSig} alt="Finance Officer Signature" maxHeightPx={64} maxWidthPx={200} scale={financeProfile?.scale} align="center" />}
+                </div>
               </div>
-            </div>
+            )}
+            {showPresident && (
+              <div className="space-y-1">
+                <p className="font-bold uppercase text-[10pt] border-b border-black pb-1">President</p>
+                <p className="pt-1 font-medium">{presidentProfile?.fullName || doc.presidentName || "Komail Ali Khan"}</p>
+                <div className="w-60 border-b border-black pb-1 min-h-[84px] flex items-end justify-center">
+                  {presidentSig && <SignatureImage src={presidentSig} alt="President Signature" maxHeightPx={64} maxWidthPx={200} scale={presidentProfile?.scale} align="center" />}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>
