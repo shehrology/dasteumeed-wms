@@ -693,7 +693,7 @@ export async function getPublicDonations(
 
   if (filters.month) query = query.eq('Month', new Date(2000, filters.month - 1).toLocaleString('default', { month: 'long' }));
   if (filters.year) {
-    // Filter by year - need to extract from date
+    query = query.gte('Date Received', `${filters.year}-01-01`).lte('Date Received', `${filters.year}-12-31`);
   }
   if (filters.start_date) query = query.gte('Date Received', filters.start_date);
   if (filters.end_date) query = query.lte('Date Received', filters.end_date);
@@ -1100,7 +1100,7 @@ export async function getAllApprovedDonationsForExport(): Promise<Donation[]> {
       `)
       .eq('status', 'approved')
     .is('deleted_at', null)
-      .order('date', { ascending: false })
+      .order('received_date', { ascending: false })
       .order('created_at', { ascending: false })
       .range(from, from + batchSize - 1);
 
