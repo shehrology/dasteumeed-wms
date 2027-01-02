@@ -1,4 +1,4 @@
-import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
+﻿import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -86,7 +86,7 @@ serve(async (req) => {
       );
     }
 
-    // Verification account cleanup (only explicitly associated records)
+    // Account cleanup (only explicitly associated records)
     for (const [table, col] of [
       ["notifications", "user_id"],
       ["notifications", "recipient_id"],
@@ -104,7 +104,6 @@ serve(async (req) => {
     for (const [table, col] of [
       ["verification_queries", "created_by"],
       ["verification_queries", "cleared_by"],
-      ["audit_logs", "user_id"],
     ] as const) {
       const { error } = await adminClient.from(table).update({ [col]: null }).eq(col, userId);
       if (error && !/does not exist|relation|column/i.test(error.message)) {
@@ -113,6 +112,15 @@ serve(async (req) => {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
+    }
+
+    // Detach audit_logs.user_id safely via SECURITY DEFINER RPC (respects immutability trigger)
+    const { error: auditErr } = await adminClient.rpc("detach_user_audit_logs", { p_user_id: userId });
+    if (auditErr) {
+      return new Response(JSON.stringify({ error: `audit_logs.user_id detach failed: ${auditErr.message}` }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     const { error: profErr } = await adminClient.from("profiles").delete().eq("id", userId);
