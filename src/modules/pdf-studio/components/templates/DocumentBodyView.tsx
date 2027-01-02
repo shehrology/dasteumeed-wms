@@ -549,9 +549,9 @@ export const DocumentBodyView: React.FC<{
           </div>
         </div>
 
-        <div className="border-b border-black pb-1.5 text-[12pt] text-black leading-snug" dir="auto">
-          <span className="font-bold uppercase tracking-wide text-black mr-1.5">Subject:</span>
-          <span className="font-bold text-black">
+        <div className="border-b border-black pb-1.5 text-[12pt] font-bold text-[#065F46] leading-snug" dir="auto">
+          <span className="font-bold uppercase tracking-wide mr-1.5">Subject:</span>
+          <span className="font-bold">
             {doc.subject || "Welcome to Dast-e-Umeed Welfare"}
           </span>
         </div>
@@ -595,12 +595,6 @@ export const DocumentBodyView: React.FC<{
           className="rich-doc-content text-[11pt] text-black leading-[1.2] text-justify min-h-[180px]"
           dangerouslySetInnerHTML={{ __html: doc.contentHtml || "<p></p>" }}
         />
-
-        {doc.additionalRemarks && (
-          <p className="text-xs text-black" dir="auto">
-            <strong className="font-bold">Remarks:</strong> {doc.additionalRemarks}
-          </p>
-        )}
 
         {showPresident && (
           <div className="signature-block grid grid-cols-1 max-w-xs pt-8 text-[11pt] text-black items-start">

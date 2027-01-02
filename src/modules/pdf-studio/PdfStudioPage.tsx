@@ -159,7 +159,7 @@ const DEFAULT_DOCS: Record<TemplateId, DocumentInput> = {
     includePresidentApprovalSignature: true,
     usePresidentApprovalDigitalSignature: true,
     contentHtml:
-      "<p>Dear Member,</p><p>On behalf of Dast-e-Umeed Welfare, we are pleased to welcome you as a member of our organization.</p><p>We appreciate your willingness to become part of our mission of serving humanity and supporting deserving individuals and families through our welfare initiatives.</p><p>We look forward to your cooperation, dedication and positive contribution towards our shared goals. Welcome to Dast-e-Umeed Welfare.</p><p>Regards,<br/>Komail Ali Khan<br/>President<br/>Dast-e-Umeed Welfare</p>",
+      "<p>Dear Member,</p><p>On behalf of Dast-e-Umeed Welfare, we are pleased to welcome you as a member of our organization.</p><p>We appreciate your willingness to become part of our mission of serving humanity and supporting deserving individuals and families through our welfare initiatives.</p><p>We look forward to your cooperation, dedication and positive contribution towards our shared goals. Welcome to Dast-e-Umeed Welfare.</p><p>Regards,</p>",
   },
   membership_application: {
     templateId: "membership_application",
@@ -1143,13 +1143,6 @@ export default function PdfStudioPage() {
                   />
                 </div>
               </div>
-              <input
-                type="text"
-                placeholder="Additional Remarks (optional)"
-                value={doc.additionalRemarks || ""}
-                onChange={(e) => updateCurrentDoc({ additionalRemarks: e.target.value })}
-                className="w-full border rounded px-2.5 py-1.5 text-xs"
-              />
             </div>
           )}
 
