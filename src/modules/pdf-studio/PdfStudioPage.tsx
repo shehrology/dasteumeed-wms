@@ -1293,6 +1293,75 @@ export default function PdfStudioPage() {
             </div>
           )}
 
+          {activeTemplate === "donation_receipt" && (
+            <div className="space-y-2">
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  placeholder="Donor Full Name *"
+                  value={doc.donorName || ""}
+                  onChange={(e) => updateCurrentDoc({ donorName: e.target.value })}
+                  className="border rounded px-2.5 py-1.5 text-xs"
+                />
+                <input
+                  type="text"
+                  placeholder="Mobile Number (optional)"
+                  value={doc.memberPhone || ""}
+                  onChange={(e) => updateCurrentDoc({ memberPhone: e.target.value })}
+                  className="border rounded px-2.5 py-1.5 text-xs"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  placeholder="Amount (e.g. 5000) *"
+                  value={doc.donationAmount || ""}
+                  onChange={(e) => {
+                    const amt = e.target.value;
+                    updateCurrentDoc({
+                      donationAmount: amt,
+                      amountInWords: amountToWords(amt),
+                    });
+                  }}
+                  className="border rounded px-2.5 py-1.5 text-xs"
+                />
+                <input
+                  type="text"
+                  placeholder="Amount in Words (auto)"
+                  value={doc.amountInWords || ""}
+                  onChange={(e) => updateCurrentDoc({ amountInWords: e.target.value })}
+                  className="border rounded px-2.5 py-1.5 text-xs bg-gray-50"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <select
+                  value={doc.paymentMethod || "Bank Transfer"}
+                  onChange={(e) => updateCurrentDoc({ paymentMethod: e.target.value as PaymentMethod })}
+                  className="border rounded px-2.5 py-1.5 text-xs bg-white"
+                >
+                  <option value="JazzCash">JazzCash</option>
+                  <option value="Bank Transfer">Bank Transfer</option>
+                  <option value="Cash">Cash</option>
+                  <option value="Other">Other</option>
+                </select>
+                <input
+                  type="text"
+                  placeholder="Transaction Ref. (optional)"
+                  value={doc.transactionRef || ""}
+                  onChange={(e) => updateCurrentDoc({ transactionRef: e.target.value })}
+                  className="border rounded px-2.5 py-1.5 text-xs"
+                />
+              </div>
+              <input
+                type="text"
+                placeholder="Donation Purpose"
+                value={doc.donationPurpose || "Ration & Welfare Support"}
+                onChange={(e) => updateCurrentDoc({ donationPurpose: e.target.value })}
+                className="w-full border rounded px-2.5 py-1.5 text-xs"
+              />
+            </div>
+          )}
+
           {/* Rich Text Editor (Keyed by activeTemplate so each template stays independent) */}
           <div>
             <label className="block text-xs font-semibold text-gray-700 mb-1">
@@ -1976,70 +2045,6 @@ export default function PdfStudioPage() {
           })()}
           {activeTemplate === "donation_receipt" && (
             <div className="space-y-2">
-              <div className="grid grid-cols-2 gap-2">
-                <input
-                  type="text"
-                  placeholder="Donor Full Name *"
-                  value={doc.donorName || ""}
-                  onChange={(e) => updateCurrentDoc({ donorName: e.target.value })}
-                  className="border rounded px-2.5 py-1.5 text-xs"
-                />
-                <input
-                  type="text"
-                  placeholder="Mobile Number (optional)"
-                  value={doc.memberPhone || ""}
-                  onChange={(e) => updateCurrentDoc({ memberPhone: e.target.value })}
-                  className="border rounded px-2.5 py-1.5 text-xs"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <input
-                  type="text"
-                  placeholder="Amount (e.g. 5000) *"
-                  value={doc.donationAmount || ""}
-                  onChange={(e) => {
-                    const amt = e.target.value;
-                    updateCurrentDoc({
-                      donationAmount: amt,
-                      amountInWords: amountToWords(amt),
-                    });
-                  }}
-                  className="border rounded px-2.5 py-1.5 text-xs"
-                />
-                <input
-                  type="text"
-                  placeholder="Amount in Words (auto)"
-                  value={doc.amountInWords || ""}
-                  onChange={(e) => updateCurrentDoc({ amountInWords: e.target.value })}
-                  className="border rounded px-2.5 py-1.5 text-xs bg-gray-50"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <select
-                  value={doc.paymentMethod || "Bank Transfer"}
-                  onChange={(e) => updateCurrentDoc({ paymentMethod: e.target.value as PaymentMethod })}
-                  className="border rounded px-2.5 py-1.5 text-xs bg-white"
-                >
-                  <option value="JazzCash">JazzCash</option>
-                  <option value="Bank Transfer">Bank Transfer</option>
-                  <option value="Cash">Cash</option>
-                  <option value="Other">Other</option>
-                </select>
-                <input
-                  type="text"
-                  placeholder="Transaction Ref. (optional)"
-                  value={doc.transactionRef || ""}
-                  onChange={(e) => updateCurrentDoc({ transactionRef: e.target.value })}
-                  className="border rounded px-2.5 py-1.5 text-xs"
-                />
-              </div>
-              <input
-                type="text"
-                placeholder="Donation Purpose"
-                value={doc.donationPurpose || "Ration & Welfare Support"}
-                onChange={(e) => updateCurrentDoc({ donationPurpose: e.target.value })}
-                className="w-full border rounded px-2.5 py-1.5 text-xs"
-              />
               <div className="border rounded-md p-2.5 bg-gray-50 space-y-2.5">
                 <p className="text-[11px] font-semibold text-gray-700 uppercase tracking-wide">Signatories (Finance Officer &amp; President)</p>
                 <div className="space-y-1.5">
