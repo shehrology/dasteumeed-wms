@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import type { DocumentInput, TemplateId } from "../../types/document";
 import type { SignatureProfile } from "../../types/signature";
 import { LetterheadFrame } from "./LetterheadFrame";
@@ -68,7 +68,7 @@ export const PaginatedPreview: React.FC<PaginatedPreviewProps> = ({
 
       const headerHeight = headerEl.getBoundingClientRect().height || 140;
       const footerHeight = footerEl.getBoundingClientRect().height || 44;
-      const maxBodyHeight = A4_HEIGHT_PX - 64 - headerHeight - footerHeight - 36;
+      const maxBodyHeight = A4_HEIGHT_PX - 64 - headerHeight - footerHeight - 44;
 
       const blocks = extractFlowBlocks(mainEl);
       const pages: string[][] = [];
@@ -283,7 +283,7 @@ export const PaginatedPreview: React.FC<PaginatedPreviewProps> = ({
                   logoSrc="/assets/logo.png"
                   hideMetaStrip
                 >
-                  <div dangerouslySetInnerHTML={{ __html: html }} />
+                  <div className="pdf-page-content flex-1 flex flex-col min-h-0" dangerouslySetInnerHTML={{ __html: html }} />
                 </LetterheadFrame>
               </div>
             </div>

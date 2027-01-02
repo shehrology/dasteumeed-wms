@@ -1,4 +1,4 @@
-﻿import React from "react";
+import React from "react";
 
 interface LetterheadFrameProps {
   documentLabel?: string;
@@ -25,8 +25,8 @@ export const LetterheadFrame: React.FC<LetterheadFrameProps> = ({
 }) => {
   return (
     <article className="a4-sheet print-only-sheet shadow-lg border border-gray-200 p-8">
-      <div>
-        <header>
+      <div className="flex-1 flex flex-col min-h-0">
+        <header className="shrink-0">
           <div className="flex items-center gap-4 pb-4 border-b-2 border-[#065F46]">
             <img
               src={logoSrc}
@@ -63,10 +63,10 @@ export const LetterheadFrame: React.FC<LetterheadFrameProps> = ({
             </div>
           )}
         </header>
-        <main className="py-6">{children}</main>
+        <main className="pdf-page-main flex-1 flex flex-col min-h-0 py-5">{children}</main>
       </div>
 
-      <footer className="pt-3 border-t-2 border-[#065F46] relative flex items-center justify-center">
+      <footer className="shrink-0 pt-3 border-t-2 border-[#065F46] relative flex items-center justify-center">
         <span className="text-sm font-semibold text-[#065F46]">
           Dast-e-Umeed Welfare
         </span>

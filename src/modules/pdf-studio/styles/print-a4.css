@@ -1,4 +1,4 @@
-﻿.a4-sheet {
+.a4-sheet {
   width: 210mm;
   min-height: 297mm;
   background: var(--paper-bg);
@@ -87,4 +87,32 @@ table thead {
 table tr {
   break-inside: avoid;
   page-break-inside: avoid;
+}
+
+.a4-sheet {
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: geometricPrecision;
+}
+.meta-row {
+  gap: 16px;
+  white-space: nowrap;
+}
+.meta-row > div {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.pdf-page-main,
+.pdf-page-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.pdf-page-main > [data-is-signature="true"]:last-child,
+.pdf-page-content > [data-is-signature="true"]:last-child {
+  margin-top: auto;
+  padding-top: 28px;
+  padding-bottom: 16px;
 }

@@ -374,7 +374,7 @@ export const DocumentBodyView: React.FC<{
 
     return (
       <div className="doc-standard-body space-y-4 text-black bg-white text-[11pt]">
-        <div className="flex items-center justify-between border-b border-gray-400 pb-1.5 text-[10pt] text-black">
+        <div className="meta-row flex items-center justify-between gap-4 border-b border-gray-400 pb-1.5 text-[10pt] whitespace-nowrap text-black">
           <div>
             <span className="font-bold">Ref. No.: </span>
             <span>{doc.referenceNo || "—"}</span>
@@ -538,7 +538,7 @@ export const DocumentBodyView: React.FC<{
 
     return (
       <div className="doc-standard-body space-y-4 text-black bg-white text-[11pt]">
-        <div className="flex items-center justify-between border-b border-gray-400 pb-1.5 text-[10pt] text-black">
+        <div className="meta-row flex items-center justify-between gap-4 border-b border-gray-400 pb-1.5 text-[10pt] whitespace-nowrap text-black">
           <div>
             <span className="font-bold">Ref. No.: </span>
             <span>{doc.referenceNo || "—"}</span>
@@ -655,7 +655,7 @@ export const DocumentBodyView: React.FC<{
 
     return (
       <div className="doc-standard-body space-y-3.5 text-black bg-white text-[11pt]">
-        <div className="flex items-center justify-between border-b border-gray-400 pb-1.5 text-[10pt]">
+        <div className="meta-row flex items-center justify-between gap-4 border-b border-gray-400 pb-1.5 text-[10pt] whitespace-nowrap">
           <div><span className="font-bold">Ref. No.: </span><span>{doc.referenceNo || "—"}</span></div>
           <div><span className="font-bold">Date: </span><span>{formatOfficialDate(doc.date)}</span></div>
         </div>
@@ -737,7 +737,7 @@ export const DocumentBodyView: React.FC<{
 
     return (
       <div className="doc-standard-body space-y-3.5 text-black bg-white text-[11pt]">
-        <div className="flex items-center justify-between border-b border-gray-400 pb-1.5 text-[10pt]">
+        <div className="meta-row flex items-center justify-between gap-4 border-b border-gray-400 pb-1.5 text-[10pt] whitespace-nowrap">
           <div><span className="font-bold">Ref. No.: </span><span>{doc.referenceNo || "—"}</span></div>
           <div><span className="font-bold">Date: </span><span>{formatOfficialDate(doc.date)}</span></div>
         </div>
@@ -802,7 +802,7 @@ export const DocumentBodyView: React.FC<{
 
     return (
       <div className="doc-standard-body space-y-3.5 text-black bg-white text-[11pt]">
-        <div className="flex items-center justify-between border-b border-gray-400 pb-1.5 text-[10pt]">
+        <div className="meta-row flex items-center justify-between gap-4 border-b border-gray-400 pb-1.5 text-[10pt] whitespace-nowrap">
           <div><span className="font-bold">Ref. No.: </span><span>{doc.referenceNo || "—"}</span></div>
           <div><span className="font-bold">Date: </span><span>{formatOfficialDate(doc.date)}</span></div>
         </div>
@@ -859,7 +859,7 @@ export const DocumentBodyView: React.FC<{
 
     return (
       <div className="doc-standard-body space-y-4 text-black bg-white text-[11pt]">
-        <div className="flex items-center justify-between border-b border-gray-400 pb-1.5 text-[10pt]">
+        <div className="meta-row flex items-center justify-between gap-4 border-b border-gray-400 pb-1.5 text-[10pt] whitespace-nowrap">
           <div><strong>Ref. No.:</strong> {doc.referenceNo || "—"}</div>
           <div><strong>Date:</strong> {formatOfficialDate(doc.date)}</div>
         </div>
@@ -929,7 +929,7 @@ export const DocumentBodyView: React.FC<{
 
     return (
       <div className="doc-standard-body space-y-3 text-black bg-white text-[11pt]">
-        <div className="flex items-center justify-between border-b border-gray-400 pb-1.5 text-[10pt]">
+        <div className="meta-row flex items-center justify-between gap-4 border-b border-gray-400 pb-1.5 text-[10pt] whitespace-nowrap">
           <div><strong>Ref. No.:</strong> {doc.referenceNo || "—"}</div>
           <div><strong>Date:</strong> {formatOfficialDate(doc.date)}</div>
         </div>
@@ -991,7 +991,7 @@ export const DocumentBodyView: React.FC<{
 
     return (
       <div className="doc-standard-body space-y-3.5 text-black bg-white text-[11pt]">
-        <div className="flex items-center justify-between border-b border-gray-400 pb-1.5 text-[10pt]">
+        <div className="meta-row flex items-center justify-between gap-4 border-b border-gray-400 pb-1.5 text-[10pt] whitespace-nowrap">
           <div><strong>Ref. No.:</strong> {doc.referenceNo || "—"}</div>
           <div><strong>Date:</strong> {formatOfficialDate(doc.date)}</div>
         </div>
@@ -1044,7 +1044,7 @@ export const DocumentBodyView: React.FC<{
 
     return (
       <div className="doc-standard-body space-y-3.5 text-black bg-white text-[11pt]">
-        <div className="flex items-center justify-between border-b border-gray-400 pb-1.5 text-[10pt]">
+        <div className="meta-row flex items-center justify-between gap-4 border-b border-gray-400 pb-1.5 text-[10pt] whitespace-nowrap">
           <div><strong>Receipt Ref.:</strong> {doc.referenceNo || "—"}</div>
           <div><strong>Date:</strong> {formatOfficialDate(doc.date)}</div>
         </div>
@@ -1109,7 +1109,7 @@ export const DocumentBodyView: React.FC<{
 
     return (
       <div className="doc-standard-body space-y-4 text-black bg-white text-[11pt]">
-        <div className="flex items-center justify-between border-b border-gray-400 pb-1.5 text-[10pt]">
+        <div className="meta-row flex items-center justify-between gap-4 border-b border-gray-400 pb-1.5 text-[10pt] whitespace-nowrap">
           <div><strong>Ref. No.:</strong> {doc.referenceNo || "—"}</div>
           <div><strong>Date:</strong> {formatOfficialDate(doc.date)}</div>
         </div>
@@ -1208,7 +1208,7 @@ export const DocumentBodyView: React.FC<{
   return (
     <div className="doc-standard-body space-y-4 text-black bg-white text-[11pt]">
       {/* A. Reference Number & Date */}
-      <div className="flex items-center justify-between border-b border-gray-400 pb-1.5 text-[10pt] text-black">
+      <div className="meta-row flex items-center justify-between gap-4 border-b border-gray-400 pb-1.5 text-[10pt] whitespace-nowrap text-black">
         <div>
           <span className="font-bold">Ref. No.: </span>
           <span>{doc.referenceNo || "—"}</span>

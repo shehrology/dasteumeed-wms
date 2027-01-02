@@ -1,4 +1,4 @@
-﻿import { toPng } from "html-to-image";
+import { toPng } from "html-to-image";
 import { jsPDF } from "jspdf";
 import { saveBlobFile } from "./downloadHelper";
 import type { TemplateId } from "../types/document";
@@ -6,6 +6,7 @@ import type { TemplateId } from "../types/document";
 import { A4_WIDTH_PX, A4_HEIGHT_PX, extractFlowBlocks } from "./pagination";
 const A4_WIDTH_MM = 210;
 const A4_HEIGHT_MM = 297;
+const BASE_LATIN_FONT = 'Arial, "Inter", system-ui, -apple-system, sans-serif';
 
 async function waitForAssets(root: HTMLElement): Promise<void> {
   const work = (async () => {
@@ -43,6 +44,10 @@ function buildA4PageShell(
   page.style.maxHeight = `${A4_HEIGHT_PX}px`;
   page.style.padding = "32px";
   page.style.background = "#ffffff";
+  page.style.color = "#111827";
+  page.style.fontFamily = BASE_LATIN_FONT;
+  page.style.fontSize = "16px";
+  page.style.lineHeight = "1.5";
   page.style.boxSizing = "border-box";
   page.style.display = "flex";
   page.style.flexDirection = "column";
@@ -50,18 +55,39 @@ function buildA4PageShell(
   page.style.overflow = "hidden";
 
   const topGroup = document.createElement("div");
-  topGroup.appendChild(headerEl.cloneNode(true));
+  topGroup.style.display = "flex";
+  topGroup.style.flexDirection = "column";
+  topGroup.style.flex = "1 1 auto";
+  topGroup.style.minHeight = "0";
+
+  const headerClone = headerEl.cloneNode(true) as HTMLElement;
+  headerClone.style.flexShrink = "0";
+  topGroup.appendChild(headerClone);
 
   const main = document.createElement("main");
-  main.style.paddingTop = "18px";
-  main.style.paddingBottom = "12px";
+  main.className = "pdf-page-main";
+  main.style.flex = "1 1 auto";
+  main.style.display = "flex";
+  main.style.flexDirection = "column";
+  main.style.minHeight = "0";
+  main.style.paddingTop = "20px";
+  main.style.paddingBottom = "20px";
+
   for (const b of pageBlocks) {
-    main.appendChild(b.cloneNode(true));
+    const clonedBlock = b.cloneNode(true) as HTMLElement;
+    // Ensure Ref/Date meta rows never wrap inside SVG foreignObject export
+    clonedBlock.querySelectorAll(".meta-row > div").forEach((node) => {
+      const el = node as HTMLElement;
+      el.style.whiteSpace = "nowrap";
+      el.style.flexShrink = "0";
+    });
+    main.appendChild(clonedBlock);
   }
   topGroup.appendChild(main);
 
   const footerClone = footerEl.cloneNode(true) as HTMLElement;
   footerClone.style.position = "relative";
+  footerClone.style.flexShrink = "0";
 
   // Remove any pre-existing page-number span before inserting accurate Page X / Y
   footerClone.querySelectorAll("[data-page-number]").forEach((n) => n.remove());
@@ -104,6 +130,7 @@ async function generateStrictSinglePageRationPdf(
   clone.style.boxShadow = "none";
   clone.style.border = "none";
   clone.style.margin = "0";
+  clone.style.fontFamily = BASE_LATIN_FONT;
 
   // Never show page numbers on Ration Receiving Slip
   clone.querySelectorAll("[data-page-number]").forEach((n) => n.remove());
@@ -114,7 +141,6 @@ async function generateStrictSinglePageRationPdf(
   try {
     await waitForAssets(clone);
 
-    // If content overflows 1 A4 page (e.g. many delivery persons), compact spacing first
     if (clone.scrollHeight > A4_HEIGHT_PX) {
       clone.style.padding = "22px 28px";
       const main = clone.querySelector("main") as HTMLElement | null;
@@ -135,6 +161,7 @@ async function generateStrictSinglePageRationPdf(
       pixelRatio: 2,
       backgroundColor: "#ffffff",
       cacheBust: false,
+      skipFonts: true,
     });
 
     const pdf = new jsPDF({
@@ -143,7 +170,6 @@ async function generateStrictSinglePageRationPdf(
       format: "a4",
     });
 
-    // Strict 1 A4 page: fit cleanly if still slightly taller than A4
     if (finalHeight <= A4_HEIGHT_PX + 2) {
       pdf.addImage(dataUrl, "PNG", 0, 0, A4_WIDTH_MM, A4_HEIGHT_MM);
     } else {
@@ -186,7 +212,9 @@ async function generateMultiPageA4Pdf(
     const measureBox = document.createElement("div");
     measureBox.style.width = `${A4_WIDTH_PX - 64}px`;
     measureBox.style.boxSizing = "border-box";
-    measureBox.style.fontFamily = '"Inter", system-ui, -apple-system, sans-serif';
+    measureBox.style.fontFamily = BASE_LATIN_FONT;
+    measureBox.style.fontSize = "16px";
+    measureBox.style.lineHeight = "1.5";
     host.appendChild(measureBox);
 
     const hClone = headerEl.cloneNode(true) as HTMLElement;
@@ -197,7 +225,7 @@ async function generateMultiPageA4Pdf(
 
     const headerHeight = hClone.getBoundingClientRect().height;
     const footerHeight = fClone.getBoundingClientRect().height;
-    const maxBodyHeight = A4_HEIGHT_PX - 64 - headerHeight - footerHeight - 36;
+    const maxBodyHeight = A4_HEIGHT_PX - 64 - headerHeight - footerHeight - 44;
 
     // 2. Extract and measure each flow block
     const blocks = extractFlowBlocks(mainEl);
@@ -244,7 +272,7 @@ async function generateMultiPageA4Pdf(
         pages[i],
         i + 1,
         totalPages,
-        true
+        totalPages > 1
       );
       host.innerHTML = "";
       host.appendChild(pageEl);
@@ -256,6 +284,7 @@ async function generateMultiPageA4Pdf(
         pixelRatio: 2.5,
         backgroundColor: "#ffffff",
         cacheBust: false,
+        skipFonts: true,
       });
 
       if (i > 0) pdf.addPage("a4", "portrait");
@@ -284,7 +313,3 @@ export async function downloadDocumentPdf(
     await generateMultiPageA4Pdf(sheet, fileName);
   }
 }
-
-
-
-
