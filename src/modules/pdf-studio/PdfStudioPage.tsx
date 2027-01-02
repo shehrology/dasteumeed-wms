@@ -191,7 +191,7 @@ const DEFAULT_DOCS: Record<TemplateId, DocumentInput> = {
     useApprovedByDigitalSignature: true,
     includeMemberSignature: true,
     includePresidentApprovalSignature: true,
-    contentHtml: "<p>Please review this membership application for Dast-e-Umeed Welfare.</p>",
+    contentHtml: "<p>Submitted for official review and approval by the management committee of Dast-e-Umeed Welfare.</p>",
   },
   appointment_letter: {
     templateId: "appointment_letter",
