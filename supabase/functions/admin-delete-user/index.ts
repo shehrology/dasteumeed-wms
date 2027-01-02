@@ -66,7 +66,7 @@ serve(async (req) => {
     // Fetch target profile and enforce role protection
     const { data: targetProfile } = await adminClient
       .from("profiles")
-      .select("id, role, email, full_name")
+      .select("id, role, status, email, full_name")
       .eq("id", userId)
       .maybeSingle();
 
@@ -77,10 +77,10 @@ serve(async (req) => {
       });
     }
 
-    if (PROTECTED_ROLES.has(String(targetProfile.role).toLowerCase())) {
+    if (PROTECTED_ROLES.has(String(targetProfile.role).toLowerCase()) && String(targetProfile.status).toLowerCase() === "active") {
       return new Response(
         JSON.stringify({
-          error: `Permanent deletion is blocked for ${targetProfile.role} accounts to preserve historical records. Use Account Replacement or Disable instead.`,
+          error: `Permanent deletion is blocked for active ${targetProfile.role} accounts. Disable or replace the account first.`,
         }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );

@@ -408,13 +408,13 @@ export function AdminUsersPage() {
                         <Button
                           variant="outline"
                           size="sm"
-                          disabled={isBusy || isProtectedRole || isSelf}
+                          disabled={isBusy || isSelf || (isProtectedRole && p.status === 'active')}
                           onClick={() => setPendingDeleteUser(p)}
                           className="border-red-300 text-red-700 hover:bg-red-50 disabled:opacity-40"
                           title={
-                            isProtectedRole
-                              ? 'Permanent deletion is disabled for Admin, President, Finance, Information Secretary & Chairman Committee to preserve historical records. Use Replace or Disable instead.'
-                              : 'Permanently delete this Verification account'
+                            isProtectedRole && p.status === 'active'
+                              ? 'Disable or replace this active account first before deleting it.'
+                              : 'Permanently delete this account'
                           }
                         >
                           <Trash2 className="h-3.5 w-3.5 mr-1" />
