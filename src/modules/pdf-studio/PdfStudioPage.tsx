@@ -133,6 +133,10 @@ const DEFAULT_DOCS: Record<TemplateId, DocumentInput> = {
     additionalRemarks: "Submitted for record; formal acceptance remains subject to executive review.",
     presidentName: "Komail Ali Khan",
     presidentSignatoryId: "sig-komail-ali-khan",
+    preparedBy: "Danyal Siraj",
+    preparedBySignatoryId: "sig-danyal-siraj",
+    includePreparedBy: true,
+    usePreparedByDigitalSignature: true,
     includeMemberSignature: true,
     includePresidentApprovalSignature: true,
     useMemberDigitalSignature: true,
@@ -1899,6 +1903,64 @@ export default function PdfStudioPage() {
                 )}
               </div>
 
+              <div className="border rounded p-2.5 bg-gray-50/70 space-y-2">
+                <label className="flex items-center gap-1.5 text-xs font-semibold cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={doc.includePreparedBy !== false}
+                    onChange={(e) => updateCurrentDoc({ includePreparedBy: e.target.checked })}
+                    className="accent-[#065F46]"
+                  />
+                  Prepared By
+                </label>
+                {doc.includePreparedBy !== false && (
+                  <>
+                    <select
+                      aria-label="Select Prepared By Signatory"
+                      value={doc.preparedBySignatoryId || "sig-danyal-siraj"}
+                      onChange={(e) => {
+                        const chosen = signatureProfiles.find((p) => p.id === e.target.value);
+                        updateCurrentDoc({
+                          includePreparedBy: true,
+                          preparedBySignatoryId: e.target.value,
+                          preparedBy: chosen?.fullName || doc.preparedBy,
+                        });
+                      }}
+                      className="w-full border rounded px-2.5 py-1.5 text-xs bg-white"
+                    >
+                      {signatureProfiles
+                        .filter((p) => p.isActive || p.id === (doc.preparedBySignatoryId || "sig-danyal-siraj"))
+                        .map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.fullName}{p.designation ? ` – ${p.designation}` : ""}{!p.isActive ? " (Inactive)" : ""}
+                          </option>
+                        ))}
+                    </select>
+                    <div className="flex gap-3 text-[11px]">
+                      <label className="flex items-center gap-1 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="rsg-prep-sig"
+                          checked={doc.usePreparedByDigitalSignature !== false}
+                          onChange={() => updateCurrentDoc({ usePreparedByDigitalSignature: true })}
+                          className="accent-[#065F46]"
+                        />
+                        Include Digital Signature
+                      </label>
+                      <label className="flex items-center gap-1 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="rsg-prep-sig"
+                          checked={doc.usePreparedByDigitalSignature === false}
+                          onChange={() => updateCurrentDoc({ usePreparedByDigitalSignature: false })}
+                          className="accent-[#065F46]"
+                        />
+                        Without Digital Signature
+                      </label>
+                    </div>
+                  </>
+                )}
+              </div>
               <div className="border rounded p-2.5 bg-gray-50/70 space-y-2">
                 <label className="flex items-center gap-1.5 text-xs font-semibold cursor-pointer">
                   <input

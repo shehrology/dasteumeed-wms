@@ -360,7 +360,16 @@ export const DocumentBodyView: React.FC<{
     const memberName = doc.memberName || memberProfile?.fullName || "Member";
     const memberDesig = doc.memberDesignation || memberProfile?.designation || "Member";
 
+    const preparedProfile = findSignatoryByIdOrName(
+      signatureProfiles,
+      doc.preparedBySignatoryId || "sig-danyal-siraj",
+      doc.preparedBy || "Danyal Siraj"
+    );
+    const preparedName = preparedProfile?.fullName || doc.preparedBy || "Danyal Siraj";
+    const preparedDesig = preparedProfile?.designation || "Information Secretary";
+
     const showMember = doc.includeMemberSignature !== false;
+    const showPrepared = doc.includePreparedBy !== false;
     const showPresident = doc.includePresidentApprovalSignature !== false;
 
     const memberSig =
@@ -372,6 +381,10 @@ export const DocumentBodyView: React.FC<{
         ? presidentProfile.imageDataUrl
         : null;
 
+    const preparedSig =
+      embedSigs && doc.usePreparedByDigitalSignature !== false && preparedProfile?.isActive
+        ? preparedProfile.imageDataUrl
+        : null;
     return (
       <div className="doc-standard-body space-y-4 text-black bg-white text-[11pt]">
         <div className="meta-row flex items-center justify-between gap-4 border-b border-gray-400 pb-1.5 text-[10pt] whitespace-nowrap text-black">
@@ -444,15 +457,19 @@ export const DocumentBodyView: React.FC<{
           </p>
         )}
 
-        {(showMember || showPresident) && (
+        {(showMember || showPrepared || showPresident) && (
           <div
             className={`signature-block grid ${
-              showMember && showPresident ? "grid-cols-2 gap-12" : "grid-cols-1 max-w-xs"
-            } pt-8 text-[11pt] text-black items-start`}
+              [showMember, showPrepared, showPresident].filter(Boolean).length === 3
+                ? "grid-cols-3 gap-6"
+                : [showMember, showPrepared, showPresident].filter(Boolean).length === 2
+                  ? "grid-cols-2 gap-10"
+                  : "grid-cols-1 max-w-xs"
+            } pt-8 text-[10.5pt] text-black items-start`}
           >
             {showMember && (
               <div className="space-y-1">
-                <p className="font-bold uppercase tracking-wider text-[10pt] text-black border-b border-black pb-1">
+                <p className="font-bold uppercase tracking-wider text-[9.5pt] text-black border-b border-black pb-1">
                   Submitted By (Resigning Member)
                 </p>
                 <p className="pt-1">
@@ -466,14 +483,47 @@ export const DocumentBodyView: React.FC<{
                 <div className="pt-2">
                   <div className="flex items-end gap-2">
                     <span className="font-semibold shrink-0 pb-0.5">Signature:</span>
-                    <div className="w-60 border-b border-black pb-1 min-h-[84px] flex items-end justify-center">
+                    <div className="flex-1 border-b border-black pb-1 min-h-[76px] flex items-end justify-center">
                       {memberSig && (
                         <SignatureImage
                           src={memberSig}
                           alt={`${memberName} Signature`}
-                          maxHeightPx={64}
-                          maxWidthPx={200}
+                          maxHeightPx={58}
+                          maxWidthPx={160}
                           scale={memberProfile?.scale}
+                          align="center"
+                        />
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {showPrepared && (
+              <div className="space-y-1">
+                <p className="font-bold uppercase tracking-wider text-[9.5pt] text-black border-b border-black pb-1">
+                  Prepared By
+                </p>
+                <p className="pt-1">
+                  <span className="font-semibold">Name: </span>
+                  <span>{preparedName}</span>
+                </p>
+                <p>
+                  <span className="font-semibold">Designation: </span>
+                  <span>{preparedDesig}</span>
+                </p>
+                <div className="pt-2">
+                  <div className="flex items-end gap-2">
+                    <span className="font-semibold shrink-0 pb-0.5">Signature:</span>
+                    <div className="flex-1 border-b border-black pb-1 min-h-[76px] flex items-end justify-center">
+                      {preparedSig && (
+                        <SignatureImage
+                          src={preparedSig}
+                          alt={`${preparedName} Signature`}
+                          maxHeightPx={58}
+                          maxWidthPx={160}
+                          scale={preparedProfile?.scale}
                           align="center"
                         />
                       )}
@@ -485,7 +535,7 @@ export const DocumentBodyView: React.FC<{
 
             {showPresident && (
               <div className="space-y-1">
-                <p className="font-bold uppercase tracking-wider text-[10pt] text-black border-b border-black pb-1">
+                <p className="font-bold uppercase tracking-wider text-[9.5pt] text-black border-b border-black pb-1">
                   Acknowledged / Reviewed By
                 </p>
                 <p className="pt-1">
@@ -499,13 +549,13 @@ export const DocumentBodyView: React.FC<{
                 <div className="pt-2">
                   <div className="flex items-end gap-2">
                     <span className="font-semibold shrink-0 pb-0.5">Signature:</span>
-                    <div className="w-60 border-b border-black pb-1 min-h-[84px] flex items-end justify-center">
+                    <div className="flex-1 border-b border-black pb-1 min-h-[76px] flex items-end justify-center">
                       {presidentSig && (
                         <SignatureImage
                           src={presidentSig}
                           alt={`${presidentName} Signature`}
-                          maxHeightPx={64}
-                          maxWidthPx={200}
+                          maxHeightPx={58}
+                          maxWidthPx={160}
                           scale={presidentProfile?.scale}
                           align="center"
                         />
