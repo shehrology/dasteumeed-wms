@@ -7,7 +7,7 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const PROTECTED_ROLES = new Set(["admin", "president", "finance"]);
+const PROTECTED_ROLES = new Set(["admin", "president", "finance", "information_secretary", "chairman_committee"]);
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {

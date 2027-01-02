@@ -13,7 +13,7 @@ import { getRoleDisplayName } from '../../lib/utils/roleColors';
 import { UserPlus, ShieldCheck, Ban, CheckCircle2, Trash2, AlertTriangle, KeyRound } from 'lucide-react';
 import { PasswordRequirements, isPasswordStrong } from '../../components/ui/PasswordRequirements';
 
-const SINGLE_SEAT_ROLES: UserRole[] = ['admin', 'president', 'finance'];
+const SINGLE_SEAT_ROLES: UserRole[] = ['admin', 'president', 'finance', 'information_secretary', 'chairman_committee'];
 
 export function AdminUsersPage() {
   const [profiles, setProfiles] = useState<Profile[]>([]);
@@ -255,7 +255,7 @@ export function AdminUsersPage() {
         <div>
           <h1 className="text-2xl font-bold text-gray-900">User Management</h1>
           <p className="text-sm text-gray-500">
-            Single active seat for Admin, President &amp; Finance (replace safely without losing history); multiple accounts allowed for Verification.
+            Single active seat for Admin, President, Finance, Information Secretary &amp; Chairman Committee (replace safely without losing history); multiple accounts allowed for Verification.
           </p>
         </div>
         <span className="px-2.5 py-1 rounded bg-primary-50 text-primary-700 text-xs font-medium">
@@ -297,8 +297,8 @@ export function AdminUsersPage() {
                 className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
               >
                 <option value="verification">Verification (Multiple Allowed)</option>
-                <option value="information_secretary">Information Secretary (Multiple Allowed)</option>
-                <option value="chairman_committee">Chairman Committee (Multiple Allowed)</option>
+                <option value="information_secretary">Information Secretary (Single Active Seat)</option>
+                <option value="chairman_committee">Chairman Committee (Single Active Seat)</option>
                 <option value="finance">Finance Officer (Single Active Seat)</option>
                 <option value="president">President (Single Active Seat)</option>
                 <option value="admin">Administrator (Single Active Seat)</option>
@@ -409,7 +409,7 @@ export function AdminUsersPage() {
                           className="border-red-300 text-red-700 hover:bg-red-50 disabled:opacity-40"
                           title={
                             isProtectedRole
-                              ? 'Permanent deletion is disabled for Admin, President & Finance to preserve historical records. Use Replace or Disable instead.'
+                              ? 'Permanent deletion is disabled for Admin, President, Finance, Information Secretary & Chairman Committee to preserve historical records. Use Replace or Disable instead.'
                               : 'Permanently delete this Verification account'
                           }
                         >

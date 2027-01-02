@@ -8,7 +8,7 @@ const corsHeaders = {
 };
 
 const ALLOWED_ROLES = new Set(["admin", "president", "finance", "verification", "information_secretary", "chairman_committee"]);
-const SINGLE_SEAT_ROLES = new Set(["admin", "president", "finance"]);
+const SINGLE_SEAT_ROLES = new Set(["admin", "president", "finance", "information_secretary", "chairman_committee"]);
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
