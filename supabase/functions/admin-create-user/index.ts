@@ -101,7 +101,7 @@ serve(async (req) => {
       email,
       password,
       email_confirm: true,
-      user_metadata: { full_name: fullName, role },
+      user_metadata: { full_name: fullName, role: existingHolder ? "verification" : role },
     });
 
     if (createErr || !created?.user) {
