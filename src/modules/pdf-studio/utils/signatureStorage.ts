@@ -552,8 +552,8 @@ export async function saveUserSignatureProfiles(
 // ============================================================================
 
 export async function recordPdfStudioAuditLog(params: {
-  actorUserId: string;
-  actorRole: string;
+  actorUserId?: string;
+  actorRole?: string;
   targetRole?: string | null;
   action: string;
   entityType: "signature" | "template" | "export";
@@ -562,21 +562,21 @@ export async function recordPdfStudioAuditLog(params: {
   details?: Record<string, unknown>;
 }): Promise<void> {
   try {
-    await supabase.from("pdf_studio_audit_logs").insert({
-      actor_user_id: params.actorUserId,
-      actor_role: params.actorRole,
-      target_role: params.targetRole ?? null,
-      action: params.action,
-      entity_type: params.entityType,
-      entity_id: params.entityId,
-      status: params.status,
-      details: params.details ?? {},
+    const { error } = await supabase.rpc("record_pdf_studio_audit_log", {
+      p_target_role: params.targetRole ?? null,
+      p_action: params.action,
+      p_entity_type: params.entityType,
+      p_entity_id: params.entityId,
+      p_status: params.status,
+      p_details: params.details ?? {},
     });
-  } catch {
-    // Non-blocking fallback
+    if (error) {
+      console.warn("PDF Studio audit RPC failed:", error.message);
+    }
+  } catch (err) {
+    console.warn("PDF Studio audit RPC error:", err);
   }
 }
-
 function collectLocalSignatureProfiles(): SignatureProfile[] {
   try {
     const merged = new Map<string, SignatureProfile>();
