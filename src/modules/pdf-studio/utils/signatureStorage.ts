@@ -514,6 +514,35 @@ export async function recordPdfStudioAuditLog(params: {
   }
 }
 
+function collectLocalSignatureProfiles(): SignatureProfile[] {
+  try {
+    const merged = new Map<string, SignatureProfile>();
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith(STORAGE_KEY)) continue;
+      const raw = localStorage.getItem(k);
+      if (!raw) continue;
+      const parsed = JSON.parse(raw) as SignatureProfile[];
+      if (!Array.isArray(parsed)) continue;
+      for (const p of parsed) {
+        if (!p || !p.id) continue;
+        const roleTag = k === STORAGE_KEY ? "admin" : k.replace(`${STORAGE_KEY}_`, "");
+        const prev = merged.get(p.id);
+        const candidate: SignatureProfile = {
+          ...p,
+          ownerRole: p.ownerRole || roleTag,
+          uploadedByRole: p.uploadedByRole || roleTag,
+        };
+        if (!prev || (!prev.imageDataUrl && candidate.imageDataUrl)) {
+          merged.set(p.id, candidate);
+        }
+      }
+    }
+    return merged.size > 0 ? Array.from(merged.values()) : DEFAULT_PROFILES;
+  } catch {
+    return DEFAULT_PROFILES;
+  }
+}
 export async function loadAllSignatureProfilesForAdmin(): Promise<SignatureProfile[]> {
   try {
     const { data, error } = await supabase
@@ -523,8 +552,8 @@ export async function loadAllSignatureProfilesForAdmin(): Promise<SignatureProfi
       )
       .order("updated_at", { ascending: false });
 
-    if (error || !data) {
-      return loadSignatureProfiles("admin");
+    if (error || !data || data.length === 0) {
+      return collectLocalSignatureProfiles();
     }
 
     return data.map((row) => ({
@@ -543,7 +572,7 @@ export async function loadAllSignatureProfilesForAdmin(): Promise<SignatureProfi
       updatedAt: String(row.updated_at || nowIso()),
     }));
   } catch {
-    return loadSignatureProfiles("admin");
+    return collectLocalSignatureProfiles();
   }
 }
 

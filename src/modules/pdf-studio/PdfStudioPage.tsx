@@ -519,13 +519,28 @@ export default function PdfStudioPage() {
   }, [activeRoleConfig, activeTemplate]);
 
   useEffect(() => {
-    if (!user?.id || !selectedRole || !activeRoleConfig) return;
+    if (!user?.id || !selectedRole) return;
     let cancelled = false;
-    void loadUserSignatureProfiles(user.id, selectedRole).then((loaded) => {
-      if (!cancelled) setSignatureProfiles(loaded);
+    const refresh = async () => {
+      const profiles =
+        selectedRole === "admin"
+          ? await loadAllSignatureProfilesForAdmin()
+          : await loadUserSignatureProfiles(user.id, selectedRole);
+      if (!cancelled) setSignatureProfiles(profiles);
+      if (selectedRole === "admin") {
+        const logs = await loadPdfStudioAuditLogs(100);
+        if (!cancelled) setAuditLogs(logs);
+      }
+    };
+    void refresh();
+    const unsub = subscribePdfStudioRealtime(() => {
+      void refresh();
     });
-    return () => { cancelled = true; };
-  }, [user?.id, selectedRole, activeRoleConfig]);
+    return () => {
+      cancelled = true;
+      unsub();
+    };
+  }, [user?.id, selectedRole]);
   const [sigModalOpen, setSigModalOpen] = useState<boolean>(() => isDigitalSignaturePath());
   const [pdfChoiceOpen, setPdfChoiceOpen] = useState(false);
   const [auditOpen, setAuditOpen] = useState(false);
