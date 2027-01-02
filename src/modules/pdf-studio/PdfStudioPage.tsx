@@ -1197,6 +1197,64 @@ export default function PdfStudioPage() {
             </div>
           )}
 
+          {activeTemplate === "warning_notice" && (
+            <div className="space-y-2">
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  placeholder="Recipient Name *"
+                  value={doc.memberName || ""}
+                  onChange={(e) => updateCurrentDoc({ memberName: e.target.value })}
+                  className="border rounded px-2.5 py-1.5 text-xs"
+                />
+                <input
+                  type="text"
+                  placeholder="Designation (optional)"
+                  value={doc.recipientDesignation || ""}
+                  onChange={(e) => updateCurrentDoc({ recipientDesignation: e.target.value })}
+                  className="border rounded px-2.5 py-1.5 text-xs"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <select
+                  value={doc.noticeType || "General Notice"}
+                  onChange={(e) => {
+                    const nextType = e.target.value as keyof typeof NOTICE_TYPE_PRESETS;
+                    const preset = NOTICE_TYPE_PRESETS[nextType];
+                    updateCurrentDoc({
+                      noticeType: nextType,
+                      subject: preset?.subject || doc.subject,
+                      contentHtml: preset?.contentHtml || doc.contentHtml,
+                    });
+                  }}
+                  className="border rounded px-2.5 py-1.5 text-xs bg-white"
+                >
+                  <option value="General Notice">General Notice</option>
+                  <option value="Official Warning">Official Warning</option>
+                  <option value="Explanation Required">Explanation Required</option>
+                  <option value="Administrative Reminder">Administrative Reminder</option>
+                  <option value="Final Warning">Final Warning</option>
+                </select>
+                <div>
+                  <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Response Deadline</label>
+                  <input
+                    type="date"
+                    value={doc.responseDeadline || ""}
+                    onChange={(e) => updateCurrentDoc({ responseDeadline: e.target.value })}
+                    className="w-full border rounded px-2.5 py-1.5 text-xs"
+                  />
+                </div>
+              </div>
+              <input
+                type="text"
+                placeholder="Required Action"
+                value={doc.requiredAction || ""}
+                onChange={(e) => updateCurrentDoc({ requiredAction: e.target.value })}
+                className="w-full border rounded px-2.5 py-1.5 text-xs"
+              />
+            </div>
+          )}
+
           {/* Rich Text Editor (Keyed by activeTemplate so each template stays independent) */}
           <div>
             <label className="block text-xs font-semibold text-gray-700 mb-1">
@@ -1896,63 +1954,6 @@ export default function PdfStudioPage() {
               </div>
             );
           })()}
-          {activeTemplate === "warning_notice" && (
-            <div className="space-y-2">
-              <div className="grid grid-cols-2 gap-2">
-                <input
-                  type="text"
-                  placeholder="Recipient Name *"
-                  value={doc.memberName || ""}
-                  onChange={(e) => updateCurrentDoc({ memberName: e.target.value })}
-                  className="border rounded px-2.5 py-1.5 text-xs"
-                />
-                <input
-                  type="text"
-                  placeholder="Designation (optional)"
-                  value={doc.recipientDesignation || ""}
-                  onChange={(e) => updateCurrentDoc({ recipientDesignation: e.target.value })}
-                  className="border rounded px-2.5 py-1.5 text-xs"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <select
-                  value={doc.noticeType || "General Notice"}
-                  onChange={(e) => {
-                    const nextType = e.target.value as keyof typeof NOTICE_TYPE_PRESETS;
-                    const preset = NOTICE_TYPE_PRESETS[nextType];
-                    updateCurrentDoc({
-                      noticeType: nextType,
-                      subject: preset?.subject || doc.subject,
-                      contentHtml: preset?.contentHtml || doc.contentHtml,
-                    });
-                  }}
-                  className="border rounded px-2.5 py-1.5 text-xs bg-white"
-                >
-                  <option value="General Notice">General Notice</option>
-                  <option value="Official Warning">Official Warning</option>
-                  <option value="Explanation Required">Explanation Required</option>
-                  <option value="Administrative Reminder">Administrative Reminder</option>
-                  <option value="Final Warning">Final Warning</option>
-                </select>
-                <div>
-                  <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Response Deadline</label>
-                  <input
-                    type="date"
-                    value={doc.responseDeadline || ""}
-                    onChange={(e) => updateCurrentDoc({ responseDeadline: e.target.value })}
-                    className="w-full border rounded px-2.5 py-1.5 text-xs"
-                  />
-                </div>
-              </div>
-              <input
-                type="text"
-                placeholder="Required Action"
-                value={doc.requiredAction || ""}
-                onChange={(e) => updateCurrentDoc({ requiredAction: e.target.value })}
-                className="w-full border rounded px-2.5 py-1.5 text-xs"
-              />
-            </div>
-          )}
           {activeTemplate === "donation_receipt" && (
             <div className="space-y-2">
               <div className="grid grid-cols-2 gap-2">
