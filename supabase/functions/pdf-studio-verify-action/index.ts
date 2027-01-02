@@ -1,11 +1,22 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+const ALLOWED_ORIGINS = new Set([
+  "https://dasteumeedwelfare.pages.dev",
+  "http://localhost:5173",
+  "http://localhost:4173",
+]);
+
+function buildCorsHeaders(req: Request): Record<string, string> {
+  const origin = req.headers.get("Origin") ?? "";
+  const allowOrigin = ALLOWED_ORIGINS.has(origin) ? origin : "https://dasteumeedwelfare.pages.dev";
+  return {
+    "Access-Control-Allow-Origin": allowOrigin,
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+}
 
 const ROLE_TEMPLATES: Record<string, string[]> = {
   president: [
@@ -46,7 +57,7 @@ const LETTERHEAD_ROLES = new Set(["admin", "president"]);
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { status: 200, headers: corsHeaders });
+    return new Response("ok", { status: 200, headers: buildCorsHeaders(req) });
   }
 
   try {
@@ -57,7 +68,7 @@ serve(async (req) => {
     if (!supabaseUrl || !serviceRoleKey || !authHeader) {
       return new Response(JSON.stringify({ error: "Missing server config or auth token." }), {
         status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { ...buildCorsHeaders(req), "Content-Type": "application/json" },
       });
     }
 
@@ -68,7 +79,7 @@ serve(async (req) => {
     if (callerErr || !callerData?.user) {
       return new Response(JSON.stringify({ error: "Invalid or expired session" }), {
         status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { ...buildCorsHeaders(req), "Content-Type": "application/json" },
       });
     }
 
@@ -82,7 +93,7 @@ serve(async (req) => {
     if (profileError || !profile || profile.status !== "active") {
       return new Response(JSON.stringify({ error: "Account is not active" }), {
         status: 403,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { ...buildCorsHeaders(req), "Content-Type": "application/json" },
       });
     }
 
@@ -91,7 +102,7 @@ serve(async (req) => {
     if (!allowedTemplates) {
       return new Response(JSON.stringify({ error: "Role is not authorized for PDF Studio" }), {
         status: 403,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { ...buildCorsHeaders(req), "Content-Type": "application/json" },
       });
     }
 
@@ -104,27 +115,27 @@ serve(async (req) => {
       if (role !== "admin") {
         return new Response(JSON.stringify({ error: "Administrator role required" }), {
           status: 403,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...buildCorsHeaders(req), "Content-Type": "application/json" },
         });
       }
     } else if (action === "download_letterhead") {
       if (!LETTERHEAD_ROLES.has(role)) {
         return new Response(JSON.stringify({ error: "Not authorized to download blank letterhead" }), {
           status: 403,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...buildCorsHeaders(req), "Content-Type": "application/json" },
         });
       }
     } else {
       if (!templateId || !allowedTemplates.includes(templateId)) {
         return new Response(JSON.stringify({ error: "Not authorized for this template" }), {
           status: 403,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...buildCorsHeaders(req), "Content-Type": "application/json" },
         });
       }
     }
 
     try {
-      await adminClient.from("audit_logs").insert({
+      const { error: auditErr } = await adminClient.from("audit_logs").insert({
         user_id: user.id,
         user_role: role,
         action: `pdf_studio_${action}`,
@@ -138,12 +149,12 @@ serve(async (req) => {
 
     return new Response(
       JSON.stringify({ authorized: true, role, templateId: templateId || null }),
-      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      { status: 200, headers: { ...buildCorsHeaders(req), "Content-Type": "application/json" } }
     );
   } catch (err) {
     return new Response(
       JSON.stringify({ error: err instanceof Error ? err.message : "Server error" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      { status: 500, headers: { ...buildCorsHeaders(req), "Content-Type": "application/json" } }
     );
   }
 });

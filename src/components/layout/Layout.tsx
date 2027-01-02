@@ -428,9 +428,9 @@ const formatNotifSender = (n: any) => {
                         <button type="button" onClick={() => { void handleMarkAllRead?.(); }} className="text-xs font-medium text-emerald-700 hover:text-emerald-800">Mark all read</button>
                       </div>
                       <div className="min-h-0 flex-1 divide-y divide-gray-100 overflow-y-auto overflow-x-hidden overscroll-contain">
-                        {notifications.filter((n: any) => !isDeleteNotif(n)).length === 0 ? (
+                        {visibleNotifications.length === 0 ? (
                           <p className="px-4 py-8 text-xs text-gray-500 text-center">No notifications yet.</p>
-                        ) : notifications.map((n: any, idx: number) => {
+                        ) : visibleNotifications.map((n: any, idx: number) => {
                           const t = resolveNotifTarget(n);
                           const deleteNotif = isDeleteNotif(n);
                           const financeBlocked = Boolean(isFinance && t.isApproved);
