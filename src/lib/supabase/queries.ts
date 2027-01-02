@@ -1017,7 +1017,7 @@ export async function getWelfareAidApprovalHistory(welfareAidId: string): Promis
     const { data, error } = await supabase
       .from('audit_logs')
       .select('*')
-      .eq('record_id', welfareAidId)
+      .eq('entity_id', welfareAidId)
       .order('created_at', { ascending: false });
 
     if (error || !data) {
