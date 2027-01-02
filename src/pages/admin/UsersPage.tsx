@@ -215,7 +215,7 @@ export function AdminUsersPage() {
       if ((data as any)?.error) throw new Error((data as any).error);
 
       setProfiles((prev) => prev.filter((item) => item.id !== target.id));
-      setSuccess(`Permanently deleted Verification account ${target.email}.`);
+      setSuccess(`Permanently deleted account ${target.email}.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to delete user.');
     } finally {
@@ -501,7 +501,7 @@ export function AdminUsersPage() {
                 <Trash2 className="h-5 w-5" />
               </div>
               <div className="flex-1">
-                <h3 className="text-base font-semibold text-gray-900">Permanently Delete Verification User</h3>
+                <h3 className="text-base font-semibold text-gray-900">Permanently Delete {getRoleDisplayName(pendingDeleteUser.role)} User</h3>
                 <p className="mt-1 text-sm text-gray-600">
                   Delete <span className="font-medium text-gray-900">{pendingDeleteUser.full_name} ({pendingDeleteUser.email})</span>? This permanently removes their login and profile. Shared organization records are not affected.
                 </p>

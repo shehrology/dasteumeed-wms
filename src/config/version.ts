@@ -11,7 +11,7 @@ export const DEVELOPER_NAME = 'Shehryar Khan';
 export const DEVELOPER_URL = 'https://www.instagram.com/shehrology';
 
 export const VERSION_HISTORY: VersionHistoryEntry[] = [
-  { version: '1.0.22', date: '2027-01-02' },
+  { version: '1.0.23', date: '2027-01-02' },
 ];
 
 export const CURRENT_VERSION = VERSION_HISTORY[0].version;
