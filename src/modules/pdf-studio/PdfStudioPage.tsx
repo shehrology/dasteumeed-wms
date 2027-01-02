@@ -1165,6 +1165,38 @@ export default function PdfStudioPage() {
             </div>
           )}
 
+          {activeTemplate === "membership_confirmation" && (
+            <div className="space-y-2">
+              <div className="grid grid-cols-2 gap-2">
+                <input type="text" placeholder="Member Full Name *" value={doc.memberName || ""} onChange={(e) => updateCurrentDoc({ memberName: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
+                <input type="text" placeholder="Father's Name (optional)" value={doc.fatherName || ""} onChange={(e) => updateCurrentDoc({ fatherName: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <input type="text" placeholder="Membership ID *" value={doc.membershipId || ""} onChange={(e) => updateCurrentDoc({ membershipId: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
+                <select value={doc.membershipCategory || "General Member"} onChange={(e) => updateCurrentDoc({ membershipCategory: e.target.value as DocumentInput["membershipCategory"] })} className="border rounded px-2.5 py-1.5 text-xs bg-white">
+                  <option value="General Member">General Member</option>
+                  <option value="Volunteer">Volunteer</option>
+                  <option value="Advisory Member">Advisory Member</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <input type="text" placeholder="Mobile Number (optional)" value={doc.memberPhone || ""} onChange={(e) => updateCurrentDoc({ memberPhone: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
+                <input type="text" placeholder="Complete Address (optional)" value={doc.completeAddress || ""} onChange={(e) => updateCurrentDoc({ completeAddress: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Approval Date</label>
+                  <input type="date" value={doc.approvalDate || ""} onChange={(e) => updateCurrentDoc({ approvalDate: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs w-full" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Effective Date</label>
+                  <input type="date" value={doc.effectiveDate || ""} onChange={(e) => updateCurrentDoc({ effectiveDate: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs w-full" />
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Rich Text Editor (Keyed by activeTemplate so each template stays independent) */}
           <div>
             <label className="block text-xs font-semibold text-gray-700 mb-1">
@@ -1724,37 +1756,6 @@ export default function PdfStudioPage() {
                     </div>
                   </>
                 )}
-              </div>
-            </div>
-          )}
-          {activeTemplate === "membership_confirmation" && (
-            <div className="space-y-2">
-              <div className="grid grid-cols-2 gap-2">
-                <input type="text" placeholder="Member Full Name *" value={doc.memberName || ""} onChange={(e) => updateCurrentDoc({ memberName: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
-                <input type="text" placeholder="Father's Name (optional)" value={doc.fatherName || ""} onChange={(e) => updateCurrentDoc({ fatherName: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <input type="text" placeholder="Membership ID *" value={doc.membershipId || ""} onChange={(e) => updateCurrentDoc({ membershipId: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
-                <select value={doc.membershipCategory || "General Member"} onChange={(e) => updateCurrentDoc({ membershipCategory: e.target.value as DocumentInput["membershipCategory"] })} className="border rounded px-2.5 py-1.5 text-xs bg-white">
-                  <option value="General Member">General Member</option>
-                  <option value="Volunteer">Volunteer</option>
-                  <option value="Advisory Member">Advisory Member</option>
-                  <option value="Other">Other</option>
-                </select>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <input type="text" placeholder="Mobile Number (optional)" value={doc.memberPhone || ""} onChange={(e) => updateCurrentDoc({ memberPhone: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
-                <input type="text" placeholder="Complete Address (optional)" value={doc.completeAddress || ""} onChange={(e) => updateCurrentDoc({ completeAddress: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Approval Date</label>
-                  <input type="date" value={doc.approvalDate || ""} onChange={(e) => updateCurrentDoc({ approvalDate: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs w-full" />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-medium text-gray-500 mb-0.5">Effective Date</label>
-                  <input type="date" value={doc.effectiveDate || ""} onChange={(e) => updateCurrentDoc({ effectiveDate: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs w-full" />
-                </div>
               </div>
             </div>
           )}
