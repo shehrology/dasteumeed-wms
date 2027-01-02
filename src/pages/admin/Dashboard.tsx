@@ -8,7 +8,7 @@ import { Button } from '../../components/ui/Button';
 import { Badge, RoleBadge } from '../../components/ui/Badge';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { FinancialStatisticsSection } from '../../components/FinancialStatisticsSection';
-import { cn, formatCurrency, formatNumber } from "../../lib/utils/helpers";;
+import { cn, formatCurrency, formatNumber } from "../../lib/utils/helpers";
 import {
   DollarSign,
   FileText,

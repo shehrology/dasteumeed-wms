@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import {
   X,
   Upload,
@@ -321,7 +321,7 @@ export const AddSignatoryWizardModal: React.FC<AddSignatoryWizardModalProps> = (
                     {isProcessing ? "Processing..." : previewUrl ? "Replace Image" : "Upload Image"}
                     <input
                       type="file"
-                      accept="image/*"
+                      accept=".png,.jpg,.jpeg,.webp"
                       onChange={handleFileInput}
                       disabled={isProcessing}
                       className="hidden"
