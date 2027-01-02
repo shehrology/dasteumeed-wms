@@ -1,4 +1,4 @@
-﻿import { saveBlobFile } from "./downloadHelper";
+import { saveBlobFile } from "./downloadHelper";
 import {
   AlignmentType,
   BorderStyle,
@@ -467,7 +467,7 @@ function buildSectionHeading(text: string): Paragraph {
 
 function dataUrlToBytes(dataUrl: string): Uint8Array {
   const base64 = dataUrl.split(",")[1] || "";
-  const bin = atob(base64);
+  let bin = ''; try { bin = atob(base64); } catch { return new Uint8Array(0); }
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   return bytes;
@@ -1578,7 +1578,7 @@ function buildExtraTemplateBody(
         new TextRun({ text: docInput.title, bold: true, size: 28, font: FONT_EN, color: COLOR_GREEN }),
       ],
     }),
-    ...(buildExtraMetadataTable(docInput) ? [buildExtraMetadataTable(docInput)!] : []),
+    ...(() => { const t = buildExtraMetadataTable(docInput); return t ? [t] : []; })(),
     ...htmlToDocxBlocks(docInput.contentHtml, 22, false),
   ];
 

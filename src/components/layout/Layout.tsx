@@ -78,7 +78,8 @@ export function RoleLayout({ children, allowedRoles, title }: LayoutProps) {
         .from('notifications')
         .select('id,title,description,link,metadata,actor_id,created_at,is_read')
         .or(`recipient_id.eq.${user.id},user_id.eq.${user.id}`).order('created_at', { ascending: false }).limit(50);
-      if (error) { console.error('Layout notifications fetch error:', error); } if (!error && Array.isArray(data)) {
+      if (error) { console.error('Layout notifications fetch error:', error); }
+      if (!error && Array.isArray(data)) {
         setNotifications((data || []).map((n) => ({ ...n, message: String((n as { description?: string }).description || '') })));
       }
     } catch {
@@ -113,20 +114,6 @@ const formatNotifSender = (n: any) => {
   if (meta.actor_name) return meta.actor_role ? String(meta.actor_name) + " (" + String(meta.actor_role) + ")" : String(meta.actor_name); return 'System';
 };
   const unreadCount = notifications.filter(n => !n.is_read).length;
-
-  const markAllRead = async () => {
-    if (!user?.id || unreadCount === 0) return;
-    try {
-      await supabase
-        .from('notifications')
-        .update({ is_read: true })
-        .or(`recipient_id.eq.${user.id},user_id.eq.${user.id}`)
-        .eq('is_read', false);
-      setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
-    } catch {
-      // ignore if table/policy not active yet
-    }
-  };
 
   const hasAccess = profile && allowedRoles.includes(profile.role);
 
