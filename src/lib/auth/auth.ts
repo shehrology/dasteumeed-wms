@@ -67,6 +67,8 @@ export function getRoleLabel(role: UserRole): string {
     finance: 'Finance Officer',
     president: 'President',
     verification: '/verification/dashboard',
+    information_secretary: 'Information Secretary',
+    chairman_committee: 'Chairman Committee',
   };
   return labels[role];
 }

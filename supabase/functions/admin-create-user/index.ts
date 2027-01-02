@@ -7,7 +7,7 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const ALLOWED_ROLES = new Set(["admin", "president", "finance", "verification"]);
+const ALLOWED_ROLES = new Set(["admin", "president", "finance", "verification", "information_secretary", "chairman_committee"]);
 const SINGLE_SEAT_ROLES = new Set(["admin", "president", "finance"]);
 
 serve(async (req) => {

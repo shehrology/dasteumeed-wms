@@ -297,6 +297,8 @@ export function AdminUsersPage() {
                 className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
               >
                 <option value="verification">Verification (Multiple Allowed)</option>
+                <option value="information_secretary">Information Secretary (Multiple Allowed)</option>
+                <option value="chairman_committee">Chairman Committee (Multiple Allowed)</option>
                 <option value="finance">Finance Officer (Single Active Seat)</option>
                 <option value="president">President (Single Active Seat)</option>
                 <option value="admin">Administrator (Single Active Seat)</option>

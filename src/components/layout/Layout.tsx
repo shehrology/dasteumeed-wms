@@ -36,7 +36,7 @@ import {
 
 interface LayoutProps {
   children: ReactNode;
-  allowedRoles: ('admin' | 'finance' | 'president' | 'verification')[];
+  allowedRoles: ('admin' | 'finance' | 'president' | 'verification' | 'information_secretary' | 'chairman_committee')[];
   title: string;
 }
 
@@ -213,7 +213,7 @@ const formatNotifSender = (n: any) => {
   };
 
   const navItems = React.useMemo(() => {
-    const items: { label: string; href: string; icon: React.ReactNode; roles: ('admin'|'finance'|'president'|'verification')[] }[] = [];
+    const items: { label: string; href: string; icon: React.ReactNode; roles: ('admin'|'finance'|'president'|'verification'|'information_secretary'|'chairman_committee')[] }[] = [];
 
     if (isAdmin) {
       items.push(
@@ -257,7 +257,33 @@ const formatNotifSender = (n: any) => {
         { label: 'Query History', href: '/verification/query-history', icon: <ClipboardList className="h-5 w-5" />, roles: ['verification'] },
       );
     }
+    if (profile?.role === 'information_secretary') {
+      items.push(
+        { label: 'Dashboard', href: '/information_secretary/dashboard', icon: <LayoutDashboard className="h-5 w-5" />, roles: ['information_secretary'] },
+        { label: 'Organization Info', href: '/information_secretary/organization-info', icon: <Building2 className="h-5 w-5" />, roles: ['information_secretary'] },
+        { label: 'Donations', href: '/information_secretary/donations', icon: <Wallet className="h-5 w-5" />, roles: ['information_secretary'] },
+        { label: 'Welfare Aid', href: '/information_secretary/welfare-aid', icon: <Heart className="h-5 w-5" />, roles: ['information_secretary'] },
+        { label: 'Statements', href: '/information_secretary/statements', icon: <FileText className="h-5 w-5" />, roles: ['information_secretary'] },
+        { label: 'Summary', href: '/information_secretary/summary', icon: <BarChart2 className="h-5 w-5" />, roles: ['information_secretary'] },
+        { label: 'Financial Reporting', href: '/information_secretary/financial-reporting', icon: <BarChart3 className="h-5 w-5" />, roles: ['information_secretary'] },
+        { label: 'Query', href: '/information_secretary/query', icon: <ClipboardList className="h-5 w-5" />, roles: ['information_secretary'] },
+        { label: 'Query History', href: '/information_secretary/query-history', icon: <ClipboardList className="h-5 w-5" />, roles: ['information_secretary'] },
+      );
+    }
 
+    if (profile?.role === 'chairman_committee') {
+      items.push(
+        { label: 'Dashboard', href: '/chairman_committee/dashboard', icon: <LayoutDashboard className="h-5 w-5" />, roles: ['chairman_committee'] },
+        { label: 'Organization Info', href: '/chairman_committee/organization-info', icon: <Building2 className="h-5 w-5" />, roles: ['chairman_committee'] },
+        { label: 'Donations', href: '/chairman_committee/donations', icon: <Wallet className="h-5 w-5" />, roles: ['chairman_committee'] },
+        { label: 'Welfare Aid', href: '/chairman_committee/welfare-aid', icon: <Heart className="h-5 w-5" />, roles: ['chairman_committee'] },
+        { label: 'Statements', href: '/chairman_committee/statements', icon: <FileText className="h-5 w-5" />, roles: ['chairman_committee'] },
+        { label: 'Summary', href: '/chairman_committee/summary', icon: <BarChart2 className="h-5 w-5" />, roles: ['chairman_committee'] },
+        { label: 'Financial Reporting', href: '/chairman_committee/financial-reporting', icon: <BarChart3 className="h-5 w-5" />, roles: ['chairman_committee'] },
+        { label: 'Query', href: '/chairman_committee/query', icon: <ClipboardList className="h-5 w-5" />, roles: ['chairman_committee'] },
+        { label: 'Query History', href: '/chairman_committee/query-history', icon: <ClipboardList className="h-5 w-5" />, roles: ['chairman_committee'] },
+      );
+    }
     if (isPresident) {
       items.push(
         { label: 'Dashboard', href: '/president/dashboard', icon: <LayoutDashboard className="h-5 w-5" />, roles: ['president'] },
@@ -272,12 +298,24 @@ const formatNotifSender = (n: any) => {
       );
     }
 
-    return items.filter(item => item.roles.includes(profile?.role as 'admin'|'finance'|'president'|'verification'));
+    return items.filter(item => item.roles.includes(profile?.role as 'admin'|'finance'|'president'|'verification'|'information_secretary'|'chairman_committee'));
   }, [isAdmin, isFinance, isPresident, profile?.role]);
   // 1-hour inactivity timeout is now centrally enforced by AuthContext.
 
 
   const currentRole = profile?.role || '';
+  const isInfoSec = currentRole === 'information_secretary';
+  const isChairman = currentRole === 'chairman_committee';
+  const sidebarTheme = isInfoSec
+    ? 'bg-slate-100 border-slate-300'
+    : isChairman
+      ? 'bg-amber-50/70 border-amber-200'
+      : 'bg-white border-gray-200';
+  const headerTheme = isInfoSec
+    ? 'bg-slate-50 border-slate-300'
+    : isChairman
+      ? 'bg-amber-50/60 border-amber-200'
+      : 'bg-white border-gray-200';
   const roleBasePath = `/${currentRole}`;
 
   return (
@@ -292,7 +330,7 @@ const formatNotifSender = (n: any) => {
 
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-gray-200 transform transition-transform duration-200 lg:translate-x-0',
+          'fixed inset-y-0 left-0 z-50 w-64 border-r transform transition-transform duration-200 lg:translate-x-0', sidebarTheme,
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         )}
         aria-label="Main navigation"
@@ -349,7 +387,7 @@ const formatNotifSender = (n: any) => {
       </aside>
 
       <div className="lg:pl-64">
-        <header className="sticky top-0 z-30 bg-white border-b border-gray-200">
+        <header className={cn("sticky top-0 z-30 border-b", headerTheme)}>
           <div className="flex items-center justify-between h-16 px-4 sm:px-6 lg:px-8">
             <button
               className="lg:hidden p-2 text-gray-500 hover:text-gray-700"
@@ -514,7 +552,7 @@ const formatNotifSender = (n: any) => {
   );
 }
 
-export function RoleOutlet({ allowedRoles, title, children }: { allowedRoles: ('admin'|'finance'|'president'|'verification')[]; title: string; children?: React.ReactNode }) {
+export function RoleOutlet({ allowedRoles, title, children }: { allowedRoles: ('admin'|'finance'|'president'|'verification'|'information_secretary'|'chairman_committee')[]; title: string; children?: React.ReactNode }) {
   return (
     <RoleLayout allowedRoles={allowedRoles} title={title}>
       {children ?? <Outlet />}

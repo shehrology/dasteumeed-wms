@@ -23,6 +23,8 @@ const ROLE_BADGE: Record<string, string> = {
   president: 'bg-purple-100 text-purple-700',
   finance: 'bg-emerald-100 text-emerald-700',
   verification: 'bg-amber-100 text-amber-800',
+  information_secretary: 'bg-slate-200 text-slate-800',
+  chairman_committee: 'bg-amber-100 text-stone-800',
 };
 
 const formatRecordType = (t: string) =>
@@ -351,7 +353,7 @@ export function VerificationQueryHistoryPage({ activeOnly = false }: { activeOnl
               </p>
             ) : (
               responses.map((r) => {
-                const isVerification = (r.author_role as string) === 'verification';
+                const isVerification = ['verification', 'information_secretary', 'chairman_committee'].includes(r.author_role as string);
                 const roleBadge = ROLE_BADGE[r.author_role] || 'bg-gray-100 text-gray-700';
                 return (
                   <div

@@ -50,7 +50,7 @@ import { PresidentAuditPage } from './pages/president/AuditPage';
 import { RoleLayout } from './components/layout/Layout';
 import { LoadingSpinner } from './components/ui/LoadingSpinner';
 
-type AppRole = 'admin' | 'finance' | 'president' | 'verification';
+type AppRole = 'admin' | 'finance' | 'president' | 'verification' | 'information_secretary' | 'chairman_committee';
 
 function getRoleDashboardPath(role?: string | null): string | null {
   switch (role) {
@@ -62,6 +62,10 @@ function getRoleDashboardPath(role?: string | null): string | null {
       return '/president/dashboard';
     case 'verification':
       return '/verification/dashboard';
+    case 'information_secretary':
+      return '/information_secretary/dashboard';
+    case 'chairman_committee':
+      return '/chairman_committee/dashboard';
     default:
       return null;
   }
@@ -261,6 +265,64 @@ function VerificationRoutes() {
   );
 }
 
+function InformationSecretaryRoutes() {
+  return (
+    <RequireRole allowedRoles={['information_secretary']}>
+      <RoleLayout allowedRoles={['information_secretary']} title="Information Secretary Dashboard">
+        <Routes>
+          <Route path="dashboard" element={<PresidentDashboard />} />
+          <Route path="organization-info" element={<OrganizationInfoPage />} />
+          <Route path="donations" element={<PresidentDonationsPage />} />
+          <Route path="donations/:id" element={<PresidentDonationDetailPage />} />
+          <Route path="welfare-aid" element={<PresidentAidPage />} />
+          <Route path="welfare-aid/:id" element={<PresidentAidDetailPage />} />
+          <Route path="aid" element={<PresidentAidPage />} />
+          <Route path="aid/:id" element={<PresidentAidDetailPage />} />
+          <Route path="statements" element={<PresidentStatementsPage />} />
+          <Route path="statements/:id" element={<PresidentStatementDetailPage />} />
+          <Route path="summary" element={<PresidentSummaryPage />} />
+          <Route path="financial-reporting" element={<FinancialReportingPage />} />
+          <Route path="query" element={<VerificationQueryHistoryPage activeOnly />} />
+          <Route path="query-history" element={<VerificationQueryHistoryPage />} />
+          <Route path="profile" element={<ProfilePage />} />
+          <Route path="notifications" element={<NotificationHistory />} />
+          <Route path="" element={<Navigate to="dashboard" replace />} />
+          <Route path="*" element={<Navigate to="dashboard" replace />} />
+        </Routes>
+      </RoleLayout>
+    </RequireRole>
+  );
+}
+
+function ChairmanCommitteeRoutes() {
+  return (
+    <RequireRole allowedRoles={['chairman_committee']}>
+      <RoleLayout allowedRoles={['chairman_committee']} title="Chairman Committee Dashboard">
+        <Routes>
+          <Route path="dashboard" element={<PresidentDashboard />} />
+          <Route path="organization-info" element={<OrganizationInfoPage />} />
+          <Route path="donations" element={<PresidentDonationsPage />} />
+          <Route path="donations/:id" element={<PresidentDonationDetailPage />} />
+          <Route path="welfare-aid" element={<PresidentAidPage />} />
+          <Route path="welfare-aid/:id" element={<PresidentAidDetailPage />} />
+          <Route path="aid" element={<PresidentAidPage />} />
+          <Route path="aid/:id" element={<PresidentAidDetailPage />} />
+          <Route path="statements" element={<PresidentStatementsPage />} />
+          <Route path="statements/:id" element={<PresidentStatementDetailPage />} />
+          <Route path="summary" element={<PresidentSummaryPage />} />
+          <Route path="financial-reporting" element={<FinancialReportingPage />} />
+          <Route path="query" element={<VerificationQueryHistoryPage activeOnly />} />
+          <Route path="query-history" element={<VerificationQueryHistoryPage />} />
+          <Route path="profile" element={<ProfilePage />} />
+          <Route path="notifications" element={<NotificationHistory />} />
+          <Route path="" element={<Navigate to="dashboard" replace />} />
+          <Route path="*" element={<Navigate to="dashboard" replace />} />
+        </Routes>
+      </RoleLayout>
+    </RequireRole>
+  );
+}
+
 function AppRoutes() {
   const { user, profile, loading } = useAuth();
 
@@ -293,6 +355,8 @@ function AppRoutes() {
         <Route path="/finance/*" element={<FinanceRoutes />} />
         <Route path="/president/*" element={<PresidentRoutes />} />
         <Route path="/verification/*" element={<VerificationRoutes />} />
+        <Route path="/information_secretary/*" element={<InformationSecretaryRoutes />} />
+        <Route path="/chairman_committee/*" element={<ChairmanCommitteeRoutes />} />
         <Route
           path="/profile"
           element={
@@ -305,7 +369,7 @@ function AppRoutes() {
           path="/notifications"
           element={
             <RequireAuth>
-              <RoleLayout allowedRoles={['admin', 'finance', 'president', 'verification']} title="Notification History">
+              <RoleLayout allowedRoles={['admin', 'finance', 'president', 'verification', 'information_secretary', 'chairman_committee']} title="Notification History">
                 <NotificationHistory />
               </RoleLayout>
             </RequireAuth>
