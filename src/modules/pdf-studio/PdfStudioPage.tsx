@@ -1255,6 +1255,44 @@ export default function PdfStudioPage() {
             </div>
           )}
 
+          {activeTemplate === "experience_certificate" && (
+            <div className="space-y-2">
+              <div className="grid grid-cols-2 gap-2">
+                <input type="text" placeholder="Recipient Full Name *" value={doc.memberName || ""} onChange={(e) => updateCurrentDoc({ memberName: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
+                <input type="text" placeholder="Father's Name (optional)" value={doc.fatherName || ""} onChange={(e) => updateCurrentDoc({ fatherName: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <input type="text" placeholder="Designation / Role *" value={doc.memberDesignation || ""} onChange={(e) => updateCurrentDoc({ memberDesignation: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
+                <input type="text" placeholder="Service Period (optional)" value={doc.servicePeriod || ""} onChange={(e) => updateCurrentDoc({ servicePeriod: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
+              </div>
+              <select value={doc.certificateType || "Experience Certificate"} onChange={(e) => updateCurrentDoc({ certificateType: e.target.value as DocumentInput["certificateType"] })} className="w-full border rounded px-2.5 py-1.5 text-xs bg-white">
+                <option value="Experience Certificate">Experience Certificate</option>
+                <option value="Appreciation Certificate">Appreciation Certificate</option>
+              </select>
+              <input type="text" placeholder="Description of Services (optional)" value={doc.serviceDescription || ""} onChange={(e) => updateCurrentDoc({ serviceDescription: e.target.value })} className="w-full border rounded px-2.5 py-1.5 text-xs" />
+              <input type="text" placeholder="Additional Remarks (optional)" value={doc.additionalRemarks || ""} onChange={(e) => updateCurrentDoc({ additionalRemarks: e.target.value })} className="w-full border rounded px-2.5 py-1.5 text-xs" />
+            </div>
+          )}
+
+          {activeTemplate === "volunteer_certificate" && (
+            <div className="space-y-2">
+              <div className="grid grid-cols-2 gap-2">
+                <input type="text" placeholder="Volunteer Name *" value={doc.memberName || ""} onChange={(e) => updateCurrentDoc({ memberName: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
+                <input type="text" placeholder="Father's Name (optional)" value={doc.fatherName || ""} onChange={(e) => updateCurrentDoc({ fatherName: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <input type="text" placeholder="Volunteer Role *" value={doc.volunteerRole || ""} onChange={(e) => updateCurrentDoc({ volunteerRole: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
+                <input type="text" placeholder="Mobile Number (optional)" value={doc.memberPhone || ""} onChange={(e) => updateCurrentDoc({ memberPhone: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <input type="text" placeholder="Service Period *" value={doc.servicePeriod || ""} onChange={(e) => updateCurrentDoc({ servicePeriod: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
+                <input type="text" placeholder="Initiative / Activity *" value={doc.activityInitiative || ""} onChange={(e) => updateCurrentDoc({ activityInitiative: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
+              </div>
+              <input type="text" placeholder="Description of Contribution (optional)" value={doc.contributionSummary || ""} onChange={(e) => updateCurrentDoc({ contributionSummary: e.target.value })} className="w-full border rounded px-2.5 py-1.5 text-xs" />
+              <input type="text" placeholder="Additional Remarks (optional)" value={doc.additionalRemarks || ""} onChange={(e) => updateCurrentDoc({ additionalRemarks: e.target.value })} className="w-full border rounded px-2.5 py-1.5 text-xs" />
+            </div>
+          )}
+
           {/* Rich Text Editor (Keyed by activeTemplate so each template stays independent) */}
           <div>
             <label className="block text-xs font-semibold text-gray-700 mb-1">
@@ -1817,24 +1855,6 @@ export default function PdfStudioPage() {
               </div>
             </div>
           )}
-          {activeTemplate === "experience_certificate" && (
-            <div className="space-y-2">
-              <div className="grid grid-cols-2 gap-2">
-                <input type="text" placeholder="Recipient Full Name *" value={doc.memberName || ""} onChange={(e) => updateCurrentDoc({ memberName: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
-                <input type="text" placeholder="Father's Name (optional)" value={doc.fatherName || ""} onChange={(e) => updateCurrentDoc({ fatherName: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <input type="text" placeholder="Designation / Role *" value={doc.memberDesignation || ""} onChange={(e) => updateCurrentDoc({ memberDesignation: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
-                <input type="text" placeholder="Service Period (optional)" value={doc.servicePeriod || ""} onChange={(e) => updateCurrentDoc({ servicePeriod: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
-              </div>
-              <select value={doc.certificateType || "Experience Certificate"} onChange={(e) => updateCurrentDoc({ certificateType: e.target.value as DocumentInput["certificateType"] })} className="w-full border rounded px-2.5 py-1.5 text-xs bg-white">
-                <option value="Experience Certificate">Experience Certificate</option>
-                <option value="Appreciation Certificate">Appreciation Certificate</option>
-              </select>
-              <input type="text" placeholder="Description of Services (optional)" value={doc.serviceDescription || ""} onChange={(e) => updateCurrentDoc({ serviceDescription: e.target.value })} className="w-full border rounded px-2.5 py-1.5 text-xs" />
-              <input type="text" placeholder="Additional Remarks (optional)" value={doc.additionalRemarks || ""} onChange={(e) => updateCurrentDoc({ additionalRemarks: e.target.value })} className="w-full border rounded px-2.5 py-1.5 text-xs" />
-            </div>
-          )}
           {activeTemplate === "meeting_attendance" && (() => {
             const rows = doc.attendanceRows || [];
             const statuses: Array<"Present" | "Absent" | "Excused" | "Late"> = ["Present", "Absent", "Excused", "Late"];
@@ -2094,24 +2114,6 @@ export default function PdfStudioPage() {
                   )}
                 </div>
               </div>
-            </div>
-          )}
-          {activeTemplate === "volunteer_certificate" && (
-            <div className="space-y-2">
-              <div className="grid grid-cols-2 gap-2">
-                <input type="text" placeholder="Volunteer Name *" value={doc.memberName || ""} onChange={(e) => updateCurrentDoc({ memberName: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
-                <input type="text" placeholder="Father's Name (optional)" value={doc.fatherName || ""} onChange={(e) => updateCurrentDoc({ fatherName: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <input type="text" placeholder="Volunteer Role *" value={doc.volunteerRole || ""} onChange={(e) => updateCurrentDoc({ volunteerRole: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
-                <input type="text" placeholder="Mobile Number (optional)" value={doc.memberPhone || ""} onChange={(e) => updateCurrentDoc({ memberPhone: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <input type="text" placeholder="Service Period *" value={doc.servicePeriod || ""} onChange={(e) => updateCurrentDoc({ servicePeriod: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
-                <input type="text" placeholder="Initiative / Activity *" value={doc.activityInitiative || ""} onChange={(e) => updateCurrentDoc({ activityInitiative: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
-              </div>
-              <input type="text" placeholder="Description of Contribution (optional)" value={doc.contributionSummary || ""} onChange={(e) => updateCurrentDoc({ contributionSummary: e.target.value })} className="w-full border rounded px-2.5 py-1.5 text-xs" />
-              <input type="text" placeholder="Additional Remarks (optional)" value={doc.additionalRemarks || ""} onChange={(e) => updateCurrentDoc({ additionalRemarks: e.target.value })} className="w-full border rounded px-2.5 py-1.5 text-xs" />
             </div>
           )}
           {/* RATION SLIP: Delivery Personnel */}
