@@ -5,6 +5,7 @@ import { LetterheadFrame } from "./LetterheadFrame";
 import { DocumentBodyView } from "../templates/DocumentBodyView";
 import { A4_WIDTH_PX, A4_HEIGHT_PX, extractFlowBlocks } from "../../utils/pagination";
 import { downloadDocumentPdf } from "../../utils/documentPdf";
+import { recordPdfStudioAuditLog } from "../../utils/signatureStorage";
 
 interface PaginatedPreviewProps {
   doc: DocumentInput;
@@ -169,6 +170,8 @@ export const PaginatedPreview: React.FC<PaginatedPreviewProps> = ({
     try {
       const safeRef = (doc.referenceNo || "blank").replace(/[^a-zA-Z0-9-_]/g, "-");
       await downloadDocumentPdf(clone, `Dast-e-Umeed-ration_slip-blank-${safeRef}.pdf`, "ration_slip");
+      void recordPdfStudioAuditLog({ action: 'export_blank_ration_pdf', entityType: 'export', entityId: 'ration_slip', status: 'success', details: { format: 'pdf', ref: safeRef } });
+      void recordPdfStudioAuditLog({ action: 'export_blank_ration_pdf', entityType: 'export', entityId: 'ration_slip', status: 'success', details: { format: 'pdf', ref: safeRef } });
     } catch (err) {
       console.error("Blank Ration PDF download failed.", err);
       alert("Blank PDF download failed. Please try again. / خالی پی ڈی ایف ڈاؤن لوڈ میں مسئلہ آیا۔");

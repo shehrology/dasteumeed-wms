@@ -1,6 +1,7 @@
-﻿import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { getAuditLogs } from '../../lib/supabase/queries';
 import { supabase } from '../../lib/supabase/client';
+import { loadPdfStudioAuditLogs } from '../../modules/pdf-studio/utils/signatureStorage';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
@@ -324,6 +325,7 @@ export function SystemAuditLogs() {
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [selectedLog, setSelectedLog] = useState<ExtendedAuditLog | null>(null);
+  const [pdfAuditLogs, setPdfAuditLogs] = useState<Awaited<ReturnType<typeof loadPdfStudioAuditLogs>>>([]);
 
   useEffect(() => {
     const loadAllUsers = async () => {
@@ -363,6 +365,8 @@ export function SystemAuditLogs() {
       setData(response.data as ExtendedAuditLog[]);
       setTotalPages(Math.max(1, response.total_pages));
       setTotalCount(response.count);
+      const pdfLogs = await loadPdfStudioAuditLogs(50);
+      setPdfAuditLogs(pdfLogs);
     } catch (err) {
       console.error('Failed to fetch audit logs:', err);
     } finally {
@@ -606,6 +610,49 @@ export function SystemAuditLogs() {
         </CardContent>
       </Card>
 
+
+      {/* PDF Studio Export & Audit Logs */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle className="text-lg">
+            PDF Studio Exports & Activity ({formatNumber(pdfAuditLogs.length)})
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-x-auto rounded-xl border border-gray-200">
+            <table className="min-w-full divide-y divide-gray-200 text-sm">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Date & Time</th>
+                  <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Role</th>
+                  <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Action</th>
+                  <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Entity</th>
+                  <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100 bg-white">
+                {pdfAuditLogs.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-6 text-center text-gray-500">
+                      No PDF Studio export logs recorded yet.
+                    </td>
+                  </tr>
+                ) : (
+                  pdfAuditLogs.map((entry) => (
+                    <tr key={entry.id}>
+                      <td className="px-3 py-2.5 text-xs text-gray-700 whitespace-nowrap">{formatDateTime(entry.created_at)}</td>
+                      <td className="px-3 py-2.5 text-xs text-gray-700 whitespace-nowrap">{entry.actor_role || 'system'}</td>
+                      <td className="px-3 py-2.5 text-xs font-medium text-gray-900 whitespace-nowrap">{humanize(entry.action)}</td>
+                      <td className="px-3 py-2.5 text-xs text-gray-700 whitespace-nowrap">{entry.entity_type}: {entry.entity_id}</td>
+                      <td className="px-3 py-2.5 text-xs text-gray-700 whitespace-nowrap">{entry.status}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
       {/* Details Modal */}
       {selectedLog && (() => {
         const effAction = getEffectiveAction(selectedLog);
