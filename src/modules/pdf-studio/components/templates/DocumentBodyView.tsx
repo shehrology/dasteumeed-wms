@@ -684,71 +684,56 @@ export const DocumentBodyView: React.FC<{
       Boolean(doc.contentHtml) &&
       doc.contentHtml.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, "").trim() !== "";
 
+    const joinReasonText =
+      doc.joinReason && doc.joinReason.trim() !== ""
+        ? doc.joinReason
+        : "I want to join Dast-e-Umeed Welfare to contribute my time and skills toward helping deserving families in our community with dignity, transparency, and compassion.";
+
     return (
-      <div className="doc-standard-body space-y-3 text-black bg-white text-[10.5pt]">
-        <div className="meta-row flex items-center justify-between gap-4 border-b border-gray-400 pb-1.5 text-[10pt] whitespace-nowrap">
+      <div className="doc-standard-body space-y-3.5 text-black bg-white text-[10.5pt]">
+        <div className="meta-row flex items-center justify-between gap-4 border-b border-black pb-1.5 text-[10pt] whitespace-nowrap">
           <div><span className="font-bold">Ref. No.: </span><span>{doc.referenceNo || "—"}</span></div>
           <div><span className="font-bold">Date: </span><span>{formatOfficialDate(doc.date)}</span></div>
         </div>
 
-        <div className="bg-[#ECFDF5] border-l-4 border-[#065F46] px-3 py-2 flex items-center justify-between gap-3">
-          <h2 className="text-[13pt] font-bold text-[#065F46] tracking-tight m-0">
+        <div className="border-y-2 border-black px-3 py-2 flex items-center justify-between gap-3 bg-gray-50">
+          <h2 className="text-[13pt] font-bold text-black uppercase tracking-wide m-0">
             Membership Application Form
           </h2>
-          <span className="text-[9pt] font-semibold uppercase tracking-wider text-[#065F46] bg-white border border-[#065F46]/30 px-2 py-0.5 rounded whitespace-nowrap">
+          <span className="text-[9pt] font-semibold uppercase tracking-wider text-black bg-white border border-black px-2 py-0.5 whitespace-nowrap">
             {doc.membershipCategory || "General Member"}
           </span>
         </div>
 
-        <div className="space-y-1">
-          <div className="bg-[#065F46] text-white text-[9pt] font-bold uppercase tracking-wider px-2.5 py-1">
+        <div className="space-y-0">
+          <div className="bg-gray-100 border border-black border-b-0 text-black text-[9pt] font-bold uppercase tracking-wider px-2.5 py-1">
             1. Applicant Information
           </div>
-          <table className="w-full border-collapse border border-gray-400 text-[10pt]">
+          <table className="w-full border-collapse border border-black text-[10pt]">
             <tbody>
-              <tr className="border-b border-gray-300">
-                <td className="w-1/2 px-2.5 py-1.5 border-r border-gray-300">
-                  <div className="text-[8pt] uppercase text-gray-500 font-semibold">Full Name</div>
+              <tr className="border-b border-black">
+                <td className="w-1/2 px-2.5 py-2 border-r border-black">
+                  <div className="text-[8pt] uppercase text-gray-600 font-semibold">Full Name</div>
                   <div className="font-medium text-black" dir="auto">{doc.memberName || "—"}</div>
                 </td>
-                <td className="w-1/2 px-2.5 py-1.5">
-                  <div className="text-[8pt] uppercase text-gray-500 font-semibold">Father&apos;s Name</div>
+                <td className="w-1/2 px-2.5 py-2">
+                  <div className="text-[8pt] uppercase text-gray-600 font-semibold">Father&apos;s Name</div>
                   <div className="font-medium text-black" dir="auto">{doc.fatherName || "—"}</div>
                 </td>
               </tr>
-              <tr className="border-b border-gray-300">
-                <td className="px-2.5 py-1.5 border-r border-gray-300">
-                  <div className="text-[8pt] uppercase text-gray-500 font-semibold">Date of Birth</div>
-                  <div className="text-black">{doc.dateOfBirth ? formatOfficialDate(doc.dateOfBirth) : "—"}</div>
+              <tr className="border-b border-black">
+                <td className="px-2.5 py-2 border-r border-black">
+                  <div className="text-[8pt] uppercase text-gray-600 font-semibold">WhatsApp Number</div>
+                  <div className="text-black" dir="ltr">{doc.whatsappNumber || doc.memberPhone || "—"}</div>
                 </td>
-                <td className="px-2.5 py-1.5">
-                  <div className="text-[8pt] uppercase text-gray-500 font-semibold">Membership Category</div>
+                <td className="px-2.5 py-2">
+                  <div className="text-[8pt] uppercase text-gray-600 font-semibold">Membership Category</div>
                   <div className="text-black">{doc.membershipCategory || "General Member"}</div>
                 </td>
               </tr>
-              <tr className="border-b border-gray-300">
-                <td className="px-2.5 py-1.5 border-r border-gray-300">
-                  <div className="text-[8pt] uppercase text-gray-500 font-semibold">Mobile Number</div>
-                  <div className="text-black" dir="ltr">{doc.memberPhone || "—"}</div>
-                </td>
-                <td className="px-2.5 py-1.5">
-                  <div className="text-[8pt] uppercase text-gray-500 font-semibold">WhatsApp Number</div>
-                  <div className="text-black" dir="ltr">{doc.whatsappNumber || "—"}</div>
-                </td>
-              </tr>
-              <tr className="border-b border-gray-300">
-                <td className="px-2.5 py-1.5 border-r border-gray-300">
-                  <div className="text-[8pt] uppercase text-gray-500 font-semibold">Occupation</div>
-                  <div className="text-black" dir="auto">{doc.occupation || "—"}</div>
-                </td>
-                <td className="px-2.5 py-1.5">
-                  <div className="text-[8pt] uppercase text-gray-500 font-semibold">Education</div>
-                  <div className="text-black" dir="auto">{doc.education || "—"}</div>
-                </td>
-              </tr>
               <tr>
-                <td colSpan={2} className="px-2.5 py-1.5">
-                  <div className="text-[8pt] uppercase text-gray-500 font-semibold">Complete Address</div>
+                <td colSpan={2} className="px-2.5 py-2">
+                  <div className="text-[8pt] uppercase text-gray-600 font-semibold">Complete Address</div>
                   <div className="text-black" dir="auto">{doc.completeAddress || "—"}</div>
                 </td>
               </tr>
@@ -756,16 +741,16 @@ export const DocumentBodyView: React.FC<{
           </table>
         </div>
 
-        <div className="space-y-1.5">
-          <div className="bg-[#065F46] text-white text-[9pt] font-bold uppercase tracking-wider px-2.5 py-1">
+        <div className="space-y-0">
+          <div className="bg-gray-100 border border-black border-b-0 text-black text-[9pt] font-bold uppercase tracking-wider px-2.5 py-1">
             2. Statement &amp; Declaration
           </div>
-          <div className="border border-gray-400 px-3 py-2 text-[9.5pt] space-y-1.5" dir="auto">
+          <div className="border border-black px-3 py-2.5 text-[9.5pt] space-y-2" dir="auto">
             <div>
-              <strong>Why do you want to join Dast-e-Umeed Welfare?</strong>{" "}
-              <span>{doc.joinReason || "—"}</span>
+              <strong>Why do you want to join Dast-e-Umeed Welfare?</strong>
+              <p className="mt-0.5 leading-snug text-black">{joinReasonText}</p>
             </div>
-            <div className="border-t border-gray-200 pt-1.5">
+            <div className="border-t border-gray-400 pt-2">
               <strong>Applicant Declaration:</strong>{" "}
               <span>
                 {doc.applicantDeclaration ||
@@ -783,7 +768,7 @@ export const DocumentBodyView: React.FC<{
         )}
 
         {sigCount > 0 && (
-          <div className={`signature-block grid ${sigGridClass} pt-5 text-[10pt] items-start`}>
+          <div className={`signature-block grid ${sigGridClass} pt-6 text-[10pt] items-start`}>
             {showApplicant && (
               <div className="space-y-1">
                 <p className="font-bold uppercase text-[9pt] border-b border-black pb-0.5">Applicant Signature</p>
@@ -796,7 +781,7 @@ export const DocumentBodyView: React.FC<{
             {showPrepared && (
               <div className="space-y-1">
                 <p className="font-bold uppercase text-[9pt] border-b border-black pb-0.5">Prepared By</p>
-                <p className="text-[9.5pt]"><strong>{preparedName}</strong><br /><span className="text-[8.5pt] text-gray-600">{preparedDesig}</span></p>
+                <p className="text-[9.5pt]"><strong>{preparedName}</strong><br /><span className="text-[8.5pt] text-gray-700">{preparedDesig}</span></p>
                 <div className="border-b border-black pb-1 min-h-[50px] flex items-end justify-center">
                   {preparedSig && <SignatureImage src={preparedSig} alt={preparedName} maxHeightPx={46} maxWidthPx={150} scale={preparedProfile?.scale} align="center" />}
                 </div>
@@ -805,7 +790,7 @@ export const DocumentBodyView: React.FC<{
             {showApproved && (
               <div className="space-y-1">
                 <p className="font-bold uppercase text-[9pt] border-b border-black pb-0.5">Approved By</p>
-                <p className="text-[9.5pt]"><strong>{approvedName}</strong><br /><span className="text-[8.5pt] text-gray-600">{approvedDesig}</span></p>
+                <p className="text-[9.5pt]"><strong>{approvedName}</strong><br /><span className="text-[8.5pt] text-gray-700">{approvedDesig}</span></p>
                 <div className="border-b border-black pb-1 min-h-[50px] flex items-end justify-center">
                   {approvedSig && <SignatureImage src={approvedSig} alt={approvedName} maxHeightPx={46} maxWidthPx={150} scale={approvedProfile?.scale} align="center" />}
                 </div>

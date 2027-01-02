@@ -176,7 +176,7 @@ const DEFAULT_DOCS: Record<TemplateId, DocumentInput> = {
     occupation: "",
     education: "",
     membershipCategory: "General Member",
-    joinReason: "",
+    joinReason: "I want to join Dast-e-Umeed Welfare to contribute my time and skills toward helping deserving families in our community with dignity, transparency, and compassion.",
     applicantDeclaration: "I declare that the above information is accurate and I agree to follow the rules of Dast-e-Umeed Welfare.",
     applicationStatus: "Pending",
     presidentName: "Komail Ali Khan",
@@ -1570,8 +1570,8 @@ export default function PdfStudioPage() {
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-[10px] font-medium text-gray-500 mb-0.5">Date of Birth</label>
-                  <input type="date" value={doc.dateOfBirth || ""} onChange={(e) => updateCurrentDoc({ dateOfBirth: e.target.value })} className="w-full border rounded px-2.5 py-1.5 text-xs" />
+                  <label className="block text-[10px] font-medium text-gray-500 mb-0.5">WhatsApp Number *</label>
+                  <input type="text" placeholder="e.g. 0300-1234567" value={doc.whatsappNumber || ""} onChange={(e) => updateCurrentDoc({ whatsappNumber: e.target.value })} className="w-full border rounded px-2.5 py-1.5 text-xs" />
                 </div>
                 <div>
                   <label className="block text-[10px] font-medium text-gray-500 mb-0.5">Membership Category</label>
@@ -1583,16 +1583,17 @@ export default function PdfStudioPage() {
                   </select>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                <input type="text" placeholder="Mobile Number *" value={doc.memberPhone || ""} onChange={(e) => updateCurrentDoc({ memberPhone: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
-                <input type="text" placeholder="WhatsApp (optional)" value={doc.whatsappNumber || ""} onChange={(e) => updateCurrentDoc({ whatsappNumber: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <input type="text" placeholder="Occupation (optional)" value={doc.occupation || ""} onChange={(e) => updateCurrentDoc({ occupation: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
-                <input type="text" placeholder="Education (optional)" value={doc.education || ""} onChange={(e) => updateCurrentDoc({ education: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
-              </div>
               <input type="text" placeholder="Complete Address *" value={doc.completeAddress || ""} onChange={(e) => updateCurrentDoc({ completeAddress: e.target.value })} className="w-full border rounded px-2.5 py-1.5 text-xs" />
-              <input type="text" placeholder="Why do you want to join Dast-e-Umeed?" value={doc.joinReason || ""} onChange={(e) => updateCurrentDoc({ joinReason: e.target.value })} className="w-full border rounded px-2.5 py-1.5 text-xs" />
+              <div>
+                <label className="block text-[10px] font-medium text-gray-500 mb-0.5">Why do you want to join Dast-e-Umeed Welfare?</label>
+                <textarea
+                  rows={2}
+                  placeholder="Why do you want to join Dast-e-Umeed Welfare?"
+                  value={doc.joinReason ?? "I want to join Dast-e-Umeed Welfare to contribute my time and skills toward helping deserving families in our community with dignity, transparency, and compassion."}
+                  onChange={(e) => updateCurrentDoc({ joinReason: e.target.value })}
+                  className="w-full border rounded px-2.5 py-1.5 text-xs resize-none"
+                />
+              </div>
             </div>
           )}
 
