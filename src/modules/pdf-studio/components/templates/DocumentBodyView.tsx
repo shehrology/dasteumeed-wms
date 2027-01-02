@@ -920,8 +920,69 @@ export const DocumentBodyView: React.FC<{
     const absentCount = rows.filter((r) => r.status === "Absent").length;
     const excusedCount = rows.filter((r) => r.status === "Excused").length;
     const lateCount = rows.filter((r) => r.status === "Late").length;
-    const presidentProfile = findSignatoryByIdOrName(signatureProfiles, doc.presidentSignatoryId, doc.presidentName || "Komail Ali Khan");
-    const presidentSig = embedSigs && doc.usePresidentApprovalDigitalSignature !== false && presidentProfile?.isActive ? presidentProfile.imageDataUrl : null;
+
+    const startTimeLabel = doc.meetingTime ? formatMeetingTime(doc.meetingTime) : "";
+    const endTimeLabel = doc.meetingEndTime ? formatMeetingTime(doc.meetingEndTime) : "";
+    const timeDisplay =
+      startTimeLabel && endTimeLabel
+        ? `${startTimeLabel.replace(/\s*PKT$/i, "")} – ${endTimeLabel}`
+        : startTimeLabel || endTimeLabel || "—";
+
+    const parseMinutes = (val?: string): number | null => {
+      if (!val) return null;
+      const m = /^(\d{1,2}):(\d{2})$/.exec(val.trim());
+      if (!m) return null;
+      const hh = Number(m[1]);
+      const mm = Number(m[2]);
+      return hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59 ? hh * 60 + mm : null;
+    };
+    const startMins = parseMinutes(doc.meetingTime);
+    const endMins = parseMinutes(doc.meetingEndTime);
+    let durationLabel = "";
+    if (startMins !== null && endMins !== null && endMins > startMins) {
+      const diff = endMins - startMins;
+      const hrs = Math.floor(diff / 60);
+      const mins = diff % 60;
+      durationLabel = [
+        hrs > 0 ? `${hrs} hr${hrs > 1 ? "s" : ""}` : "",
+        mins > 0 ? `${mins} min` : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
+    }
+
+    const hasContent =
+      Boolean(doc.contentHtml) &&
+      doc.contentHtml.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, "").trim() !== "";
+
+    const preparedProfile = findSignatoryByIdOrName(
+      signatureProfiles,
+      doc.preparedBySignatoryId || "sig-danyal-siraj",
+      doc.preparedBy || "Danyal Siraj"
+    );
+    const approvedProfile = findSignatoryByIdOrName(
+      signatureProfiles,
+      doc.approvedBySignatoryId || doc.presidentSignatoryId || "sig-komail-ali-khan",
+      doc.approvedBy || doc.presidentName || "Komail Ali Khan"
+    );
+    const showPrepared = doc.includePreparedBy !== false;
+    const showApproved = doc.includeApprovedBy !== false;
+    const preparedName = preparedProfile?.fullName || doc.preparedBy || "Danyal Siraj";
+    const preparedDesig = preparedProfile?.designation || "Information Secretary";
+    const approvedName = approvedProfile?.fullName || doc.approvedBy || doc.presidentName || "Komail Ali Khan";
+    const approvedDesig = approvedProfile?.designation || "President";
+    const preparedSig =
+      embedSigs && doc.usePreparedByDigitalSignature !== false && preparedProfile?.isActive
+        ? preparedProfile.imageDataUrl
+        : null;
+    const useApprovedDigital =
+      doc.useApprovedByDigitalSignature !== undefined
+        ? doc.useApprovedByDigitalSignature
+        : doc.usePresidentApprovalDigitalSignature !== false;
+    const approvedSig =
+      embedSigs && useApprovedDigital && approvedProfile?.isActive
+        ? approvedProfile.imageDataUrl
+        : null;
 
     return (
       <div className="doc-standard-body space-y-3 text-black bg-white text-[11pt]">
@@ -932,11 +993,18 @@ export const DocumentBodyView: React.FC<{
         <div className="border-b border-black pb-1.5 text-[12pt] font-bold text-[#065F46]">
           Meeting Attendance Sheet
         </div>
-        <div className="grid grid-cols-3 gap-2 text-xs border border-gray-300 p-2">
-          <div><strong>Venue / Platform:</strong> {doc.meetingLocation || "—"}</div>
-          <div><strong>Time:</strong> {doc.meetingTime || "—"}</div>
-          <div><strong>Type:</strong> {doc.meetingType || "General"}</div>
+        <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs border border-gray-300 p-2">
+          <div><strong>Venue / Platform:</strong> <span dir="auto">{doc.meetingLocation || "—"}</span></div>
+          <div><strong>Type:</strong> {doc.meetingType || "General Meeting"}</div>
+          <div><strong>Time:</strong> {timeDisplay}</div>
+          <div><strong>Total Duration:</strong> {durationLabel || "—"}</div>
         </div>
+        {hasContent && (
+          <div
+            className="rich-doc-content text-[11pt] leading-[1.25] text-justify"
+            dangerouslySetInnerHTML={{ __html: doc.contentHtml }}
+          />
+        )}
         <table className="w-full border-collapse border border-black text-xs">
           <thead>
             <tr className="bg-gray-100">
@@ -944,7 +1012,6 @@ export const DocumentBodyView: React.FC<{
               <th className="border border-black px-2 py-1 text-left">Member Name</th>
               <th className="border border-black px-2 py-1 text-left">Designation</th>
               <th className="border border-black px-2 py-1 text-center">Status</th>
-              
             </tr>
           </thead>
           <tbody>
@@ -965,15 +1032,32 @@ export const DocumentBodyView: React.FC<{
           <span>Excused: {excusedCount}</span>
           <span>Late: {lateCount}</span>
         </div>
-        {doc.includePresidentApprovalSignature !== false && (
-          <div className="signature-block grid grid-cols-1 max-w-xs pt-12 text-[11pt]">
-            <div className="space-y-1">
-              <p className="font-bold uppercase text-[10pt] border-b border-black pb-1">Verified By (President)</p>
-              <p className="pt-1">{presidentProfile?.fullName || doc.presidentName || "Komail Ali Khan"}</p>
-              <div className="w-60 border-b border-black pb-1 min-h-[76px] flex items-end justify-center">
-                {presidentSig && <SignatureImage src={presidentSig} alt="President Signature" maxHeightPx={60} maxWidthPx={190} scale={presidentProfile?.scale} align="center" />}
+        {(showPrepared || showApproved) && (
+          <div className={`signature-block grid ${showPrepared && showApproved ? "grid-cols-2 gap-10" : "grid-cols-1 max-w-xs"} pt-8 text-[11pt] items-start`}>
+            {showPrepared && (
+              <div className="space-y-1">
+                <p className="font-bold uppercase text-[10pt] border-b border-black pb-1">Prepared By</p>
+                <p className="pt-1"><strong>{preparedName}</strong> ({preparedDesig})</p>
+                <div className="flex items-end gap-2 pt-2">
+                  <span className="font-semibold pb-0.5">Signature:</span>
+                  <div className="flex-1 min-w-[140px] max-w-[200px] border-b border-black pb-1 min-h-[76px] flex items-end justify-center">
+                    {preparedSig && <SignatureImage src={preparedSig} alt={preparedName} maxHeightPx={60} maxWidthPx={180} scale={preparedProfile?.scale} align="center" />}
+                  </div>
+                </div>
               </div>
-            </div>
+            )}
+            {showApproved && (
+              <div className="space-y-1">
+                <p className="font-bold uppercase text-[10pt] border-b border-black pb-1">Approved By</p>
+                <p className="pt-1"><strong>{approvedName}</strong> ({approvedDesig})</p>
+                <div className="flex items-end gap-2 pt-2">
+                  <span className="font-semibold pb-0.5">Signature:</span>
+                  <div className="flex-1 min-w-[140px] max-w-[200px] border-b border-black pb-1 min-h-[76px] flex items-end justify-center">
+                    {approvedSig && <SignatureImage src={approvedSig} alt={approvedName} maxHeightPx={60} maxWidthPx={180} scale={approvedProfile?.scale} align="center" />}
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

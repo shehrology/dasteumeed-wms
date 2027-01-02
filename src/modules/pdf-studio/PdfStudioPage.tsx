@@ -251,9 +251,18 @@ const DEFAULT_DOCS: Record<TemplateId, DocumentInput> = {
     meetingTitle: "Meeting Attendance Sheet",
     meetingLocation: "Via WhatsApp",
     meetingTime: "16:00",
+    meetingEndTime: "17:00",
     meetingType: "General Meeting",
     presidentName: "Komail Ali Khan",
     presidentSignatoryId: "sig-komail-ali-khan",
+    preparedBy: "Danyal Siraj",
+    preparedBySignatoryId: "sig-danyal-siraj",
+    approvedBy: "Komail Ali Khan",
+    approvedBySignatoryId: "sig-komail-ali-khan",
+    includePreparedBy: true,
+    includeApprovedBy: true,
+    usePreparedByDigitalSignature: true,
+    useApprovedByDigitalSignature: true,
     attendanceRows: [
       { id: "att-1", name: "Tabassam Ji", designation: "Member", status: "Present", signatureNote: "" },
       { id: "att-2", name: "Hasnain", designation: "Finance Officer", status: "Present", signatureNote: "" },
@@ -1362,6 +1371,189 @@ export default function PdfStudioPage() {
             </div>
           )}
 
+          {activeTemplate === "meeting_attendance" && (() => {
+            const rows = doc.attendanceRows || [];
+            const statuses: Array<"Present" | "Absent" | "Excused" | "Late"> = ["Present", "Absent", "Excused", "Late"];
+            const setRowStatus = (id: string, status: "Present" | "Absent" | "Excused" | "Late") => {
+              updateCurrentDoc({
+                attendanceRows: rows.map((r) => (r.id === id ? { ...r, status } : r)),
+              });
+            };
+            const availableForBucket = (bucket: "Present" | "Absent" | "Excused" | "Late") =>
+              rows.filter((r) => r.name.trim() !== "" && r.status !== bucket);
+
+            const parseMins = (t?: string) => {
+              if (!t) return null;
+              const m = /^(\d{1,2}):(\d{2})$/.exec(t.trim());
+              if (!m) return null;
+              const hh = Number(m[1]);
+              const mm = Number(m[2]);
+              return hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59 ? hh * 60 + mm : null;
+            };
+            const startMins = parseMins(doc.meetingTime);
+            const endMins = parseMins(doc.meetingEndTime);
+            const durationMins = startMins !== null && endMins !== null ? endMins - startMins : null;
+            const durationLabel =
+              durationMins !== null && durationMins > 0
+                ? [
+                    Math.floor(durationMins / 60) > 0
+                      ? `${Math.floor(durationMins / 60)} hr${Math.floor(durationMins / 60) > 1 ? "s" : ""}`
+                      : "",
+                    durationMins % 60 > 0 ? `${durationMins % 60} min` : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")
+                : "";
+            const invalidTimeRange = durationMins !== null && durationMins <= 0;
+
+            return (
+              <div className="space-y-2.5 border rounded p-2.5 bg-gray-50/70">
+                <div className="space-y-2">
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <div>
+                      <label className="block text-[10px] font-medium text-gray-500 mb-0.5">Venue / Platform</label>
+                      <input
+                        type="text"
+                        placeholder="Venue / Platform"
+                        value={doc.meetingLocation || ""}
+                        onChange={(e) => updateCurrentDoc({ meetingLocation: e.target.value })}
+                        className="w-full border rounded px-2 py-1 text-xs bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-medium text-gray-500 mb-0.5">Meeting Type</label>
+                      <select
+                        value={doc.meetingType || "General Meeting"}
+                        onChange={(e) => updateCurrentDoc({ meetingType: e.target.value })}
+                        className="w-full border rounded px-2 py-1 text-xs bg-white"
+                      >
+                        <option value="General Meeting">General Meeting</option>
+                        <option value="Annual Meeting">Annual Meeting</option>
+                        <option value="Executive Meeting">Executive Meeting</option>
+                        <option value="Emergency Meeting">Emergency Meeting</option>
+                        <option value="Committee Meeting">Committee Meeting</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <div>
+                      <label className="block text-[10px] font-medium text-gray-500 mb-0.5">
+                        From Time {doc.meetingTime ? `(${formatMeetingTime(doc.meetingTime).replace(/\s*PKT$/i, "")})` : ""}
+                      </label>
+                      <input
+                        type="time"
+                        value={doc.meetingTime || "16:00"}
+                        onChange={(e) => updateCurrentDoc({ meetingTime: e.target.value })}
+                        className="w-full border rounded px-2 py-1 text-xs bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-medium text-gray-500 mb-0.5">
+                        To Time {doc.meetingEndTime ? `(${formatMeetingTime(doc.meetingEndTime).replace(/\s*PKT$/i, "")})` : ""}
+                      </label>
+                      <input
+                        type="time"
+                        value={doc.meetingEndTime || ""}
+                        onChange={(e) => updateCurrentDoc({ meetingEndTime: e.target.value })}
+                        className="w-full border rounded px-2 py-1 text-xs bg-white"
+                      />
+                    </div>
+                  </div>
+                  {(durationLabel || invalidTimeRange) && (
+                    <div
+                      className={`text-[11px] px-2 py-1 rounded border ${
+                        invalidTimeRange
+                          ? "bg-amber-50 border-amber-300 text-amber-800"
+                          : "bg-emerald-50 border-emerald-200 text-[#065F46] font-medium"
+                      }`}
+                    >
+                      {invalidTimeRange
+                        ? "To Time must be after From Time to calculate total duration."
+                        : `Total Duration: ${durationLabel}`}
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold">Attendance by Status ({rows.length} Total)</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateCurrentDoc({
+                        attendanceRows: [
+                          ...rows,
+                          { id: "att-" + Date.now(), name: "", designation: "Member", status: "Present", signatureNote: "" },
+                        ],
+                      })
+                    }
+                    className="px-2 py-1 rounded bg-[#065F46] text-white text-[11px] font-semibold cursor-pointer"
+                  >
+                    + Add Member
+                  </button>
+                </div>
+
+                {statuses.map((bucket) => {
+                  const bucketRows = rows.filter((r) => r.status === bucket);
+                  const candidates = availableForBucket(bucket);
+                  return (
+                    <div key={bucket} className="border rounded bg-white p-2 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold text-[#065F46]">
+                          {bucket} ({bucketRows.length})
+                        </span>
+                        <select
+                          value=""
+                          onChange={(e) => {
+                            if (e.target.value) setRowStatus(e.target.value, bucket);
+                          }}
+                          className="border rounded px-1.5 py-0.5 text-[11px] bg-gray-50 max-w-[180px]"
+                        >
+                          <option value="">+ Select member for {bucket}</option>
+                          {candidates.map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.name} ({c.status})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      {bucketRows.length === 0 ? (
+                        <p className="text-[11px] text-gray-400">No members in {bucket}</p>
+                      ) : (
+                        <div className="space-y-1">
+                          {bucketRows.map((r) => (
+                            <div key={r.id} className="flex items-center justify-between gap-1.5 text-xs border-t pt-1">
+                              <input
+                                type="text"
+                                placeholder="Member Name"
+                                value={r.name}
+                                onChange={(e) =>
+                                  updateCurrentDoc({
+                                    attendanceRows: rows.map((x) => (x.id === r.id ? { ...x, name: e.target.value } : x)),
+                                  })
+                                }
+                                className="flex-1 border rounded px-2 py-0.5 text-xs"
+                              />
+                              <select
+                                value={r.status}
+                                onChange={(e) => setRowStatus(r.id, e.target.value as AttendanceStatus)}
+                                className="border rounded px-1.5 py-0.5 text-[11px] bg-white"
+                              >
+                                {statuses.map((s) => (
+                                  <option key={s} value={s}>{s}</option>
+                                ))}
+                              </select>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })()}
+
           {/* Rich Text Editor (Keyed by activeTemplate so each template stays independent) */}
           <div>
             <label className="block text-xs font-semibold text-gray-700 mb-1">
@@ -1924,125 +2116,140 @@ export default function PdfStudioPage() {
               </div>
             </div>
           )}
-          {activeTemplate === "meeting_attendance" && (() => {
-            const rows = doc.attendanceRows || [];
-            const statuses: Array<"Present" | "Absent" | "Excused" | "Late"> = ["Present", "Absent", "Excused", "Late"];
-            const setRowStatus = (id: string, status: "Present" | "Absent" | "Excused" | "Late") => {
-              updateCurrentDoc({
-                attendanceRows: rows.map((r) => (r.id === id ? { ...r, status } : r)),
-              });
-            };
-            const availableForBucket = (bucket: "Present" | "Absent" | "Excused" | "Late") =>
-              rows.filter((r) => r.name.trim() !== "" && r.status !== bucket);
-
-            return (
-              <div className="space-y-2.5 border rounded p-2.5 bg-gray-50/70">
-                <div className="grid grid-cols-3 gap-1.5">
-                  <input
-                    type="text"
-                    placeholder="Venue / Platform"
-                    value={doc.meetingLocation || ""}
-                    onChange={(e) => updateCurrentDoc({ meetingLocation: e.target.value })}
-                    className="border rounded px-2 py-1 text-xs bg-white"
-                  />
-                  <input
-                    type="time"
-                    value={doc.meetingTime || "16:00"}
-                    onChange={(e) => updateCurrentDoc({ meetingTime: e.target.value })}
-                    className="border rounded px-2 py-1 text-xs bg-white"
-                  />
-                  <select
-                    value={doc.meetingType || "General Meeting"}
-                    onChange={(e) => updateCurrentDoc({ meetingType: e.target.value })}
-                    className="border rounded px-2 py-1 text-xs bg-white"
-                  >
-                    <option value="General Meeting">General Meeting</option>
-                    <option value="Annual Meeting">Annual Meeting</option>
-                    <option value="Executive Meeting">Executive Meeting</option>
-                    <option value="Emergency Meeting">Emergency Meeting</option>
-                    <option value="Committee Meeting">Committee Meeting</option>
-                  </select>
+          {activeTemplate === "meeting_attendance" && (
+            <div className="space-y-2.5 pt-1">
+              <div className="border rounded p-2.5 bg-gray-50/70 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11px] font-semibold text-gray-700">Prepared By</p>
+                  <label className="flex items-center gap-1.5 text-[11px] cursor-pointer text-gray-600">
+                    <input
+                      type="checkbox"
+                      checked={doc.includePreparedBy === false}
+                      onChange={(e) => updateCurrentDoc({ includePreparedBy: !e.target.checked })}
+                      className="accent-[#065F46]"
+                    />
+                    None (Hide)
+                  </label>
                 </div>
 
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold">Attendance by Status ({rows.length} Total)</span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateCurrentDoc({
-                        attendanceRows: [
-                          ...rows,
-                          { id: "att-" + Date.now(), name: "", designation: "Member", status: "Present", signatureNote: "" },
-                        ],
-                      })
-                    }
-                    className="px-2 py-1 rounded bg-[#065F46] text-white text-[11px] font-semibold cursor-pointer"
-                  >
-                    + Add Member
-                  </button>
-                </div>
+                {doc.includePreparedBy !== false && (
+                  <>
+                    <select
+                      aria-label="Select Prepared By Signatory"
+                      value={doc.preparedBySignatoryId || "sig-danyal-siraj"}
+                      onChange={(e) => {
+                        const chosen = signatureProfiles.find((p) => p.id === e.target.value);
+                        updateCurrentDoc({
+                          includePreparedBy: true,
+                          preparedBySignatoryId: e.target.value,
+                          preparedBy: chosen?.fullName || doc.preparedBy,
+                          designation: chosen?.designation || doc.designation,
+                        });
+                      }}
+                      className="w-full border rounded px-2.5 py-1.5 text-xs bg-white"
+                    >
+                      {signatureProfiles
+                        .filter((p) => p.isActive || p.id === (doc.preparedBySignatoryId || "sig-danyal-siraj"))
+                        .map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.fullName}{p.designation ? ` – ${p.designation}` : ""}{!p.isActive ? " (Inactive)" : ""}
+                          </option>
+                        ))}
+                    </select>
 
-                {statuses.map((bucket) => {
-                  const bucketRows = rows.filter((r) => r.status === bucket);
-                  const candidates = availableForBucket(bucket);
-                  return (
-                    <div key={bucket} className="border rounded bg-white p-2 space-y-1.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-bold text-[#065F46]">
-                          {bucket} ({bucketRows.length})
-                        </span>
-                        <select
-                          value=""
-                          onChange={(e) => {
-                            if (e.target.value) setRowStatus(e.target.value, bucket);
-                          }}
-                          className="border rounded px-1.5 py-0.5 text-[11px] bg-gray-50 max-w-[180px]"
-                        >
-                          <option value="">+ Select member for {bucket}</option>
-                          {candidates.map((c) => (
-                            <option key={c.id} value={c.id}>
-                              {c.name} ({c.status})
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      {bucketRows.length === 0 ? (
-                        <p className="text-[11px] text-gray-400">No members in {bucket}</p>
-                      ) : (
-                        <div className="space-y-1">
-                          {bucketRows.map((r) => (
-                            <div key={r.id} className="flex items-center justify-between gap-1.5 text-xs border-t pt-1">
-                              <input
-                                type="text"
-                                placeholder="Member Name"
-                                value={r.name}
-                                onChange={(e) =>
-                                  updateCurrentDoc({
-                                    attendanceRows: rows.map((x) => (x.id === r.id ? { ...x, name: e.target.value } : x)),
-                                  })
-                                }
-                                className="flex-1 border rounded px-2 py-0.5 text-xs"
-                              />
-                              <select
-                                value={r.status}
-                                onChange={(e) => setRowStatus(r.id, e.target.value as AttendanceStatus)}
-                                className="border rounded px-1.5 py-0.5 text-[11px] bg-white"
-                              >
-                                {statuses.map((s) => (
-                                  <option key={s} value={s}>{s}</option>
-                                ))}
-                              </select>
-                            </div>
-                          ))}
-                        </div>
-                      )}
+                    <div className="flex flex-wrap gap-3 pl-1 text-[11px] text-gray-700">
+                      <label className="flex items-center gap-1 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="att-prep-sig"
+                          checked={doc.usePreparedByDigitalSignature !== false}
+                          onChange={() => updateCurrentDoc({ usePreparedByDigitalSignature: true })}
+                          className="accent-[#065F46]"
+                        />
+                        Include Digital Signature
+                      </label>
+                      <label className="flex items-center gap-1 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="att-prep-sig"
+                          checked={doc.usePreparedByDigitalSignature === false}
+                          onChange={() => updateCurrentDoc({ usePreparedByDigitalSignature: false })}
+                          className="accent-[#065F46]"
+                        />
+                        Without Digital Signature
+                      </label>
                     </div>
-                  );
-                })}
+                  </>
+                )}
               </div>
-            );
-          })()}
+
+              <div className="border rounded p-2.5 bg-gray-50/70 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11px] font-semibold text-gray-700">Approved By</p>
+                  <label className="flex items-center gap-1.5 text-[11px] cursor-pointer text-gray-600">
+                    <input
+                      type="checkbox"
+                      checked={doc.includeApprovedBy === false}
+                      onChange={(e) => updateCurrentDoc({ includeApprovedBy: !e.target.checked })}
+                      className="accent-[#065F46]"
+                    />
+                    None (Hide)
+                  </label>
+                </div>
+
+                {doc.includeApprovedBy !== false && (
+                  <>
+                    <select
+                      aria-label="Select Approved By Signatory"
+                      value={doc.approvedBySignatoryId || doc.presidentSignatoryId || "sig-komail-ali-khan"}
+                      onChange={(e) => {
+                        const chosen = signatureProfiles.find((p) => p.id === e.target.value);
+                        updateCurrentDoc({
+                          includeApprovedBy: true,
+                          approvedBySignatoryId: e.target.value,
+                          approvedBy: chosen?.fullName || doc.approvedBy,
+                          presidentSignatoryId: e.target.value,
+                          presidentName: chosen?.fullName || doc.presidentName,
+                        });
+                      }}
+                      className="w-full border rounded px-2.5 py-1.5 text-xs bg-white"
+                    >
+                      {signatureProfiles
+                        .filter((p) => p.isActive || p.id === (doc.approvedBySignatoryId || doc.presidentSignatoryId || "sig-komail-ali-khan"))
+                        .map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.fullName}{p.designation ? ` – ${p.designation}` : ""}{!p.isActive ? " (Inactive)" : ""}
+                          </option>
+                        ))}
+                    </select>
+
+                    <div className="flex flex-wrap gap-3 pl-1 text-[11px] text-gray-700">
+                      <label className="flex items-center gap-1 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="att-app-sig"
+                          checked={doc.useApprovedByDigitalSignature !== undefined ? doc.useApprovedByDigitalSignature : doc.usePresidentApprovalDigitalSignature !== false}
+                          onChange={() => updateCurrentDoc({ useApprovedByDigitalSignature: true, usePresidentApprovalDigitalSignature: true })}
+                          className="accent-[#065F46]"
+                        />
+                        Include Digital Signature
+                      </label>
+                      <label className="flex items-center gap-1 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="att-app-sig"
+                          checked={(doc.useApprovedByDigitalSignature !== undefined ? doc.useApprovedByDigitalSignature : doc.usePresidentApprovalDigitalSignature !== false) === false}
+                          onChange={() => updateCurrentDoc({ useApprovedByDigitalSignature: false, usePresidentApprovalDigitalSignature: false })}
+                          className="accent-[#065F46]"
+                        />
+                        Without Digital Signature
+                      </label>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
           {activeTemplate === "donation_receipt" && (
             <div className="space-y-2">
               <div className="border rounded-md p-2.5 bg-gray-50 space-y-2.5">

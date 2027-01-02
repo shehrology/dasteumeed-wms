@@ -1,4 +1,4 @@
-﻿export type TemplateId =
+export type TemplateId =
   | "meeting_minutes"
   | "official_notes"
   | "ration_slip"
@@ -128,6 +128,7 @@ export interface DocumentInput {
   useSecondaryDigitalSignature?: boolean;
   // Meeting Attendance Sheet
   meetingTitle?: string;
+  meetingEndTime?: string;
   meetingType?: string;
   attendanceRows?: AttendanceRow[];
   // Warning / Notice Letter
