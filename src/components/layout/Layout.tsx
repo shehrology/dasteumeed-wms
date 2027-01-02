@@ -304,18 +304,8 @@ const formatNotifSender = (n: any) => {
 
 
   const currentRole = profile?.role || '';
-  const isInfoSec = currentRole === 'information_secretary';
-  const isChairman = currentRole === 'chairman_committee';
-  const sidebarTheme = isInfoSec
-    ? 'bg-slate-100 border-slate-300'
-    : isChairman
-      ? 'bg-amber-50/70 border-amber-200'
-      : 'bg-white border-gray-200';
-  const headerTheme = isInfoSec
-    ? 'bg-slate-50 border-slate-300'
-    : isChairman
-      ? 'bg-amber-50/60 border-amber-200'
-      : 'bg-white border-gray-200';
+  const sidebarTheme = 'bg-white border-gray-200';
+  const headerTheme = 'bg-white border-gray-200';
   const roleBasePath = `/${currentRole}`;
 
   return (
