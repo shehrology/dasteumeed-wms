@@ -636,83 +636,183 @@ export const DocumentBodyView: React.FC<{
 
   // 6. MEMBERSHIP APPLICATION FORM
   if (doc.templateId === "membership_application") {
-    const presidentProfile = findSignatoryByIdOrName(signatureProfiles, doc.presidentSignatoryId, doc.presidentName || "Komail Ali Khan");
-    const memberProfile = findSignatoryByIdOrName(signatureProfiles, doc.memberSignatoryId, doc.memberName);
-    const presidentName = presidentProfile?.fullName || doc.presidentName || "Komail Ali Khan";
-    const presidentDesig = presidentProfile?.designation || "President";
-    const memberName = doc.memberName || memberProfile?.fullName || "Applicant";
-    const status = doc.applicationStatus || "Pending";
-    const showMember = doc.includeMemberSignature !== false;
-    const showPresident = doc.includePresidentApprovalSignature !== false;
-    const memberSig = embedSigs && doc.useMemberDigitalSignature !== false && memberProfile?.isActive ? memberProfile.imageDataUrl : null;
-    const presidentSig = embedSigs && doc.usePresidentApprovalDigitalSignature !== false && presidentProfile?.isActive ? presidentProfile.imageDataUrl : null;
+    const preparedProfile = findSignatoryByIdOrName(
+      signatureProfiles,
+      doc.preparedBySignatoryId || "sig-danyal-siraj",
+      doc.preparedBy || "Danyal Siraj"
+    );
+    const approvedProfile = findSignatoryByIdOrName(
+      signatureProfiles,
+      doc.approvedBySignatoryId || doc.presidentSignatoryId || "sig-komail-ali-khan",
+      doc.approvedBy || doc.presidentName || "Komail Ali Khan"
+    );
+    const memberProfile = doc.memberSignatoryId
+      ? findSignatoryByIdOrName(signatureProfiles, doc.memberSignatoryId, doc.memberName)
+      : null;
+
+    const preparedName = preparedProfile?.fullName || doc.preparedBy || "Danyal Siraj";
+    const preparedDesig = preparedProfile?.designation || "Information Secretary";
+    const approvedName = approvedProfile?.fullName || doc.approvedBy || doc.presidentName || "Komail Ali Khan";
+    const approvedDesig = approvedProfile?.designation || "President";
+    const applicantName = doc.memberName || memberProfile?.fullName || "Applicant";
+
+    const showApplicant = doc.includeMemberSignature !== false;
+    const showPrepared = doc.includePreparedBy !== false;
+    const showApproved = doc.includeApprovedBy !== false && doc.includePresidentApprovalSignature !== false;
+    const sigCount = [showApplicant, showPrepared, showApproved].filter(Boolean).length;
+    const sigGridClass =
+      sigCount === 3 ? "grid-cols-3 gap-6" : sigCount === 2 ? "grid-cols-2 gap-10" : "grid-cols-1 max-w-xs";
+
+    const applicantSig =
+      embedSigs && doc.useMemberDigitalSignature !== false && memberProfile?.isActive
+        ? memberProfile.imageDataUrl
+        : null;
+    const preparedSig =
+      embedSigs && doc.usePreparedByDigitalSignature !== false && preparedProfile?.isActive
+        ? preparedProfile.imageDataUrl
+        : null;
+    const useApprovedDigital =
+      doc.useApprovedByDigitalSignature !== undefined
+        ? doc.useApprovedByDigitalSignature
+        : doc.usePresidentApprovalDigitalSignature !== false;
+    const approvedSig =
+      embedSigs && useApprovedDigital && approvedProfile?.isActive
+        ? approvedProfile.imageDataUrl
+        : null;
+
+    const hasContent =
+      Boolean(doc.contentHtml) &&
+      doc.contentHtml.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, "").trim() !== "";
 
     return (
-      <div className="doc-standard-body space-y-3.5 text-black bg-white text-[11pt]">
+      <div className="doc-standard-body space-y-3 text-black bg-white text-[10.5pt]">
         <div className="meta-row flex items-center justify-between gap-4 border-b border-gray-400 pb-1.5 text-[10pt] whitespace-nowrap">
           <div><span className="font-bold">Ref. No.: </span><span>{doc.referenceNo || "—"}</span></div>
           <div><span className="font-bold">Date: </span><span>{formatOfficialDate(doc.date)}</span></div>
         </div>
-        <div className="border-b border-black pb-1.5 text-[12pt] font-bold text-[#065F46]">
-          Membership Application Form — Dast-e-Umeed Welfare
+
+        <div className="bg-[#ECFDF5] border-l-4 border-[#065F46] px-3 py-2 flex items-center justify-between gap-3">
+          <h2 className="text-[13pt] font-bold text-[#065F46] tracking-tight m-0">
+            Membership Application Form
+          </h2>
+          <span className="text-[9pt] font-semibold uppercase tracking-wider text-[#065F46] bg-white border border-[#065F46]/30 px-2 py-0.5 rounded whitespace-nowrap">
+            {doc.membershipCategory || "General Member"}
+          </span>
         </div>
-        <table className="w-full border-collapse border border-gray-400 text-xs">
-          <tbody>
-            <tr className="border-b border-gray-300">
-              <td className="w-1/2 px-3 py-1.5 border-r border-gray-300"><strong>Full Name:</strong> <span dir="auto">{doc.memberName || "—"}</span></td>
-              <td className="w-1/2 px-3 py-1.5"><strong>Father&apos;s Name:</strong> <span dir="auto">{doc.fatherName || "—"}</span></td>
-            </tr>
-            <tr className="border-b border-gray-300">
-              <td className="px-3 py-1.5 border-r border-gray-300"><strong>Date of Birth:</strong> {formatOfficialDate(doc.dateOfBirth)}</td>
-              <td className="px-3 py-1.5"><strong>Membership Category:</strong> {doc.membershipCategory || "General Member"}</td>
-            </tr>
-            <tr className="border-b border-gray-300">
-              <td className="px-3 py-1.5 border-r border-gray-300"><strong>Mobile:</strong> <span dir="ltr">{doc.memberPhone || "—"}</span></td>
-              <td className="px-3 py-1.5"><strong>WhatsApp:</strong> <span dir="ltr">{doc.whatsappNumber || "—"}</span></td>
-            </tr>
-            <tr className="border-b border-gray-300">
-              <td className="px-3 py-1.5 border-r border-gray-300"><strong>Occupation:</strong> <span dir="auto">{doc.occupation || "—"}</span></td>
-              <td className="px-3 py-1.5"><strong>Education:</strong> <span dir="auto">{doc.education || "—"}</span></td>
-            </tr>
-            <tr>
-              <td colSpan={2} className="px-3 py-1.5"><strong>Complete Address:</strong> <span dir="auto">{doc.completeAddress || "—"}</span></td>
-            </tr>
-          </tbody>
-        </table>
-        <div className="space-y-1.5 text-xs" dir="auto">
-          <p><strong>Why do you want to join Dast-e-Umeed Welfare?</strong> {doc.joinReason || "—"}</p>
-          <p><strong>Applicant Declaration:</strong> {doc.applicantDeclaration || "I hereby declare that the details provided above are true and I agree to abide by the rules and code of conduct of Dast-e-Umeed Welfare."}</p>
+
+        <div className="space-y-1">
+          <div className="bg-[#065F46] text-white text-[9pt] font-bold uppercase tracking-wider px-2.5 py-1">
+            1. Applicant Information
+          </div>
+          <table className="w-full border-collapse border border-gray-400 text-[10pt]">
+            <tbody>
+              <tr className="border-b border-gray-300">
+                <td className="w-1/2 px-2.5 py-1.5 border-r border-gray-300">
+                  <div className="text-[8pt] uppercase text-gray-500 font-semibold">Full Name</div>
+                  <div className="font-medium text-black" dir="auto">{doc.memberName || "—"}</div>
+                </td>
+                <td className="w-1/2 px-2.5 py-1.5">
+                  <div className="text-[8pt] uppercase text-gray-500 font-semibold">Father&apos;s Name</div>
+                  <div className="font-medium text-black" dir="auto">{doc.fatherName || "—"}</div>
+                </td>
+              </tr>
+              <tr className="border-b border-gray-300">
+                <td className="px-2.5 py-1.5 border-r border-gray-300">
+                  <div className="text-[8pt] uppercase text-gray-500 font-semibold">Date of Birth</div>
+                  <div className="text-black">{doc.dateOfBirth ? formatOfficialDate(doc.dateOfBirth) : "—"}</div>
+                </td>
+                <td className="px-2.5 py-1.5">
+                  <div className="text-[8pt] uppercase text-gray-500 font-semibold">Membership Category</div>
+                  <div className="text-black">{doc.membershipCategory || "General Member"}</div>
+                </td>
+              </tr>
+              <tr className="border-b border-gray-300">
+                <td className="px-2.5 py-1.5 border-r border-gray-300">
+                  <div className="text-[8pt] uppercase text-gray-500 font-semibold">Mobile Number</div>
+                  <div className="text-black" dir="ltr">{doc.memberPhone || "—"}</div>
+                </td>
+                <td className="px-2.5 py-1.5">
+                  <div className="text-[8pt] uppercase text-gray-500 font-semibold">WhatsApp Number</div>
+                  <div className="text-black" dir="ltr">{doc.whatsappNumber || "—"}</div>
+                </td>
+              </tr>
+              <tr className="border-b border-gray-300">
+                <td className="px-2.5 py-1.5 border-r border-gray-300">
+                  <div className="text-[8pt] uppercase text-gray-500 font-semibold">Occupation</div>
+                  <div className="text-black" dir="auto">{doc.occupation || "—"}</div>
+                </td>
+                <td className="px-2.5 py-1.5">
+                  <div className="text-[8pt] uppercase text-gray-500 font-semibold">Education</div>
+                  <div className="text-black" dir="auto">{doc.education || "—"}</div>
+                </td>
+              </tr>
+              <tr>
+                <td colSpan={2} className="px-2.5 py-1.5">
+                  <div className="text-[8pt] uppercase text-gray-500 font-semibold">Complete Address</div>
+                  <div className="text-black" dir="auto">{doc.completeAddress || "—"}</div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
-        <div className="rich-doc-content text-[11pt] leading-[1.2] text-justify" dangerouslySetInnerHTML={{ __html: doc.contentHtml || "<p></p>" }} />
-        <div className="border border-gray-400 px-3 py-2 text-xs">
-          <strong>Application Review Status:</strong> {status} (Recorded for committee review; not auto-approved.)
+
+        <div className="space-y-1.5">
+          <div className="bg-[#065F46] text-white text-[9pt] font-bold uppercase tracking-wider px-2.5 py-1">
+            2. Statement &amp; Declaration
+          </div>
+          <div className="border border-gray-400 px-3 py-2 text-[9.5pt] space-y-1.5" dir="auto">
+            <div>
+              <strong>Why do you want to join Dast-e-Umeed Welfare?</strong>{" "}
+              <span>{doc.joinReason || "—"}</span>
+            </div>
+            <div className="border-t border-gray-200 pt-1.5">
+              <strong>Applicant Declaration:</strong>{" "}
+              <span>
+                {doc.applicantDeclaration ||
+                  "I declare that the above information is accurate and I agree to follow the rules and code of conduct of Dast-e-Umeed Welfare."}
+              </span>
+            </div>
+          </div>
         </div>
-        <div className="signature-block grid grid-cols-2 gap-12 pt-6 text-[11pt] items-start">
-          {showMember && (
-            <div className="space-y-1">
-              <p className="font-bold uppercase text-[10pt] border-b border-black pb-1">Applicant Signature</p>
-              <p className="pt-1"><strong>Name:</strong> {memberName}</p>
-              <div className="flex items-end gap-2 pt-2">
-                <span className="font-semibold pb-0.5">Signature:</span>
-                <div className="w-60 border-b border-black pb-1 min-h-[84px] flex items-end justify-center">
-                  {memberSig && <SignatureImage src={memberSig} alt={memberName} maxHeightPx={64} maxWidthPx={200} scale={memberProfile?.scale} align="center" />}
+
+        {hasContent && (
+          <div
+            className="rich-doc-content text-[10.5pt] leading-[1.3] text-justify pt-1"
+            dangerouslySetInnerHTML={{ __html: doc.contentHtml }}
+          />
+        )}
+
+        {sigCount > 0 && (
+          <div className={`signature-block grid ${sigGridClass} pt-5 text-[10pt] items-start`}>
+            {showApplicant && (
+              <div className="space-y-1">
+                <p className="font-bold uppercase text-[9pt] border-b border-black pb-0.5">Applicant Signature</p>
+                <p className="text-[9.5pt] truncate"><strong>{applicantName}</strong></p>
+                <div className="border-b border-black pb-1 min-h-[62px] flex items-end justify-center">
+                  {applicantSig && <SignatureImage src={applicantSig} alt={applicantName} maxHeightPx={52} maxWidthPx={150} scale={memberProfile?.scale} align="center" />}
                 </div>
               </div>
-            </div>
-          )}
-          {showPresident && (
-            <div className="space-y-1">
-              <p className="font-bold uppercase text-[10pt] border-b border-black pb-1">President / Authorized Representative</p>
-              <p className="pt-1"><strong>Name:</strong> {presidentName} ({presidentDesig})</p>
-              <div className="flex items-end gap-2 pt-2">
-                <span className="font-semibold pb-0.5">Signature:</span>
-                <div className="w-60 border-b border-black pb-1 min-h-[84px] flex items-end justify-center">
-                  {presidentSig && <SignatureImage src={presidentSig} alt={presidentName} maxHeightPx={64} maxWidthPx={200} scale={presidentProfile?.scale} align="center" />}
+            )}
+            {showPrepared && (
+              <div className="space-y-1">
+                <p className="font-bold uppercase text-[9pt] border-b border-black pb-0.5">Prepared By</p>
+                <p className="text-[9.5pt]"><strong>{preparedName}</strong><br /><span className="text-[8.5pt] text-gray-600">{preparedDesig}</span></p>
+                <div className="border-b border-black pb-1 min-h-[50px] flex items-end justify-center">
+                  {preparedSig && <SignatureImage src={preparedSig} alt={preparedName} maxHeightPx={46} maxWidthPx={150} scale={preparedProfile?.scale} align="center" />}
                 </div>
               </div>
-            </div>
-          )}
-        </div>
+            )}
+            {showApproved && (
+              <div className="space-y-1">
+                <p className="font-bold uppercase text-[9pt] border-b border-black pb-0.5">Approved By</p>
+                <p className="text-[9.5pt]"><strong>{approvedName}</strong><br /><span className="text-[8.5pt] text-gray-600">{approvedDesig}</span></p>
+                <div className="border-b border-black pb-1 min-h-[50px] flex items-end justify-center">
+                  {approvedSig && <SignatureImage src={approvedSig} alt={approvedName} maxHeightPx={46} maxWidthPx={150} scale={approvedProfile?.scale} align="center" />}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     );
   }

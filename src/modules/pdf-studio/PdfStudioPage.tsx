@@ -181,6 +181,14 @@ const DEFAULT_DOCS: Record<TemplateId, DocumentInput> = {
     applicationStatus: "Pending",
     presidentName: "Komail Ali Khan",
     presidentSignatoryId: "sig-komail-ali-khan",
+    preparedBy: "Danyal Siraj",
+    preparedBySignatoryId: "sig-danyal-siraj",
+    approvedBy: "Komail Ali Khan",
+    approvedBySignatoryId: "sig-komail-ali-khan",
+    includePreparedBy: true,
+    includeApprovedBy: true,
+    usePreparedByDigitalSignature: true,
+    useApprovedByDigitalSignature: true,
     includeMemberSignature: true,
     includePresidentApprovalSignature: true,
     contentHtml: "<p>Please review this membership application for Dast-e-Umeed Welfare.</p>",
@@ -443,7 +451,7 @@ const TEMPLATE_TITLES: Record<TemplateId, string> = {
   ration_slip: "Ration Receiving Slip — Dast-e-Umeed Welfare",
   resignation_letter: "Resignation Letter — Dast-e-Umeed Welfare",
   welcome_letter: "Welcome Letter – New Member — Dast-e-Umeed Welfare",
-  membership_application: "Membership Application Form — Dast-e-Umeed Welfare",
+  membership_application: "Membership Application Form",
   appointment_letter: "Appointment Letter — Dast-e-Umeed Welfare",
   membership_confirmation: "Membership Confirmation Letter",
   experience_certificate: "Experience / Appreciation Certificate — Dast-e-Umeed Welfare",
@@ -1554,6 +1562,40 @@ export default function PdfStudioPage() {
             );
           })()}
 
+          {activeTemplate === "membership_application" && (
+            <div className="space-y-2">
+              <div className="grid grid-cols-2 gap-2">
+                <input type="text" placeholder="Full Name *" value={doc.memberName || ""} onChange={(e) => updateCurrentDoc({ memberName: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
+                <input type="text" placeholder="Father's Name *" value={doc.fatherName || ""} onChange={(e) => updateCurrentDoc({ fatherName: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[10px] font-medium text-gray-500 mb-0.5">Date of Birth</label>
+                  <input type="date" value={doc.dateOfBirth || ""} onChange={(e) => updateCurrentDoc({ dateOfBirth: e.target.value })} className="w-full border rounded px-2.5 py-1.5 text-xs" />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-medium text-gray-500 mb-0.5">Membership Category</label>
+                  <select value={doc.membershipCategory || "General Member"} onChange={(e) => updateCurrentDoc({ membershipCategory: e.target.value as DocumentInput["membershipCategory"] })} className="w-full border rounded px-2.5 py-1.5 text-xs bg-white">
+                    <option value="General Member">General Member</option>
+                    <option value="Volunteer">Volunteer</option>
+                    <option value="Advisory Member">Advisory Member</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <input type="text" placeholder="Mobile Number *" value={doc.memberPhone || ""} onChange={(e) => updateCurrentDoc({ memberPhone: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
+                <input type="text" placeholder="WhatsApp (optional)" value={doc.whatsappNumber || ""} onChange={(e) => updateCurrentDoc({ whatsappNumber: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <input type="text" placeholder="Occupation (optional)" value={doc.occupation || ""} onChange={(e) => updateCurrentDoc({ occupation: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
+                <input type="text" placeholder="Education (optional)" value={doc.education || ""} onChange={(e) => updateCurrentDoc({ education: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
+              </div>
+              <input type="text" placeholder="Complete Address *" value={doc.completeAddress || ""} onChange={(e) => updateCurrentDoc({ completeAddress: e.target.value })} className="w-full border rounded px-2.5 py-1.5 text-xs" />
+              <input type="text" placeholder="Why do you want to join Dast-e-Umeed?" value={doc.joinReason || ""} onChange={(e) => updateCurrentDoc({ joinReason: e.target.value })} className="w-full border rounded px-2.5 py-1.5 text-xs" />
+            </div>
+          )}
+
           {/* Rich Text Editor (Keyed by activeTemplate so each template stays independent) */}
           <div>
             <label className="block text-xs font-semibold text-gray-700 mb-1">
@@ -1968,30 +2010,153 @@ export default function PdfStudioPage() {
           )}
 
           {activeTemplate === "membership_application" && (
-            <div className="space-y-2">
-              <div className="grid grid-cols-2 gap-2">
-                <input type="text" placeholder="Full Name *" value={doc.memberName || ""} onChange={(e) => updateCurrentDoc({ memberName: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
-                <input type="text" placeholder="Father's Name *" value={doc.fatherName || ""} onChange={(e) => updateCurrentDoc({ fatherName: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
+            <div className="space-y-2.5 pt-1">
+              <div className="border rounded p-2.5 bg-gray-50/70 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11px] font-semibold text-gray-700">Prepared By</p>
+                  <label className="flex items-center gap-1.5 text-[11px] cursor-pointer text-gray-600">
+                    <input
+                      type="checkbox"
+                      checked={doc.includePreparedBy === false}
+                      onChange={(e) => updateCurrentDoc({ includePreparedBy: !e.target.checked })}
+                      className="accent-[#065F46]"
+                    />
+                    None (Hide)
+                  </label>
+                </div>
+                {doc.includePreparedBy !== false && (
+                  <>
+                    <select
+                      aria-label="Select Prepared By Signatory"
+                      value={doc.preparedBySignatoryId || "sig-danyal-siraj"}
+                      onChange={(e) => {
+                        const chosen = signatureProfiles.find((p) => p.id === e.target.value);
+                        updateCurrentDoc({
+                          includePreparedBy: true,
+                          preparedBySignatoryId: e.target.value,
+                          preparedBy: chosen?.fullName || doc.preparedBy,
+                        });
+                      }}
+                      className="w-full border rounded px-2.5 py-1.5 text-xs bg-white"
+                    >
+                      {signatureProfiles
+                        .filter((p) => p.isActive || p.id === (doc.preparedBySignatoryId || "sig-danyal-siraj"))
+                        .map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.fullName}{p.designation ? ` – ${p.designation}` : ""}{!p.isActive ? " (Inactive)" : ""}
+                          </option>
+                        ))}
+                    </select>
+                    <div className="flex flex-wrap gap-3 pl-1 text-[11px] text-gray-700">
+                      <label className="flex items-center gap-1 cursor-pointer">
+                        <input type="radio" name="mem-app-prep-sig" checked={doc.usePreparedByDigitalSignature !== false} onChange={() => updateCurrentDoc({ usePreparedByDigitalSignature: true })} className="accent-[#065F46]" />
+                        Include Digital Signature
+                      </label>
+                      <label className="flex items-center gap-1 cursor-pointer">
+                        <input type="radio" name="mem-app-prep-sig" checked={doc.usePreparedByDigitalSignature === false} onChange={() => updateCurrentDoc({ usePreparedByDigitalSignature: false })} className="accent-[#065F46]" />
+                        Without Digital Signature
+                      </label>
+                    </div>
+                  </>
+                )}
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                <input type="text" placeholder="Mobile Number *" value={doc.memberPhone || ""} onChange={(e) => updateCurrentDoc({ memberPhone: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
-                <input type="text" placeholder="WhatsApp (optional)" value={doc.whatsappNumber || ""} onChange={(e) => updateCurrentDoc({ whatsappNumber: e.target.value })} className="border rounded px-2.5 py-1.5 text-xs" />
+
+              <div className="border rounded p-2.5 bg-gray-50/70 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11px] font-semibold text-gray-700">Approved By</p>
+                  <label className="flex items-center gap-1.5 text-[11px] cursor-pointer text-gray-600">
+                    <input
+                      type="checkbox"
+                      checked={doc.includeApprovedBy === false}
+                      onChange={(e) => updateCurrentDoc({ includeApprovedBy: !e.target.checked, includePresidentApprovalSignature: !e.target.checked })}
+                      className="accent-[#065F46]"
+                    />
+                    None (Hide)
+                  </label>
+                </div>
+                {doc.includeApprovedBy !== false && (
+                  <>
+                    <select
+                      aria-label="Select Approved By Signatory"
+                      value={doc.approvedBySignatoryId || doc.presidentSignatoryId || "sig-komail-ali-khan"}
+                      onChange={(e) => {
+                        const chosen = signatureProfiles.find((p) => p.id === e.target.value);
+                        updateCurrentDoc({
+                          includeApprovedBy: true,
+                          includePresidentApprovalSignature: true,
+                          approvedBySignatoryId: e.target.value,
+                          approvedBy: chosen?.fullName || doc.approvedBy,
+                          presidentSignatoryId: e.target.value,
+                          presidentName: chosen?.fullName || doc.presidentName,
+                        });
+                      }}
+                      className="w-full border rounded px-2.5 py-1.5 text-xs bg-white"
+                    >
+                      {signatureProfiles
+                        .filter((p) => p.isActive || p.id === (doc.approvedBySignatoryId || doc.presidentSignatoryId || "sig-komail-ali-khan"))
+                        .map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.fullName}{p.designation ? ` – ${p.designation}` : ""}{!p.isActive ? " (Inactive)" : ""}
+                          </option>
+                        ))}
+                    </select>
+                    <div className="flex flex-wrap gap-3 pl-1 text-[11px] text-gray-700">
+                      <label className="flex items-center gap-1 cursor-pointer">
+                        <input type="radio" name="mem-app-app-sig" checked={(doc.useApprovedByDigitalSignature !== undefined ? doc.useApprovedByDigitalSignature : doc.usePresidentApprovalDigitalSignature !== false)} onChange={() => updateCurrentDoc({ useApprovedByDigitalSignature: true, usePresidentApprovalDigitalSignature: true })} className="accent-[#065F46]" />
+                        Include Digital Signature
+                      </label>
+                      <label className="flex items-center gap-1 cursor-pointer">
+                        <input type="radio" name="mem-app-app-sig" checked={(doc.useApprovedByDigitalSignature !== undefined ? doc.useApprovedByDigitalSignature : doc.usePresidentApprovalDigitalSignature !== false) === false} onChange={() => updateCurrentDoc({ useApprovedByDigitalSignature: false, usePresidentApprovalDigitalSignature: false })} className="accent-[#065F46]" />
+                        Without Digital Signature
+                      </label>
+                    </div>
+                  </>
+                )}
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                <select value={doc.membershipCategory || "General Member"} onChange={(e) => updateCurrentDoc({ membershipCategory: e.target.value as DocumentInput["membershipCategory"] })} className="border rounded px-2.5 py-1.5 text-xs bg-white">
-                  <option value="General Member">General Member</option>
-                  <option value="Volunteer">Volunteer</option>
-                  <option value="Advisory Member">Advisory Member</option>
-                  <option value="Other">Other</option>
-                </select>
-                <select value={doc.applicationStatus || "Pending"} onChange={(e) => updateCurrentDoc({ applicationStatus: e.target.value as DocumentInput["applicationStatus"] })} className="border rounded px-2.5 py-1.5 text-xs bg-white">
-                  <option value="Pending">Pending</option>
-                  <option value="Approved">Approved</option>
-                  <option value="Rejected">Rejected</option>
-                </select>
+
+              <div className="border rounded p-2.5 bg-gray-50/70 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11px] font-semibold text-gray-700">Applicant Signature</p>
+                  <label className="flex items-center gap-1.5 text-[11px] cursor-pointer text-gray-600">
+                    <input
+                      type="checkbox"
+                      checked={doc.includeMemberSignature === false}
+                      onChange={(e) => updateCurrentDoc({ includeMemberSignature: !e.target.checked })}
+                      className="accent-[#065F46]"
+                    />
+                    None (Hide)
+                  </label>
+                </div>
+                {doc.includeMemberSignature !== false && (
+                  <>
+                    <select
+                      aria-label="Select Applicant Signatory"
+                      value={doc.memberSignatoryId || ""}
+                      onChange={(e) => updateCurrentDoc({ memberSignatoryId: e.target.value || undefined })}
+                      className="w-full border rounded px-2.5 py-1.5 text-xs bg-white"
+                    >
+                      <option value="">Manual Signature Line (Blank)</option>
+                      {signatureProfiles
+                        .filter((p) => p.isActive || p.id === doc.memberSignatoryId)
+                        .map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.fullName}{p.designation ? ` – ${p.designation}` : ""}{!p.isActive ? " (Inactive)" : ""}
+                          </option>
+                        ))}
+                    </select>
+                    <div className="flex flex-wrap gap-3 pl-1 text-[11px] text-gray-700">
+                      <label className="flex items-center gap-1 cursor-pointer">
+                        <input type="radio" name="mem-app-mem-sig" checked={doc.useMemberDigitalSignature !== false} onChange={() => updateCurrentDoc({ useMemberDigitalSignature: true })} className="accent-[#065F46]" />
+                        Include Digital Signature
+                      </label>
+                      <label className="flex items-center gap-1 cursor-pointer">
+                        <input type="radio" name="mem-app-mem-sig" checked={doc.useMemberDigitalSignature === false} onChange={() => updateCurrentDoc({ useMemberDigitalSignature: false })} className="accent-[#065F46]" />
+                        Without Digital Signature
+                      </label>
+                    </div>
+                  </>
+                )}
               </div>
-              <input type="text" placeholder="Complete Address *" value={doc.completeAddress || ""} onChange={(e) => updateCurrentDoc({ completeAddress: e.target.value })} className="w-full border rounded px-2.5 py-1.5 text-xs" />
-              <input type="text" placeholder="Why do you want to join Dast-e-Umeed?" value={doc.joinReason || ""} onChange={(e) => updateCurrentDoc({ joinReason: e.target.value })} className="w-full border rounded px-2.5 py-1.5 text-xs" />
             </div>
           )}
           {activeTemplate === "appointment_letter" && (
