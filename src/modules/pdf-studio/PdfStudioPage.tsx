@@ -300,10 +300,10 @@ const DEFAULT_DOCS: Record<TemplateId, DocumentInput> = {
     paymentMethod: "Bank Transfer",
     transactionRef: "",
     donationPurpose: "Ration & Welfare Support",
-    additionalRemarks: "Receipt reflects details entered; verification status follows finance ledger.",
+    additionalRemarks: "",
     presidentName: "Komail Ali Khan",
     presidentSignatoryId: "sig-komail-ali-khan",
-    contentHtml: "<p>We sincerely acknowledge receipt of the donation details recorded above for Dast-e-Umeed Welfare. Your generosity helps us deliver dignified ration and household assistance to deserving families in Village Hund and surrounding areas.</p><p>Note: Final verification status follows the official cashless finance ledger.</p>",
+    contentHtml: "<p>Thank you for your generous contribution to Dast-e-Umeed Welfare. Your support helps us deliver dignified ration and household assistance to deserving families in Village Hund and surrounding areas.</p><p><strong>Transparency Note:</strong> This donation is recorded under the receipt reference number above. Final verification follows our official cashless finance ledger.</p><p><em>JazakAllah Khair &mdash; May Allah accept your generosity and reward you abundantly.</em></p>",
   },
   volunteer_certificate: {
     templateId: "volunteer_certificate",

@@ -1070,8 +1070,7 @@ export const DocumentBodyView: React.FC<{
             </tr>
           </tbody>
         </table>
-        <div className="rich-doc-content text-[11pt] leading-[1.2] text-justify" dangerouslySetInnerHTML={{ __html: doc.contentHtml || "<p></p>" }} />
-        {doc.additionalRemarks && <p className="text-xs" dir="auto"><strong>Remarks:</strong> {doc.additionalRemarks}</p>}
+        <div className="rich-doc-content text-[11.5pt] leading-[1.65] text-left pt-2" dangerouslySetInnerHTML={{ __html: doc.contentHtml || "<p></p>" }} />
         {(showFinance || showPresident) && (
           <div className={`signature-block grid ${showFinance && showPresident ? "grid-cols-2 gap-12" : "grid-cols-1 max-w-xs"} pt-12 text-[11pt] items-start`}>
             {showFinance && (
