@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import React, { ReactNode } from 'react';
 import { Link, useLocation, Outlet , useNavigate} from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
@@ -229,6 +229,7 @@ const formatNotifSender = (n: any) => {
         { label: 'Settings', href: '/admin/settings', icon: <Settings className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Deleted Records', href: '/admin/deletions', icon: <Trash2 className="h-5 w-5" />, roles: ['admin'] },
         { label: 'Audit Logs', href: '/admin/audit', icon: <Activity className="h-5 w-5" />, roles: ['admin'] },
+        { label: 'PDF Studio', href: '/pdf-studio/', icon: <FileText className="h-5 w-5" />, roles: ['admin']},
       );
     }
 
@@ -242,6 +243,7 @@ const formatNotifSender = (n: any) => {
         { label: 'Summary', href: '/finance/summary', icon: <BarChart2 className="h-5 w-5" />, roles: ['finance'] },
         { label: 'Financial Reporting', href: '/finance/financial-reporting', icon: <BarChart3 className="h-5 w-5" />, roles: ['finance'] },
   { label: 'Registered Members', href: '/finance/members', icon: <Users className="h-5 w-5" />, roles: ['finance'] },
+        { label: 'PDF Studio', href: '/pdf-studio/', icon: <FileText className="h-5 w-5" />, roles: ['finance']},
       );
     }
 
@@ -268,6 +270,7 @@ const formatNotifSender = (n: any) => {
         { label: 'Financial Reporting', href: '/information_secretary/financial-reporting', icon: <BarChart3 className="h-5 w-5" />, roles: ['information_secretary'] },
         { label: 'Query', href: '/information_secretary/query', icon: <ClipboardList className="h-5 w-5" />, roles: ['information_secretary'] },
         { label: 'Query History', href: '/information_secretary/query-history', icon: <ClipboardList className="h-5 w-5" />, roles: ['information_secretary'] },
+        { label: 'PDF Studio', href: '/pdf-studio/', icon: <FileText className="h-5 w-5" />, roles: ['information_secretary']},
       );
     }
 
@@ -282,6 +285,7 @@ const formatNotifSender = (n: any) => {
         { label: 'Financial Reporting', href: '/chairman_committee/financial-reporting', icon: <BarChart3 className="h-5 w-5" />, roles: ['chairman_committee'] },
         { label: 'Query', href: '/chairman_committee/query', icon: <ClipboardList className="h-5 w-5" />, roles: ['chairman_committee'] },
         { label: 'Query History', href: '/chairman_committee/query-history', icon: <ClipboardList className="h-5 w-5" />, roles: ['chairman_committee'] },
+        { label: 'PDF Studio', href: '/pdf-studio/', icon: <FileText className="h-5 w-5" />, roles: ['chairman_committee']},
       );
     }
     if (isPresident) {
@@ -295,6 +299,7 @@ const formatNotifSender = (n: any) => {
         { label: 'Summary', href: '/president/summary', icon: <BarChart2 className="h-5 w-5" />, roles: ['president'] },
   { label: 'Registered Members', href: '/president/members', icon: <Users className="h-5 w-5" />, roles: ['president'] },
         { label: 'Audit Logs', href: '/president/audit', icon: <Activity className="h-5 w-5" />, roles: ['president'] },
+        { label: 'PDF Studio', href: '/pdf-studio/', icon: <FileText className="h-5 w-5" />, roles: ['president']},
       );
     }
 
@@ -549,3 +554,6 @@ export function RoleOutlet({ allowedRoles, title, children }: { allowedRoles: ('
     </RoleLayout>
   );
 }
+
+
+

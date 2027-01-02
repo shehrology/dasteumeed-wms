@@ -1,6 +1,7 @@
-import { VerificationDashboardPage } from './pages/verification/VerificationDashboardPage';
+﻿import { VerificationDashboardPage } from './pages/verification/VerificationDashboardPage';
 import { VerificationQueryHistoryPage } from './pages/verification/QueryHistoryPage';
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
+const PdfStudioPage = lazy(() => import('./modules/pdf-studio/PdfStudioPage'));
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './contexts/AuthContext';
 import { UndoProvider } from './contexts/UndoContext';
@@ -357,6 +358,16 @@ function AppRoutes() {
         <Route path="/verification/*" element={<VerificationRoutes />} />
         <Route path="/information_secretary/*" element={<InformationSecretaryRoutes />} />
         <Route path="/chairman_committee/*" element={<ChairmanCommitteeRoutes />} />
+                <Route
+          path="/pdf-studio/*"
+          element={
+            <RequireRole allowedRoles={['admin', 'finance', 'president', 'information_secretary', 'chairman_committee']}>
+              <Suspense fallback={<LoadingSpinner message="Loading PDF Studio..." />}>
+                <PdfStudioPage />
+              </Suspense>
+            </RequireRole>
+          }
+        />
         <Route
           path="/profile"
           element={
@@ -385,3 +396,4 @@ function AppRoutes() {
 export default function App() {
   return <AppRoutes />;
 }
+
